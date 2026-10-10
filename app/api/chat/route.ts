@@ -20,12 +20,10 @@ export async function POST(request: Request) {
     }
 
     const latest = parsed.data.messages.at(-1);
-    const query = [latest?.content, parsed.data.visionNote].filter(Boolean).join("\n");
-    const passages = await retrieve(query, parsed.data.settings.embeddingProvider);
+    const passages = await retrieve(latest?.content ?? "");
     const system = buildSystemPrompt({
       language: parsed.data.language,
       passages,
-      visionNote: parsed.data.visionNote,
     });
     const model = chatModel(parsed.data.settings.chatProvider, parsed.data.settings.chatModel);
     const cited = model ? passages : passages.slice(0, 1);

@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import profileJson from "@/lib/audio/wlipsync-profile.json";
 import { createSileroVad } from "@/lib/audio/silero";
 import { concatFrames, encodeWav } from "@/lib/audio/wav";
-import { track } from "@/lib/analytics";
 import type { Profile } from "wlipsync";
 import { detectLanguage, type ReplyLanguage } from "@/lib/language";
 import type { Passage } from "@/lib/prompt";
@@ -88,7 +87,7 @@ export function useGuide(locale: ReplyLanguage) {
     });
   }
 
-  async function answer(text: string, visionNote?: string) {
+  async function answer(text: string) {
     const settings = useSettings.getState();
     const language = detectLanguage(text, locale);
     const stage = useStage.getState();
@@ -109,11 +108,9 @@ export function useGuide(locale: ReplyLanguage) {
       body: JSON.stringify({
         messages: history,
         language,
-        visionNote,
         settings: {
           chatProvider: settings.chatProvider,
           chatModel: settings.chatModel,
-          embeddingProvider: settings.embeddingProvider,
         },
       }),
     });
@@ -143,12 +140,11 @@ export function useGuide(locale: ReplyLanguage) {
     useStage.getState().setPartial("");
     const turns = useStage.getState().turns;
     void localforage.setItem(transcriptKey, turns);
-    track("answer_completed", { provider: settings.chatProvider, language });
 
     const speech = await fetch("/api/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: reply.slice(0, 1200), language, provider: settings.ttsProvider, format: "mp3" }),
+      body: JSON.stringify({ text: reply.slice(0, 1200), language, format: "mp3" }),
     });
     if (!speech.ok) {
       toast.message("Speech is not configured. The reply is on screen.");
@@ -158,12 +154,12 @@ export function useGuide(locale: ReplyLanguage) {
     await playSpeech(await speech.arrayBuffer());
   }
 
-  async function ask(text: string, visionNote?: string) {
+  async function ask(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy.current) return;
     busy.current = true;
     try {
-      await answer(trimmed, visionNote);
+      await answer(trimmed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The guide could not answer.";
       useStage.getState().setError(message);
@@ -175,7 +171,7 @@ export function useGuide(locale: ReplyLanguage) {
   }
 
   async function startListening() {
-    if (hearing.current || useSettings.getState().continuous) return;
+    if (hearing.current) return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const context = new AudioContext();
     await context.audioWorklet.addModule("/vad-worklet.js");
@@ -188,8 +184,6 @@ export function useGuide(locale: ReplyLanguage) {
     let voiced: Float32Array[] = [];
     const preroll: Float32Array[] = [];
     let chain = Promise.resolve();
-    track("mic_turn_started", { provider: useSettings.getState().sttProvider });
-
     node.port.onmessage = (event: MessageEvent<Float32Array>) => {
       const frame = event.data;
       chain = chain.then(async () => {
@@ -219,10 +213,8 @@ export function useGuide(locale: ReplyLanguage) {
           useStage.getState().setPhase("idle");
           return;
         }
-        const settings = useSettings.getState();
         const body = new FormData();
         body.set("audio", encodeWav(samples), "utterance.wav");
-        body.set("provider", settings.sttProvider);
         body.set("language", useStage.getState().language);
         const response = await fetch("/api/transcribe", { method: "POST", body });
         const json = (await response.json()) as { text?: string; language?: ReplyLanguage; error?: string };

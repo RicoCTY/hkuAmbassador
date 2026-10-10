@@ -1,17 +1,14 @@
 "use client";
 
-import { Icon } from "@iconify/react";
-import { Camera, Mic, MicOff, Settings } from "lucide-react";
+import { Mic, MicOff, Settings, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Drawer } from "vaul";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { track } from "@/lib/analytics";
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { readBrowserFile, saveBrowserFile } from "@/lib/models/browser-store";
-import { useSettings } from "@/stores/settings";
 import { useStage } from "@/stores/stage";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 
@@ -27,7 +24,7 @@ export function StageChrome({
   listening: boolean;
   onListen: () => Promise<void>;
   onStop: () => void;
-  onAsk: (text: string, visionNote?: string) => Promise<void>;
+  onAsk: (text: string) => Promise<void>;
   onImport: (file: File) => Promise<void>;
 }) {
   const t = useTranslations("stage");
@@ -35,28 +32,10 @@ export function StageChrome({
   const phase = useStage((state) => state.phase);
   const partial = useStage((state) => state.partial);
   const turns = useStage((state) => state.turns);
-  const continuous = useSettings((state) => state.continuous);
   const fileRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const latest = [...turns].reverse().find((turn) => turn.role === "assistant");
   const caption = partial || latest?.text || "";
-
-  async function showCamera(file: File) {
-    const settings = useSettings.getState();
-    const body = new FormData();
-    body.set("frame", file);
-    body.set("provider", settings.visionProvider);
-    body.set("model", settings.visionModel);
-    const response = await fetch("/api/vision", { method: "POST", body });
-    const json = (await response.json()) as { description?: string; error?: string };
-    if (!response.ok || !json.description) {
-      toast.error(json.error || "The camera could not be read.");
-      return;
-    }
-    track("vision_used", { provider: settings.visionProvider });
-    await onAsk("What am I showing you?", json.description);
-  }
 
   return (
     <>
@@ -107,11 +86,8 @@ export function StageChrome({
             >
               {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
             </Button>
-            <Button size="icon" aria-label={t("camera")} onClick={() => cameraRef.current?.click()}>
-              <Camera className="size-4" />
-            </Button>
             <Button size="icon" aria-label={t("importModel")} onClick={() => fileRef.current?.click()}>
-              <Icon icon="solar:user-rounded-linear" className="size-5" />
+              <UserRound className="size-4" />
             </Button>
             <form
               className="flex min-w-[16rem] flex-1 gap-2"
@@ -133,7 +109,7 @@ export function StageChrome({
               </Button>
             </form>
             <span className="text-xs uppercase tracking-[0.16em] text-white/60">
-              {phase === "hearing" ? t("hearing") : phase === "thinking" ? t("thinking") : phase === "speaking" ? t("speaking") : continuous ? t("continuous") : ""}
+              {phase === "hearing" ? t("hearing") : phase === "thinking" ? t("thinking") : phase === "speaking" ? t("speaking") : ""}
             </span>
           </div>
           <Drawer.Root>
@@ -156,23 +132,11 @@ export function StageChrome({
       <input
         ref={fileRef}
         type="file"
-        accept=".zip,.vrm,application/zip,model/vrm"
+        accept=".zip,application/zip"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) void onImport(file);
-          event.target.value = "";
-        }}
-      />
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void showCamera(file);
           event.target.value = "";
         }}
       />
@@ -203,17 +167,10 @@ export function TranscriptList() {
 
 export async function importCharacterFile(file: File) {
   const bytes = await file.arrayBuffer();
-  if (file.name.toLowerCase().endsWith(".vrm")) {
-    await saveBrowserFile("guide.vrm", bytes);
-    await useSettings.getState().update({ renderer: "vrm" });
-    return { kind: "vrm" as const, bytes };
-  }
   await saveBrowserFile("live2d.zip", bytes);
-  await useSettings.getState().update({ renderer: "live2d" });
-  return { kind: "live2d" as const, bytes };
+  return bytes;
 }
 
 export async function restoreCharacter() {
-  const [live2d, vrm] = await Promise.all([readBrowserFile("live2d.zip"), readBrowserFile("guide.vrm")]);
-  return { live2d, vrm };
+  return readBrowserFile("live2d.zip");
 }

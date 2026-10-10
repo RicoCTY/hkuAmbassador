@@ -1,7 +1,7 @@
 import type { Passage } from "@/lib/prompt";
 import { readBundledDocuments } from "@/lib/rag/corpus";
 import { chunkText } from "@/lib/rag/chunk";
-import { embedQuery, embedTexts, type EmbeddingKind } from "@/lib/rag/embed";
+import { embedQuery, embedTexts } from "@/lib/rag/embed";
 import { keywordRetrieve } from "@/lib/rag/keyword";
 import { activeVectorStore } from "@/lib/rag/store";
 
@@ -16,17 +16,13 @@ export function bundledPassages(): Passage[] {
   );
 }
 
-/**
- * Custom retrieval. LlamaIndex.TS can replace this function later
- * without changing the chat route.
- */
-export async function retrieve(query: string, kind: EmbeddingKind, limit = 4): Promise<Passage[]> {
+export async function retrieve(query: string, limit = 4): Promise<Passage[]> {
   const store = activeVectorStore();
-  const embedding = await embedQuery(query, kind).catch(() => null);
+  const embedding = await embedQuery(query).catch(() => null);
 
   if (store && embedding) {
     try {
-      const matches = await store.query(embedding, kind, limit);
+      const matches = await store.query(embedding, limit);
       if (matches.length > 0) return matches;
     } catch {
       // Fall through to keyword search over the same notes.
@@ -43,18 +39,14 @@ export async function ingestDocument(input: {
   sourceUrl: string;
   markdown: string;
   locale?: string;
-  kind: EmbeddingKind;
 }) {
   const store = activeVectorStore();
   if (!store) {
-    throw new Error("Connect Supabase, Pinecone, or Chroma before ingesting new documents.");
+    throw new Error("Connect Supabase before ingesting new documents.");
   }
 
   const chunks = chunkText(input.markdown);
-  const vectors = await embedTexts(
-    chunks.map((chunk) => chunk.content),
-    input.kind,
-  );
+  const vectors = await embedTexts(chunks.map((chunk) => chunk.content));
 
   await store.upsert(
     chunks.map((chunk, index) => ({
@@ -63,7 +55,6 @@ export async function ingestDocument(input: {
       content: chunk.content,
       locale: input.locale ?? null,
       embedding: vectors?.[index] ?? null,
-      kind: input.kind,
     })),
   );
 

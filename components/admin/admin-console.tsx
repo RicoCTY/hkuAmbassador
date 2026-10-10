@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { signIn, signOut } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -56,7 +55,19 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
           className="solid-panel grid gap-3 rounded-3xl p-5"
           onSubmit={(event) => {
             event.preventDefault();
-            void signIn("credentials", { email, password, callbackUrl: `/${locale}/admin` });
+            void (async () => {
+              const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+              });
+              const json = (await response.json().catch(() => null)) as { error?: string } | null;
+              if (!response.ok) {
+                toast.error(json?.error || "Sign-in failed.");
+                return;
+              }
+              window.location.assign(`/${locale}/admin`);
+            })();
           }}
         >
           <Label>
@@ -79,7 +90,14 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
     <main className="mx-auto grid max-w-4xl gap-6 px-5 py-8">
       <header className="flex items-center justify-between">
         <h1 className="font-[family-name:var(--font-display)] text-4xl">{t("title")}</h1>
-        <Button type="button" onClick={() => void signOut({ callbackUrl: `/${locale}/admin` })}>
+        <Button
+          type="button"
+          onClick={() => {
+            void fetch("/api/auth/logout", { method: "POST" }).then(() => {
+              window.location.assign(`/${locale}/admin`);
+            });
+          }}
+        >
           {t("signOut")}
         </Button>
       </header>
