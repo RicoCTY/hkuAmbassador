@@ -36,6 +36,7 @@ yarn-error.log*
 
 # Live2D runtime and generated PWA workers
 public/live2dcubismcore.min.js
+public/models/
 public/sw.js
 public/swe-worker-*.js
 public/workbox-*.js

@@ -16,7 +16,7 @@ type Live2DHandle = {
   destroy: () => void;
 };
 
-export function Live2DStage({ model }: { model: ArrayBuffer | null }) {
+export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
   const host = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
   const character = useRef<Live2DHandle | null>(null);
@@ -39,9 +39,15 @@ export function Live2DStage({ model }: { model: ArrayBuffer | null }) {
       setMessage(null);
       const PIXI = await import("pixi.js");
       window.PIXI = PIXI;
-      const { Live2DModel } = await import("pixi-live2d-display/cubism4");
+      const { Cubism4ModelSettings, Live2DModel } = await import("pixi-live2d-display/cubism4");
       if (cancelled) return;
-      const settings = await live2dSettingsFromZip(model.slice(0));
+      let settings: string | InstanceType<typeof Cubism4ModelSettings> = model;
+      if (typeof model !== "string") {
+        const json = await live2dSettingsFromZip(model.slice(0));
+        const modelSettings = new Cubism4ModelSettings(json);
+        modelSettings.resolveURL = (file) => file;
+        settings = modelSettings;
+      }
       const view = new PIXI.Application({
         backgroundAlpha: 0,
         antialias: true,

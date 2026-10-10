@@ -15,6 +15,7 @@ import { useSettings } from "@/stores/settings";
 
 const Live2DStage = dynamic(() => import("@/components/stage/live2d-stage").then((mod) => mod.Live2DStage), { ssr: false });
 const VrmStage = dynamic(() => import("@/components/stage/vrm-stage").then((mod) => mod.VrmStage), { ssr: false });
+const bundledLive2d = "/models/hiyori/runtime/hiyori_free_t08.model3.json";
 
 export function StageShell({ locale }: { locale: AppLocale }) {
   const t = useTranslations("stage");
@@ -24,10 +25,11 @@ export function StageShell({ locale }: { locale: AppLocale }) {
   const continuous = useSettings((state) => state.continuous);
   const hue = useSettings((state) => state.hue);
   const livekit = useLiveKit(continuous);
-  const [live2d, setLive2d] = useState<ArrayBuffer | null>(null);
+  const [live2d, setLive2d] = useState<ArrayBuffer | string | null>(null);
   const [vrmUrl, setVrmUrl] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [coreReady, setCoreReady] = useState(true);
+  const [modelChecked, setModelChecked] = useState(false);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--hue", String(hue));
@@ -35,10 +37,26 @@ export function StageShell({ locale }: { locale: AppLocale }) {
 
   useEffect(() => {
     setCoreReady(Boolean(window.Live2DCubismCore));
-    void restoreCharacter().then((files) => {
-      if (files.live2d) setLive2d(files.live2d);
-      if (files.vrm) setVrmUrl(URL.createObjectURL(new Blob([files.vrm])));
-    });
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const shared = await fetch(bundledLive2d, { method: "HEAD" });
+        if (shared.ok) {
+          if (!cancelled) setLive2d(bundledLive2d);
+          return;
+        }
+        const files = await restoreCharacter();
+        if (cancelled) return;
+        if (files.live2d) setLive2d(files.live2d);
+        if (files.vrm) setVrmUrl(URL.createObjectURL(new Blob([files.vrm])));
+      } finally {
+        if (!cancelled) setModelChecked(true);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -49,7 +67,7 @@ export function StageShell({ locale }: { locale: AppLocale }) {
   const stage = (
     <div className="stage-bg relative h-full min-h-[70dvh] overflow-hidden">
       {renderer === "vrm" ? <VrmStage url={vrmUrl} /> : <Live2DStage model={live2d} />}
-      {!live2d && renderer !== "vrm" ? (
+      {modelChecked && !live2d && renderer !== "vrm" ? (
         <div className="pointer-events-none absolute inset-0 grid place-items-center px-6">
           <div className="solid-panel max-w-md rounded-3xl p-6" data-testid="model-setup">
             <h2 className="font-[family-name:var(--font-display)] text-3xl">{t("setupTitle")}</h2>
