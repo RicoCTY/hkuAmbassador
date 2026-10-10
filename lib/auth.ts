@@ -11,9 +11,11 @@ const supabaseAdapter =
       })
     : undefined;
 
+const authSecret = process.env.AUTH_SECRET?.trim() || (process.env.NODE_ENV === "production" ? undefined : "dev-hku-ambassador-auth-secret");
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
-  secret: process.env.AUTH_SECRET ?? (process.env.NODE_ENV === "production" ? undefined : "dev-hku-ambassador-auth-secret"),
+  secret: authSecret,
   session: { strategy: "jwt" },
   adapter: supabaseAdapter,
   providers: [
