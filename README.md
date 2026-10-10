@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HKU Campus Avatar
 
-## Getting Started
+A talking campus guide for visitors and new students at the University of Hong Kong.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000/en](http://localhost:3000/en).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Copy `.env.example` to `.env.local` and add the provider keys you have. Text answers still use the bundled campus notes when no chat key is set. Speech, vision, Supabase, LiveKit, R2, and PostHog stay quiet until their keys are present.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Live2D
 
-## Learn More
+1. Download Cubism SDK for Web 5 r.3 and copy `live2dcubismcore.min.js` to `public/`. The file stays gitignored.
+2. Import a Cubism 4 `.zip` from the stage. It is stored in the browser with OPFS.
+3. A `.vrm` file switches the same stage to the VRM renderer.
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm test
+pnpm test:e2e
+pnpm build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Continuous conversation uses `pnpm livekit:agent` after LiveKit credentials and `@livekit/rtc-node` are installed. The turn-based microphone remains the default.

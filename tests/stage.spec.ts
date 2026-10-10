@@ -1,0 +1,29 @@
+import { expect, test } from "@playwright/test";
+
+test("stage shows the guide and answers from campus notes", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.getByTestId("model-setup")).toBeVisible();
+  await expect(page.getByTestId("mic")).toBeVisible();
+  await page.getByTestId("composer").fill("Where is the Music Library?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("caption")).toContainText("Run Run Shaw", { timeout: 20_000 });
+});
+
+test("settings lists provider status", async ({ page }) => {
+  await page.goto("/en/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByTestId("provider-health")).toContainText("supabase");
+});
+
+test("admin stays behind sign-in", async ({ page }) => {
+  await page.goto("/en/admin");
+  await expect(page.getByTestId("admin-email")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ingest" })).toHaveCount(0);
+});
+
+test("mobile keeps the microphone reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  await expect(page.getByTestId("mic")).toBeVisible();
+  await expect(page.getByTestId("model-setup")).toBeVisible();
+});

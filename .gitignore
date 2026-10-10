@@ -32,6 +32,17 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# Live2D runtime and generated PWA workers
+public/live2dcubismcore.min.js
+public/sw.js
+public/swe-worker-*.js
+public/workbox-*.js
+public/fallback-*.js
+
+# runtime knowledge uploads
+.data
 
 # vercel
 .vercel

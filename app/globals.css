@@ -1,26 +1,68 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --hue: 152;
+  --gold: oklch(0.78 0.11 86);
+  --ink: #f4efe4;
+  --stage: #071510;
+  --panel: oklch(0.2 0.02 155);
+  --line: color-mix(in oklch, var(--ink) 16%, transparent);
+  --primary: oklch(0.72 0.12 var(--hue));
+  --background: var(--stage);
+  --foreground: var(--ink);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--primary);
+  --color-gold: var(--gold);
+  --color-panel: var(--panel);
+  --color-stage: var(--stage);
+  --font-sans: var(--font-sans-hk);
+  --font-display: var(--font-display);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  min-height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-sans-hk), "Noto Sans HK", sans-serif;
+}
+
+.stage-bg {
+  background:
+    radial-gradient(900px 520px at 78% 12%, color-mix(in oklch, var(--gold) 22%, transparent), transparent 62%),
+    radial-gradient(700px 480px at 12% 88%, color-mix(in oklch, var(--primary) 35%, transparent), transparent 60%),
+    linear-gradient(180deg, #0c241c 0%, var(--stage) 48%, #040a08 100%);
+}
+
+.stage-bg::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  background-image: radial-gradient(rgba(244, 239, 228, 0.35) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+}
+
+.overlay-control {
+  background: color-mix(in oklch, var(--panel) 72%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+}
+
+.solid-panel {
+  background: #10211b;
+  border: 1px solid var(--line);
+}
+
+::selection {
+  background: color-mix(in oklch, var(--gold) 45%, transparent);
 }

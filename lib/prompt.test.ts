@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
+
+const passage = {
+  title: "HKU Libraries",
+  sourceUrl: "https://lib.hku.hk/",
+  content: "Music Library, 11/F, Run Run Shaw Tower.",
+};
+
+describe("prompts", () => {
+  it("tells the model to stay inside the passages", () => {
+    const prompt = buildSystemPrompt({ language: "en", passages: [passage] });
+    expect(prompt).toContain("Answer only from the passages");
+    expect(prompt).toContain("Run Run Shaw Tower");
+    expect(prompt).toContain("English");
+  });
+
+  it("quotes the passage when no chat model is configured", () => {
+    expect(extractiveAnswer("en", [passage])).toContain("Run Run Shaw Tower");
+    expect(extractiveAnswer("zh-HK", [])).toContain("沒有");
+  });
+});
