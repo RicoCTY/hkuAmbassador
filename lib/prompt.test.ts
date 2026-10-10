@@ -15,6 +15,12 @@ describe("prompts", () => {
     expect(prompt).toContain("English");
   });
 
+  it("lets the model look at a photo and still cite the notes", () => {
+    const prompt = buildSystemPrompt({ language: "en", passages: [passage], seeing: true });
+    expect(prompt).toContain("Look at it");
+    expect(prompt).toContain("Run Run Shaw Tower");
+  });
+
   it("quotes the passage when no chat model is configured", () => {
     expect(extractiveAnswer("en", [passage])).toContain("Run Run Shaw Tower");
     expect(extractiveAnswer("zh-HK", [])).toContain("沒有");

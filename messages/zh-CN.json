@@ -11,6 +11,8 @@
     "send": "发送",
     "placeholder": "问问图书馆、入学或校园生活",
     "settings": "设置",
+    "camera": "相机",
+    "cameraAsk": "我在拍什么？",
     "transcript": "对话",
     "sources": "资料来源",
     "setupTitle": "请先让向导登场",
@@ -32,7 +34,7 @@
     "chat": "对话模型",
     "provider": "供应商",
     "model": "模型",
-    "modelHint": "Azure 填写部署名称。OpenRouter 填写模型编号，例如 openai/gpt-4o-mini。",
+    "modelHint": "Azure 填写部署名称。OpenRouter 填写模型编号，例如 openai/gpt-4o-mini。镜头需要一个可以看图的模型。",
     "status": "这台服务器连得到的服务",
     "ready": "已有密钥",
     "missing": "未设置",
@@ -59,7 +61,7 @@
   },
   "tips": {
     "one": "就像问学生大使那样开口。",
-    "two": "不方便说话时，可以直接打字。",
+    "two": "用镜头对着建筑物或指示牌，向导可以看见再回答。",
     "three": "回答只会来自已载入的官方笔记。"
   }
 }

@@ -27,6 +27,11 @@ export const chatRequestSchema = z.object({
     .min(1)
     .max(16),
   language: z.enum(["en", "zh-HK", "zh-CN"]),
+  image: z
+    .string()
+    .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/, "Photo must be a JPEG, PNG, or WebP data URL.")
+    .max(1_800_000)
+    .optional(),
   settings: settingsSchema.pick({
     chatProvider: true,
     chatModel: true,

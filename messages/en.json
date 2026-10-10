@@ -11,6 +11,8 @@
     "send": "Send",
     "placeholder": "Ask about libraries, admissions, or campus life",
     "settings": "Settings",
+    "camera": "Camera",
+    "cameraAsk": "What am I showing you?",
     "transcript": "Transcript",
     "sources": "Sources",
     "setupTitle": "Bring the guide on stage",
@@ -32,7 +34,7 @@
     "chat": "Chat model",
     "provider": "Provider",
     "model": "Model",
-    "modelHint": "Azure uses the deployment name. OpenRouter uses an id such as openai/gpt-4o-mini.",
+    "modelHint": "Azure uses the deployment name. OpenRouter uses an id such as openai/gpt-4o-mini. The camera needs a model that can see images.",
     "status": "What this server can reach",
     "ready": "Key present",
     "missing": "Not configured",
@@ -59,7 +61,7 @@
   },
   "tips": {
     "one": "Speak the way you would ask a student ambassador.",
-    "two": "Type the question when speaking is inconvenient.",
+    "two": "Point the camera at a building or a sign, and the guide can look and answer.",
     "three": "Answers stay inside the official notes loaded for this guide."
   }
 }

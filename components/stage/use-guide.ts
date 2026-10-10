@@ -87,7 +87,7 @@ export function useGuide(locale: ReplyLanguage) {
     });
   }
 
-  async function answer(text: string) {
+  async function answer(text: string, image?: string) {
     const settings = useSettings.getState();
     const language = detectLanguage(text, locale);
     const stage = useStage.getState();
@@ -108,6 +108,7 @@ export function useGuide(locale: ReplyLanguage) {
       body: JSON.stringify({
         messages: history,
         language,
+        image,
         settings: {
           chatProvider: settings.chatProvider,
           chatModel: settings.chatModel,
@@ -154,12 +155,12 @@ export function useGuide(locale: ReplyLanguage) {
     await playSpeech(await speech.arrayBuffer());
   }
 
-  async function ask(text: string) {
+  async function ask(text: string, image?: string) {
     const trimmed = text.trim();
     if (!trimmed || busy.current) return;
     busy.current = true;
     try {
-      await answer(trimmed);
+      await answer(trimmed, image);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The guide could not answer.";
       useStage.getState().setError(message);

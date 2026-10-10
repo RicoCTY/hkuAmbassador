@@ -11,6 +11,8 @@
     "send": "送出",
     "placeholder": "問問圖書館、入學或校園生活",
     "settings": "設定",
+    "camera": "相機",
+    "cameraAsk": "我影緊咩？",
     "transcript": "對話",
     "sources": "資料來源",
     "setupTitle": "請先讓嚮導登場",
@@ -32,7 +34,7 @@
     "chat": "對話模型",
     "provider": "供應商",
     "model": "模型",
-    "modelHint": "Azure 填部署名稱。OpenRouter 填模型編號，例如 openai/gpt-4o-mini。",
+    "modelHint": "Azure 填部署名稱。OpenRouter 填模型編號，例如 openai/gpt-4o-mini。鏡頭需要一個可以睇圖的模型。",
     "status": "這台伺服器連得到的服務",
     "ready": "已有金鑰",
     "missing": "未設定",
@@ -59,7 +61,7 @@
   },
   "tips": {
     "one": "就像問學生大使那樣開口。",
-    "two": "不方便說話時，可以直接打字。",
+    "two": "用鏡頭對住建築物或指示牌，嚮導可以睇到再回答。",
     "three": "回答只會來自已載入的官方筆記。"
   }
 }

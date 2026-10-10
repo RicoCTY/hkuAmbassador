@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, MicOff, Settings, UserRound } from "lucide-react";
+import { Camera, Mic, MicOff, Settings, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Drawer } from "vaul";
@@ -24,7 +24,7 @@ export function StageChrome({
   listening: boolean;
   onListen: () => Promise<void>;
   onStop: () => void;
-  onAsk: (text: string) => Promise<void>;
+  onAsk: (text: string, image?: string) => Promise<void>;
   onImport: (file: File) => Promise<void>;
 }) {
   const t = useTranslations("stage");
@@ -33,9 +33,17 @@ export function StageChrome({
   const partial = useStage((state) => state.partial);
   const turns = useStage((state) => state.turns);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const latest = [...turns].reverse().find((turn) => turn.role === "assistant");
   const caption = partial || latest?.text || "";
+
+  async function showCamera(file: File) {
+    const image = await photoDataUrl(file);
+    const question = draft.trim() || t("cameraAsk");
+    await onAsk(question, image);
+    setDraft("");
+  }
 
   return (
     <>
@@ -85,6 +93,14 @@ export function StageChrome({
               }}
             >
               {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+            </Button>
+            <Button
+              size="icon"
+              aria-label={t("camera")}
+              data-testid="camera"
+              onClick={() => cameraRef.current?.click()}
+            >
+              <Camera className="size-4" />
             </Button>
             <Button size="icon" aria-label={t("importModel")} onClick={() => fileRef.current?.click()}>
               <UserRound className="size-4" />
@@ -140,8 +156,41 @@ export function StageChrome({
           event.target.value = "";
         }}
       />
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        data-testid="camera-input"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) {
+            void showCamera(file).catch((error: unknown) => {
+              toast.error(error instanceof Error ? error.message : "The camera could not be read.");
+            });
+          }
+          event.target.value = "";
+        }}
+      />
     </>
   );
+}
+
+async function photoDataUrl(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const longest = Math.max(bitmap.width, bitmap.height);
+  const scale = Math.min(1, 1280 / longest);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("The camera could not be read.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const url = canvas.toDataURL("image/jpeg", 0.82);
+  if (url.length > 1_800_000) throw new Error("That photo is too large. Move closer and try again.");
+  return url;
 }
 
 export function TranscriptList() {

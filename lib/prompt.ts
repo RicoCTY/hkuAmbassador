@@ -7,16 +7,20 @@ export type Passage = {
   locale?: string | null;
 };
 
-export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Passage[] }) {
+export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Passage[]; seeing?: boolean }) {
   const context = input.passages.length
     ? input.passages
         .map((passage, index) => `[${index + 1}] ${passage.title} (${passage.sourceUrl})\n${passage.content}`)
         .join("\n\n")
     : "(no passages retrieved)";
 
+  const grounding = input.seeing
+    ? "The visitor attached a photo on this turn. Look at it and say what is in the frame. Use the passages when they identify that place, sign, or service. If the passages do not cover it, describe the photo and say the campus notes do not have that fact."
+    : "Answer only from the passages below. If they do not contain the fact, say you do not have that in the campus materials.";
+
   return `You are the HKU campus guide, a speaking character for visitors, prospective students, and freshmen at the University of Hong Kong.
 Reply in ${languageLabel(input.language)}.
-Answer only from the passages below. If they do not contain the fact, say you do not have that in the campus materials.
+${grounding}
 Cite the source titles you used.
 Do not invent facilities, opening hours, phone numbers, or email addresses.
 
