@@ -3,6 +3,7 @@
 import localforage from "localforage";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { createLive2DLipSync } from "@/lib/audio/lipsync";
 import profileJson from "@/lib/audio/wlipsync-profile.json";
 import { createSileroVad } from "@/lib/audio/silero";
 import { concatFrames, encodeWav } from "@/lib/audio/wav";
@@ -12,6 +13,8 @@ import type { Passage } from "@/lib/prompt";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
 const profile = profileJson as Profile;
+/** Same cadence as AIRI Stage.vue live2dLipSyncOptions */
+const lipSyncOptions = { mouthUpdateIntervalMs: 50, mouthLerpWindowMs: 50 } as const;
 const transcriptKey = "hku-guide-transcript";
 
 function decodeSources(header: string | null): Passage[] {
@@ -46,12 +49,16 @@ export function useGuide(locale: ReplyLanguage) {
 
   async function playSpeech(bytes: ArrayBuffer) {
     const context = new AudioContext();
-    const { createWLipSyncNode } = await import("wlipsync");
-    const lip = await createWLipSyncNode(context, profile);
+    if (context.state === "suspended") await context.resume();
+    const lipSync = await createLive2DLipSync(context, profile, lipSyncOptions);
     const buffer = await context.decodeAudioData(bytes.slice(0));
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(lip);
+    // AIRI: analyse the speech bus and keep a separate path to speakers.
+    const tap = context.createGain();
+    tap.gain.value = 1;
+    source.connect(tap);
+    lipSync.connectSource(tap);
     source.connect(context.destination);
     const stage = useStage.getState();
     stage.setPhase("speaking");
@@ -61,7 +68,8 @@ export function useGuide(locale: ReplyLanguage) {
     let running = true;
     const tick = () => {
       if (!running) return;
-      useStage.getState().setMouthOpen(lip.volume);
+      const mouth = lipSync.sample();
+      useStage.getState().setMouth(mouth.open, mouth.form);
       frame = requestAnimationFrame(tick);
     };
     const stop = () => {
@@ -73,6 +81,13 @@ export function useGuide(locale: ReplyLanguage) {
       } catch {
         // Already stopped.
       }
+      try {
+        lipSync.node.disconnect();
+      } catch {
+        // Already disconnected.
+      }
+      // Leave a final open value for the Live2D release blend, then clear speaking.
+      useStage.getState().setMouth(0, 0);
       useStage.getState().resetPerformance();
       void context.close();
     };

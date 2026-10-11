@@ -15,6 +15,7 @@ export type TranscriptTurn = {
 type StageState = {
   phase: Phase;
   mouthOpen: number;
+  mouthForm: number;
   expression: string | null;
   motion: string | null;
   language: ReplyLanguage;
@@ -22,7 +23,7 @@ type StageState = {
   turns: TranscriptTurn[];
   error: string | null;
   setPhase: (phase: Phase) => void;
-  setMouthOpen: (value: number) => void;
+  setMouth: (open: number, form?: number) => void;
   setExpression: (value: string | null) => void;
   setMotion: (value: string | null) => void;
   setLanguage: (language: ReplyLanguage) => void;
@@ -37,6 +38,7 @@ export const useStage = create<StageState>()(
   immer((set) => ({
     phase: "idle",
     mouthOpen: 0,
+    mouthForm: 0,
     expression: null,
     motion: null,
     language: "en",
@@ -47,9 +49,10 @@ export const useStage = create<StageState>()(
       set((state) => {
         state.phase = phase;
       }),
-    setMouthOpen: (value) =>
+    setMouth: (open, form = 0) =>
       set((state) => {
-        state.mouthOpen = value;
+        state.mouthOpen = open;
+        state.mouthForm = form;
       }),
     setExpression: (value) =>
       set((state) => {
@@ -83,6 +86,7 @@ export const useStage = create<StageState>()(
       set((state) => {
         state.phase = "idle";
         state.mouthOpen = 0;
+        state.mouthForm = 0;
         state.motion = null;
         state.expression = null;
         state.partial = "";
