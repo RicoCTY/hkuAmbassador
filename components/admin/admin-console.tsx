@@ -28,6 +28,21 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
     },
   });
 
+  const providers = useQuery({
+    queryKey: ["providers"],
+    enabled: signedIn,
+    queryFn: async () =>
+      (await fetch("/api/providers")).json() as Promise<{
+        azure: boolean;
+        openrouter: boolean;
+        azureSpeech: boolean;
+        supabase: boolean;
+        chatProvider: string;
+        chatModel: string;
+        chatReady: boolean;
+      }>,
+  });
+
   const ingest = useMutation({
     mutationFn: async (body: unknown) => {
       const response = await fetch("/api/ingest", {
@@ -101,6 +116,35 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
           {t("signOut")}
         </Button>
       </header>
+      <section className="solid-panel grid gap-3 rounded-3xl p-5" data-testid="admin-chat-config">
+        <h2 className="text-xl font-semibold">{t("chat")}</h2>
+        <p className="text-sm text-white/70">{t("chatHint")}</p>
+        <p className="flex justify-between gap-3 text-sm">
+          <span>{t("provider")}</span>
+          <span className="text-[var(--gold)]">{providers.data?.chatProvider ?? "…"}</span>
+        </p>
+        <p className="flex justify-between gap-3 text-sm">
+          <span>{t("model")}</span>
+          <span className="break-all text-right text-[var(--gold)]">{providers.data?.chatModel ?? "…"}</span>
+        </p>
+        <p className="flex justify-between gap-3 text-sm">
+          <span>{t("chatReady")}</span>
+          <span className={providers.data?.chatReady ? "text-[var(--gold)]" : "text-white/45"}>
+            {providers.data?.chatReady ? t("ready") : t("missing")}
+          </span>
+        </p>
+        <div className="mt-2 grid gap-2 border-t border-white/10 pt-3">
+          <h3 className="text-sm font-medium text-white/80">{t("status")}</h3>
+          {(["azure", "openrouter", "azureSpeech", "supabase"] as const).map((name) => (
+            <p key={name} className="flex justify-between text-sm">
+              <span>{name}</span>
+              <span className={providers.data?.[name] ? "text-[var(--gold)]" : "text-white/45"}>
+                {providers.data?.[name] ? t("ready") : t("missing")}
+              </span>
+            </p>
+          ))}
+        </div>
+      </section>
       <form
         className="solid-panel grid gap-3 rounded-3xl p-5"
         onSubmit={(event) => {

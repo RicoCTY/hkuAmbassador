@@ -9,10 +9,10 @@ test("stage shows the guide and answers from campus notes", async ({ page }) => 
   await expect(page.getByTestId("caption")).toContainText("Run Run Shaw", { timeout: 20_000 });
 });
 
-test("settings lists provider status", async ({ page }) => {
+test("settings keeps appearance only", async ({ page }) => {
   await page.goto("/en/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByTestId("provider-health")).toContainText("supabase");
+  await expect(page.getByText("Chat model")).toHaveCount(0);
 });
 
 test("admin stays behind sign-in", async ({ page }) => {

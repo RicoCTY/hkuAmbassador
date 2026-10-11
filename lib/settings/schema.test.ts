@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { defaultSettings, settingsSchema } from "@/lib/settings/schema";
 
 describe("settingsSchema", () => {
-  it("accepts the campus defaults and rejects an unknown provider", () => {
-    expect(settingsSchema.parse(defaultSettings).chatProvider).toBe("azure");
-    expect(settingsSchema.safeParse({ ...defaultSettings, chatProvider: "openai" }).success).toBe(false);
+  it("keeps visitor settings to appearance only", () => {
+    expect(settingsSchema.parse(defaultSettings).hue).toBe(152);
+    expect(settingsSchema.safeParse({ hue: 200 }).success).toBe(true);
+    expect(settingsSchema.safeParse({ hue: 400 }).success).toBe(false);
   });
 });

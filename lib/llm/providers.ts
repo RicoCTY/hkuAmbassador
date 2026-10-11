@@ -1,9 +1,25 @@
 import { createAzure } from "@ai-sdk/azure";
 import { createOpenAI } from "@ai-sdk/openai";
 import type { EmbeddingModel, LanguageModel } from "ai";
-import type { GuideSettings } from "@/lib/settings/schema";
 
-export function chatModel(provider: GuideSettings["chatProvider"], modelId: string): LanguageModel | null {
+export const chatProviders = ["azure", "openrouter"] as const;
+export type ChatProvider = (typeof chatProviders)[number];
+
+export function chatConfig(): { provider: ChatProvider; model: string } {
+  const configured = process.env.CHAT_PROVIDER?.trim();
+  const provider: ChatProvider =
+    configured === "azure" || configured === "openrouter"
+      ? configured
+      : process.env.OPENROUTER_API_KEY
+        ? "openrouter"
+        : "azure";
+  const model =
+    process.env.CHAT_MODEL?.trim() ||
+    (provider === "openrouter" ? "openai/gpt-4o-mini" : "gpt-4o-mini");
+  return { provider, model };
+}
+
+export function chatModel(provider: ChatProvider, modelId: string): LanguageModel | null {
   if (provider === "azure" && process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_RESOURCE_NAME) {
     return createAzure({
       apiKey: process.env.AZURE_OPENAI_API_KEY,
@@ -38,10 +54,14 @@ export function embeddingModel(): EmbeddingModel | null {
 }
 
 export function providerStatus() {
+  const chat = chatConfig();
   return {
     azure: Boolean(process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_RESOURCE_NAME),
     openrouter: Boolean(process.env.OPENROUTER_API_KEY),
     azureSpeech: Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION),
     supabase: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY),
+    chatProvider: chat.provider,
+    chatModel: chat.model,
+    chatReady: Boolean(chatModel(chat.provider, chat.model)),
   };
 }

@@ -9,7 +9,6 @@ import { concatFrames, encodeWav } from "@/lib/audio/wav";
 import type { Profile } from "wlipsync";
 import { detectLanguage, type ReplyLanguage } from "@/lib/language";
 import type { Passage } from "@/lib/prompt";
-import { useSettings } from "@/stores/settings";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
 const profile = profileJson as Profile;
@@ -32,7 +31,6 @@ export function useGuide(locale: ReplyLanguage) {
   const busy = useRef(false);
 
   useEffect(() => {
-    void useSettings.getState().hydrate();
     void localforage.getItem<TranscriptTurn[]>(transcriptKey).then((turns) => {
       if (turns?.length) useStage.getState().replaceTurns(turns);
     });
@@ -88,7 +86,6 @@ export function useGuide(locale: ReplyLanguage) {
   }
 
   async function answer(text: string, image?: string) {
-    const settings = useSettings.getState();
     const language = detectLanguage(text, locale);
     const stage = useStage.getState();
     stage.setLanguage(language);
@@ -109,10 +106,6 @@ export function useGuide(locale: ReplyLanguage) {
         messages: history,
         language,
         image,
-        settings: {
-          chatProvider: settings.chatProvider,
-          chatModel: settings.chatModel,
-        },
       }),
     });
 

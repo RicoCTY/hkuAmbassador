@@ -11,7 +11,7 @@ pnpm dev
 
 Open [http://localhost:3000/en](http://localhost:3000/en).
 
-Copy `.env.example` to `.env.local`. Chat uses Azure or OpenRouter. Hearing and speech use Azure Speech. Knowledge and admin sign-in use Supabase. Without a chat key, answers still come from the bundled campus notes.
+Copy `.env.example` to `.env.local`. Set `CHAT_PROVIDER` and `CHAT_MODEL` there (shown on `/admin`, not in visitor settings). Chat uses Azure or OpenRouter. Hearing and speech use Azure Speech. Knowledge and admin sign-in use Supabase. Without a chat key, answers still come from the bundled campus notes.
 
 ## Live2D
 
@@ -20,7 +20,7 @@ Copy `.env.example` to `.env.local`. Chat uses Azure or OpenRouter. Hearing and 
 
 ## Admin
 
-Create a user in Supabase Auth. If `ADMIN_EMAIL` is set, only that address can open `/admin`. Knowledge lives in Supabase pgvector (`supabase/migrations`). Model uploads use a public Storage bucket named `models`.
+Create a user in Supabase Auth. If `ADMIN_EMAIL` is set, only that address can open `/admin`. The admin page shows the active chat provider/model from env and the knowledge ingest tools. Knowledge lives in Supabase pgvector (`supabase/migrations`). Model uploads use a public Storage bucket named `models`.
 
 ## Checks
 

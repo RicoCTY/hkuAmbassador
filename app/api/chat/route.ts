@@ -1,6 +1,6 @@
 import { streamText, type ModelMessage } from "ai";
 import { NextResponse } from "next/server";
-import { chatModel } from "@/lib/llm/providers";
+import { chatConfig, chatModel } from "@/lib/llm/providers";
 import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
 import { retrieve } from "@/lib/rag/retrieve";
 import { chatRequestSchema } from "@/lib/settings/schema";
@@ -51,7 +51,8 @@ export async function POST(request: Request) {
       passages,
       seeing: Boolean(parsed.data.image),
     });
-    const model = chatModel(parsed.data.settings.chatProvider, parsed.data.settings.chatModel);
+    const configured = chatConfig();
+    const model = chatModel(configured.provider, configured.model);
     if (parsed.data.image && !model) {
       return NextResponse.json(
         { error: "Configure Azure or OpenRouter with a model that can see images." },
