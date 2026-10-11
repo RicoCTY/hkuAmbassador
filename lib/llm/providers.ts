@@ -1,6 +1,7 @@
 import { createAzure } from "@ai-sdk/azure";
 import { createOpenAI } from "@ai-sdk/openai";
 import type { EmbeddingModel, LanguageModel } from "ai";
+import { speechProvider } from "@/lib/speech/tts";
 
 export const chatProviders = ["azure", "openrouter"] as const;
 export type ChatProvider = (typeof chatProviders)[number];
@@ -55,10 +56,15 @@ export function embeddingModel(): EmbeddingModel | null {
 
 export function providerStatus() {
   const chat = chatConfig();
+  const speech = speechProvider();
+  const azureSpeech = Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION);
   return {
     azure: Boolean(process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_RESOURCE_NAME),
     openrouter: Boolean(process.env.OPENROUTER_API_KEY),
-    azureSpeech: Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION),
+    azureSpeech,
+    edgeSpeech: true,
+    speechProvider: speech,
+    speechReady: speech === "edge" || azureSpeech,
     supabase: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY),
     chatProvider: chat.provider,
     chatModel: chat.model,

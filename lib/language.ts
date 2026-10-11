@@ -39,3 +39,10 @@ export function azureVoice(language: ReplyLanguage) {
   if (language === "zh-CN") return "zh-CN-XiaoxiaoNeural";
   return "en-HK-YanNeural";
 }
+
+/** Microsoft Edge Read Aloud voices — no API key, good for local testing. */
+export function edgeVoice(language: ReplyLanguage) {
+  if (language === "zh-HK") return "zh-HK-HiuMaanNeural";
+  if (language === "zh-CN") return "zh-CN-XiaoxiaoNeural";
+  return "en-HK-YanNeural";
+}

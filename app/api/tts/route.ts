@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { synthesize } from "@/lib/speech/tts";
+import { speechProvider, synthesize } from "@/lib/speech/tts";
 import { speechRequestSchema } from "@/lib/settings/schema";
 
 export const runtime = "nodejs";
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
       headers: {
         "Content-Type": audio.contentType,
         "Cache-Control": "no-store",
+        "X-Speech-Provider": speechProvider(),
       },
     });
   } catch (error) {

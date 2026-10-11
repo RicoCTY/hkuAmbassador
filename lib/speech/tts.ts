@@ -1,4 +1,14 @@
-import { azureVoice, speechLocale, type ReplyLanguage } from "@/lib/language";
+import { EdgeTTS } from "edge-tts-universal";
+import { azureVoice, edgeVoice, speechLocale, type ReplyLanguage } from "@/lib/language";
+
+export type SpeechProvider = "azure" | "edge";
+
+export function speechProvider(): SpeechProvider {
+  const configured = process.env.SPEECH_PROVIDER?.trim();
+  if (configured === "azure" || configured === "edge") return configured;
+  if (process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION) return "azure";
+  return "edge";
+}
 
 function escapeXml(value: string) {
   return value
@@ -8,7 +18,7 @@ function escapeXml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-export async function synthesize(input: { text: string; language: ReplyLanguage; format: "mp3" | "wav" }) {
+async function synthesizeAzure(input: { text: string; language: ReplyLanguage; format: "mp3" | "wav" }) {
   const key = process.env.AZURE_SPEECH_KEY;
   const region = process.env.AZURE_SPEECH_REGION;
   if (!key || !region) throw new Error("Azure Speech is not configured.");
@@ -29,4 +39,19 @@ export async function synthesize(input: { text: string; language: ReplyLanguage;
     bytes: Buffer.from(await response.arrayBuffer()),
     contentType: input.format === "wav" ? "audio/wav" : "audio/mpeg",
   };
+}
+
+async function synthesizeEdge(input: { text: string; language: ReplyLanguage }) {
+  const tts = new EdgeTTS(input.text, edgeVoice(input.language));
+  const result = await tts.synthesize();
+  return {
+    bytes: Buffer.from(await result.audio.arrayBuffer()),
+    contentType: "audio/mpeg",
+  };
+}
+
+export async function synthesize(input: { text: string; language: ReplyLanguage; format: "mp3" | "wav" }) {
+  const provider = speechProvider();
+  if (provider === "azure") return synthesizeAzure(input);
+  return synthesizeEdge(input);
 }

@@ -31,6 +31,7 @@
     "ai": "^7.0.137",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "edge-tts-universal": "^1.4.0",
     "idb-keyval": "^6.3.0",
     "immer": "^11.1.21",
     "isomorphic-dompurify": "^4.5.0",

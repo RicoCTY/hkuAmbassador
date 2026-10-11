@@ -36,6 +36,9 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         azure: boolean;
         openrouter: boolean;
         azureSpeech: boolean;
+        edgeSpeech: boolean;
+        speechProvider: string;
+        speechReady: boolean;
         supabase: boolean;
         chatProvider: string;
         chatModel: string;
@@ -133,9 +136,20 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
             {providers.data?.chatReady ? t("ready") : t("missing")}
           </span>
         </p>
+        <p className="flex justify-between gap-3 text-sm">
+          <span>{t("speech")}</span>
+          <span className="text-[var(--gold)]">{providers.data?.speechProvider ?? "…"}</span>
+        </p>
+        <p className="flex justify-between gap-3 text-sm">
+          <span>{t("speechReady")}</span>
+          <span className={providers.data?.speechReady ? "text-[var(--gold)]" : "text-white/45"}>
+            {providers.data?.speechReady ? t("ready") : t("missing")}
+          </span>
+        </p>
+        <p className="text-sm text-white/70">{t("speechHint")}</p>
         <div className="mt-2 grid gap-2 border-t border-white/10 pt-3">
           <h3 className="text-sm font-medium text-white/80">{t("status")}</h3>
-          {(["azure", "openrouter", "azureSpeech", "supabase"] as const).map((name) => (
+          {(["azure", "openrouter", "azureSpeech", "edgeSpeech", "supabase"] as const).map((name) => (
             <p key={name} className="flex justify-between text-sm">
               <span>{name}</span>
               <span className={providers.data?.[name] ? "text-[var(--gold)]" : "text-white/45"}>

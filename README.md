@@ -11,7 +11,7 @@ pnpm dev
 
 Open [http://localhost:3000/en](http://localhost:3000/en).
 
-Copy `.env.example` to `.env.local`. Set `CHAT_PROVIDER` and `CHAT_MODEL` there (shown on `/admin`, not in visitor settings). Chat uses Azure or OpenRouter. Hearing and speech use Azure Speech. Knowledge and admin sign-in use Supabase. Without a chat key, answers still come from the bundled campus notes.
+Copy `.env.example` to `.env.local`. Set `CHAT_PROVIDER` and `CHAT_MODEL` there (shown on `/admin`, not in visitor settings). Chat uses Azure or OpenRouter. For the avatar voice, `SPEECH_PROVIDER=edge` works without a key (good for local testing); set Azure Speech keys for production voice and for the microphone. Knowledge and admin sign-in use Supabase. Without a chat key, answers still come from the bundled campus notes.
 
 ## Live2D
 
