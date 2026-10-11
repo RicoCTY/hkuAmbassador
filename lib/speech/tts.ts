@@ -41,8 +41,16 @@ async function synthesizeAzure(input: { text: string; language: ReplyLanguage; f
   };
 }
 
+function edgeProsody() {
+  return {
+    // Higher pitch + slight rate reads cuter for campus-guide TTS.
+    pitch: process.env.EDGE_TTS_PITCH?.trim() || "+30Hz",
+    rate: process.env.EDGE_TTS_RATE?.trim() || "+8%",
+  };
+}
+
 async function synthesizeEdge(input: { text: string; language: ReplyLanguage }) {
-  const tts = new EdgeTTS(input.text, edgeVoice(input.language));
+  const tts = new EdgeTTS(input.text, edgeVoice(input.language), edgeProsody());
   const result = await tts.synthesize();
   return {
     bytes: Buffer.from(await result.audio.arrayBuffer()),

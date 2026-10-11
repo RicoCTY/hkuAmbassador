@@ -42,7 +42,8 @@ export function azureVoice(language: ReplyLanguage) {
 
 /** Microsoft Edge Read Aloud voices — no API key, good for local testing. */
 export function edgeVoice(language: ReplyLanguage) {
-  if (language === "zh-HK") return "zh-HK-HiuMaanNeural";
-  if (language === "zh-CN") return "zh-CN-XiaoxiaoNeural";
-  return "en-HK-YanNeural";
+  // Default English: Ava (cute / bright). Chinese keeps locale-matched neural voices.
+  if (language === "zh-HK") return process.env.EDGE_TTS_VOICE_ZH_HK?.trim() || "zh-HK-HiuMaanNeural";
+  if (language === "zh-CN") return process.env.EDGE_TTS_VOICE_ZH_CN?.trim() || "zh-CN-XiaoxiaoNeural";
+  return process.env.EDGE_TTS_VOICE?.trim() || "en-US-AvaNeural";
 }
