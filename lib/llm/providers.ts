@@ -1,6 +1,5 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import type { LanguageModel } from "ai";
-import { localEmbeddingsEnabled } from "@/lib/rag/embed";
 import { fishModelName, isFishConfigured } from "@/lib/speech/tts";
 
 export function chatConfig() {
@@ -38,19 +37,9 @@ export function chatModel(): LanguageModel | null {
   return provider.chat(config.model);
 }
 
-export function embeddingConfig() {
-  return {
-    provider: "local" as const,
-    model: "BAAI/bge-m3",
-    enabled: localEmbeddingsEnabled(),
-  };
-}
-
 export function providerStatus() {
   const chat = chatConfig();
-  const embed = embeddingConfig();
   const deepseek = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
-  const localEmbeddings = embed.enabled;
   const fishAudio = isFishConfigured();
   const supabase = Boolean(
     process.env.SUPABASE_URL?.trim() &&
@@ -60,14 +49,12 @@ export function providerStatus() {
 
   return {
     deepseek,
-    localEmbeddings,
     fishAudio,
     supabase,
     chatProvider: chat.provider,
     chatModel: chat.model,
     chatReady: deepseek,
-    embeddingModel: embed.model,
-    embeddingReady: localEmbeddings,
+    searchReady: true,
     speechProvider: "fish-audio",
     speechModel: fishModelName(),
     speechReady: fishAudio,

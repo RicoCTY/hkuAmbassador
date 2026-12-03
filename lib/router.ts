@@ -1,7 +1,6 @@
 import { retrievalTextFor } from "@/lib/follow-up";
 import type { ReplyLanguage } from "@/lib/language";
 import { readBundledFaqs } from "@/lib/rag/corpus";
-import { embedQuery } from "@/lib/rag/embed";
 import { faqAnswerForLanguage, faqQuestionForLanguage, type AvatarMood, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient, pickConfidentMatch, scoreFaqCandidate } from "@/lib/rag/keyword";
 import { activeVectorStore, type FaqMatchRow } from "@/lib/rag/store";
@@ -28,7 +27,7 @@ export type RouteDecision =
 
 /**
  * Tier 1 server router: decides whether a visitor question can be answered directly
- * from structured Supabase FAQs/POIs (pgvector + pg_trgm hybrid) or needs DeepSeek + RAG.
+ * from structured Supabase FAQs/POIs (wording and aliases) or needs DeepSeek + keyword RAG.
  */
 function chooseFaq(query: string, matches: FaqMatchRow[]): FaqMatchRow | null {
   const ranked = matches
@@ -74,28 +73,20 @@ export async function routeQuery(input: {
   const complex = input.query.trim().length > 160;
   const store = activeVectorStore();
 
-  // Clear FAQ hits skip the local embedding model so speech can start sooner.
   if (!complex && store) {
     try {
       const lexical = await store.matchFaqsHybrid(input.query, null, 5);
       const quick = chooseFaq(input.query, lexical);
       if (quick) return faqDecision(quick, input.language, input.query);
-
-      const queryEmbedding = await embedQuery(input.query).catch(() => null);
-      const hybrid = queryEmbedding ? await store.matchFaqsHybrid(input.query, queryEmbedding, 5) : lexical;
-      const hit = chooseFaq(input.query, hybrid);
-      if (hit) return faqDecision(hit, input.language, input.query);
-
-      return bundledFaqDecision(input.query, input.language) ?? { tier: "llm_rag", queryEmbedding, retrievalText };
+      return bundledFaqDecision(input.query, input.language) ?? { tier: "llm_rag", queryEmbedding: null, retrievalText };
     } catch {
       // Fall through to bundled notes or the LLM.
     }
   }
 
-  const queryEmbedding = await embedQuery(retrievalText).catch(() => null);
   if (!complex) {
     const bundled = bundledFaqDecision(input.query, input.language);
     if (bundled) return bundled;
   }
-  return { tier: "llm_rag", queryEmbedding, retrievalText };
+  return { tier: "llm_rag", queryEmbedding: null, retrievalText };
 }

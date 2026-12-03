@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { readBundledFaqs } from "../lib/rag/corpus";
-import { embedQuery } from "../lib/rag/embed";
 import { faqAnswerForLanguage, type CampusFaq } from "../lib/rag/faq-utils";
 import { getSupabaseAdmin } from "../lib/rag/store";
 import { FAQ_AUDIO_BUCKET, faqAudioPath } from "../lib/speech/faq-audio";
@@ -30,9 +29,6 @@ async function main() {
   }
 
   for (const faq of readBundledFaqs().filter((item) => only.length === 0 || only.includes(item.slug))) {
-    const embedding = onlyLang
-      ? null
-      : await embedQuery([faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n"));
     const audio: Record<string, string> = {};
     for (const language of languages) {
       const text = faqAnswerForLanguage(faq as CampusFaq, language);
@@ -57,7 +53,7 @@ async function main() {
             answer_en: faq.answer_en,
             answer_zh_hk: faq.answer_zh_hk,
             answer_zh_cn: faq.answer_zh_cn,
-            embedding,
+            embedding: null,
           }),
       audio: { ...previousAudio, ...audio, version: String(Date.now()) },
     }).eq("slug", faq.slug);

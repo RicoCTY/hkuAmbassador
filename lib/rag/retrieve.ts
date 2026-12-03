@@ -1,7 +1,6 @@
 import type { Passage } from "@/lib/prompt";
 import { readBundledDocuments } from "@/lib/rag/corpus";
 import { chunkText } from "@/lib/rag/chunk";
-import { embedQuery, embedTexts } from "@/lib/rag/embed";
 import { keywordRetrieve } from "@/lib/rag/keyword";
 import { activeVectorStore } from "@/lib/rag/store";
 
@@ -18,7 +17,7 @@ export function bundledPassages(): Passage[] {
 
 export async function retrieve(query: string, limit = 4, precomputedEmbedding?: number[] | null): Promise<Passage[]> {
   const store = activeVectorStore();
-  const embedding = precomputedEmbedding !== undefined ? precomputedEmbedding : await embedQuery(query).catch(() => null);
+  const embedding = precomputedEmbedding ?? null;
 
   if (store) {
     try {
@@ -46,17 +45,16 @@ export async function ingestDocument(input: {
   }
 
   const chunks = chunkText(input.markdown);
-  const vectors = await embedTexts(chunks.map((chunk) => chunk.content));
 
   await store.upsert(
-    chunks.map((chunk, index) => ({
+    chunks.map((chunk) => ({
       title: input.title,
       sourceUrl: input.sourceUrl,
       content: chunk.content,
       locale: input.locale ?? null,
-      embedding: vectors?.[index] ?? null,
+      embedding: null,
     })),
   );
 
-  return { chunks: chunks.length, embedded: Boolean(vectors) };
+  return { chunks: chunks.length, embedded: false };
 }

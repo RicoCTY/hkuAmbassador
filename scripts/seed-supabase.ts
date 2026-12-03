@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { readBundledDocuments, readBundledFaqs, type CampusFaq } from "../lib/rag/corpus";
-import { embedQuery } from "../lib/rag/embed";
+import { readBundledDocuments, readBundledFaqs } from "../lib/rag/corpus";
 import { ingestDocument } from "../lib/rag/retrieve";
 import { getSupabaseAdmin, upsertRemoteFaq } from "../lib/rag/store";
 
@@ -10,10 +9,6 @@ for (const line of readFileSync(new URL("../.env.local", import.meta.url), "utf8
   const key = line.slice(0, index);
   const value = line.slice(index + 1);
   if (!process.env[key]) process.env[key] = value;
-}
-
-function faqText(faq: CampusFaq) {
-  return [faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n");
 }
 
 async function main() {
@@ -45,13 +40,12 @@ async function main() {
       markdown: document.content,
       locale: document.locale ?? "en",
     });
-    console.log(`knowledge ${document.title}: ${result.chunks} chunks, embedded=${result.embedded}`);
+    console.log(`knowledge ${document.title}: ${result.chunks} chunks`);
   }
 
   for (const faq of readBundledFaqs()) {
-    const vector = await embedQuery(faqText(faq));
-    await upsertRemoteFaq(faq, vector);
-    console.log(`faq ${faq.slug}: embedded=${Boolean(vector)}`);
+    await upsertRemoteFaq(faq, null);
+    console.log(`faq ${faq.slug}: saved`);
   }
 }
 

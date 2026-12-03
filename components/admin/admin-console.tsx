@@ -34,14 +34,12 @@ type DocumentRow = { sourceUrl: string; title: string; chunks: number; bundled: 
 
 type ProviderStatusResponse = {
   deepseek: boolean;
-  localEmbeddings: boolean;
   fishAudio: boolean;
   supabase: boolean;
   chatProvider: string;
   chatModel: string;
   chatReady: boolean;
-  embeddingModel: string;
-  embeddingReady: boolean;
+  searchReady: boolean;
   speechProvider: string;
   speechModel: string;
   speechReady: boolean;
@@ -515,7 +513,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
             <CardHeader>
               <CardTitle>Connections</CardTitle>
               <CardDescription>
-                Working means that part is ready. Needs setup means a key is missing in the server settings. Search runs on this computer and does not need a key.
+                Working means that part is ready. Needs setup means a key is missing in the server settings. Search matches wording and does not need a key.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -527,8 +525,8 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
               />
               <ConnectionRow
                 name="Search"
-                detail={`Finds the right notes. Model: ${providers.data?.embeddingModel ?? "local"}.`}
-                ready={providers.data?.localEmbeddings}
+                detail="Matches wording in saved answers and campus notes."
+                ready={providers.data?.searchReady}
                 loading={providerLoading}
               />
               <ConnectionRow

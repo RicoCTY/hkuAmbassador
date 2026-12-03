@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { readBundledFaqs, type CampusFaq } from "@/lib/rag/corpus";
-import { embedQuery } from "@/lib/rag/embed";
+import { readBundledFaqs } from "@/lib/rag/corpus";
 import { deleteRemoteFaq, listRemoteFaqs, upsertRemoteFaq } from "@/lib/rag/store";
 import { faqUpsertSchema } from "@/lib/settings/schema";
 
 export const runtime = "nodejs";
-
-function faqEmbeddingText(faq: CampusFaq) {
-  return [faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n");
-}
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -28,8 +23,7 @@ export async function POST(request: Request) {
       const bundled = readBundledFaqs();
       let seeded = 0;
       for (const faq of bundled) {
-        const vector = await embedQuery(faqEmbeddingText(faq)).catch(() => null);
-        await upsertRemoteFaq(faq, vector);
+        await upsertRemoteFaq(faq, null);
         seeded += 1;
       }
       return NextResponse.json({ ok: true, seeded });
@@ -40,9 +34,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid FAQ payload.", details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const vector = await embedQuery(faqEmbeddingText(parsed.data)).catch(() => null);
-    const saved = await upsertRemoteFaq(parsed.data, vector);
-    return NextResponse.json({ ok: true, faq: saved, embedded: Boolean(vector) });
+    const saved = await upsertRemoteFaq(parsed.data, null);
+    return NextResponse.json({ ok: true, faq: saved, embedded: false });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to save FAQ.";
     return NextResponse.json({ error: message }, { status: 503 });
