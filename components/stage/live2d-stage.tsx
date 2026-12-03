@@ -26,9 +26,91 @@ function smoothstep(t: number) {
   return t * t * (3 - 2 * t);
 }
 
+type CubismCoreModel = {
+  drawables: { renderOrders?: ArrayLike<number> };
+  renderOrders?: ArrayLike<number>;
+};
+
+function supportCubism5RenderOrder(CubismModel: {
+  prototype: { getDrawableRenderOrders: (this: { _model: CubismCoreModel }) => ArrayLike<number> };
+}) {
+  const proto = CubismModel.prototype as {
+    getDrawableRenderOrders: (this: { _model: CubismCoreModel }) => ArrayLike<number>;
+    cubism5RenderOrder?: boolean;
+  };
+  if (proto.cubism5RenderOrder) return;
+  const original = proto.getDrawableRenderOrders;
+  proto.getDrawableRenderOrders = function getDrawableRenderOrders() {
+    return this._model.drawables.renderOrders ?? this._model.renderOrders ?? original.call(this);
+  };
+  proto.cubism5RenderOrder = true;
+}
+
+const HEAD_BREATH_PEAK: Record<string, number> = {
+  ParamAngleX: 1.5,
+  ParamAngleY: 1,
+  ParamAngleZ: 1,
+  ParamBodyAngleX: 1.2,
+};
+
+function calmHeadMotion(live: {
+  getBounds: () => { x: number; y: number; width: number; height: number };
+  internalModel: {
+    breath?: { getParameters: () => { parameterId?: string; peak: number }[] };
+    updateFocus: () => void;
+    focusController: { x: number; y: number; focus: (x: number, y: number) => void };
+    coreModel: CoreModel;
+    idParamEyeBallX: string;
+    idParamEyeBallY: string;
+    idParamAngleX: string;
+    idParamAngleY: string;
+    idParamAngleZ: string;
+    idParamBodyAngleX: string;
+  };
+}) {
+  for (const parameter of live.internalModel.breath?.getParameters() ?? []) {
+    const peak = parameter.parameterId ? HEAD_BREATH_PEAK[parameter.parameterId] : undefined;
+    if (peak !== undefined) parameter.peak = peak;
+  }
+
+  const internal = live.internalModel;
+  internal.updateFocus = function updateFocus() {
+    const x = internal.focusController.x;
+    const y = internal.focusController.y;
+    internal.coreModel.addParameterValueById(internal.idParamEyeBallX, x);
+    internal.coreModel.addParameterValueById(internal.idParamEyeBallY, y);
+    internal.coreModel.addParameterValueById(internal.idParamAngleX, x * 8);
+    internal.coreModel.addParameterValueById(internal.idParamAngleY, y * 6);
+    internal.coreModel.addParameterValueById(internal.idParamAngleZ, x * y * -4);
+    internal.coreModel.addParameterValueById(internal.idParamBodyAngleX, x * 3);
+  };
+}
+
+function lookAtPointer(
+  live: {
+    getBounds: () => { x: number; y: number; width: number; height: number };
+    internalModel: { focusController: { focus: (x: number, y: number) => void } };
+  },
+  pointer: { x: number; y: number } | null,
+  stage: DOMRect,
+) {
+  if (!pointer) {
+    live.internalModel.focusController.focus(0, 0);
+    return;
+  }
+  const bounds = live.getBounds();
+  const faceX = bounds.x + bounds.width * 0.5;
+  const faceY = bounds.y + bounds.height * 0.22;
+  const dx = (pointer.x - stage.left - faceX) / Math.max(bounds.width * 0.85, 1);
+  const dy = (pointer.y - stage.top - faceY) / Math.max(bounds.height * 0.45, 1);
+  const lookX = Math.max(-1, Math.min(1, dx)) * 0.45;
+  const lookY = Math.max(-1, Math.min(1, dy)) * 0.45;
+  live.internalModel.focusController.focus(lookX, -lookY);
+}
+
 export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
   const host = useRef<HTMLDivElement>(null);
-  const pointer = useRef({ x: 0, y: 0 });
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const character = useRef<Live2DHandle | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -51,7 +133,8 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       setMessage(null);
       const PIXI = await import("pixi.js");
       window.PIXI = PIXI;
-      const { Cubism4ModelSettings, Live2DModel } = await import("pixi-live2d-display/cubism4");
+      const { Cubism4ModelSettings, CubismModel, Live2DModel } = await import("pixi-live2d-display/cubism4");
+      supportCubism5RenderOrder(CubismModel);
       if (cancelled) return;
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pixi-live2d zip settings typing is narrower than runtime
@@ -82,13 +165,18 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       const fit = () => {
         const bounds = live.getLocalBounds();
         const baseScale = Math.min(element.clientWidth / bounds.width, element.clientHeight / bounds.height);
-        const scale = baseScale * 1.5;
+        const scale = baseScale * 1.2;
         live.scale.set(scale);
         live.anchor.set(0.5, 0.5);
         const drawnHeight = bounds.height * scale;
-        live.position.set(element.clientWidth / 2, drawnHeight * 0.44);
+        const topGap = Math.max(8, element.clientHeight * 0.02);
+        const bottomGap = Math.max(12, element.clientHeight * 0.03);
+        const minY = topGap + drawnHeight / 2;
+        const preferredY = element.clientHeight - bottomGap - drawnHeight / 2;
+        live.position.set(element.clientWidth / 2, Math.max(minY, preferredY));
       };
       fit();
+      calmHeadMotion(live);
       observer = new ResizeObserver(() => fit());
       observer.observe(element);
 
@@ -157,9 +245,8 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         const core = live.internalModel.coreModel as CoreModel;
         const time = performance.now() / 1000;
 
-        // Idle breathing & subtle head sway
-        core.addParameterValueById("ParamAngleX", Math.sin(time * 0.6) * 4);
-        core.addParameterValueById("ParamAngleY", Math.sin(time * 0.37) * 2);
+        core.addParameterValueById("ParamAngleX", Math.sin(time * 0.6) * 1.2);
+        core.addParameterValueById("ParamAngleY", Math.sin(time * 0.37) * 0.6);
 
         // Intent-driven procedural fallback poses when models lack custom motions
         if (state.phase === "thinking" || state.expression === "thinking") {
@@ -176,8 +263,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
           core.addParameterValueById("ParamAngleY", Math.sin((gestureTimer / 600) * Math.PI * 2) * 8);
         }
 
-        const rect = element.getBoundingClientRect();
-        live.focus(pointer.current.x - rect.left, pointer.current.y - rect.top);
+        lookAtPointer(live, pointer.current, element.getBoundingClientRect());
 
         blink += view.ticker.deltaMS;
         if (blink > 3200) {

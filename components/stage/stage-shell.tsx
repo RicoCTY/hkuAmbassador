@@ -10,7 +10,7 @@ import { useSettings } from "@/stores/settings";
 const Live2DStage = dynamic(() => import("@/components/stage/live2d-stage").then((mod) => mod.Live2DStage), {
   ssr: false,
 });
-const bundledLive2d = "/models/hiyori/runtime/hiyori_free_t08.model3.json";
+const bundledLive2d = "/models/hku-guide/IMG_4052-1--live2d_clean.model3.json";
 
 export function StageShell({ locale }: { locale: AppLocale }) {
   const guide = useGuide(locale);
@@ -43,7 +43,7 @@ export function StageShell({ locale }: { locale: AppLocale }) {
           }
         }
 
-        // 2. Fallback to bundled Hiyori model if present in public/
+        // 2. Fallback to the bundled campus guide if it is present in public/
         const shared = await fetch(bundledLive2d, { method: "HEAD" }).catch(() => null);
         if (shared?.ok) {
           if (!cancelled) setLive2d(bundledLive2d);
