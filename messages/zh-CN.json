@@ -37,6 +37,16 @@
     "coreMissing": "尚未把 Cubism core 放到 public/live2dcubismcore.min.js。",
     "emptyCorpus": "校园资料里暂时没有这一项。"
   },
+  "gate": {
+    "language": "语言",
+    "title": "准备语音",
+    "body": "第一次使用要下载语音模型，大约 230 MB。",
+    "downloading": "下载中",
+    "ready": "可以进去了",
+    "enter": "进入校园",
+    "error": "下载没有完成。请检查网络后再试。",
+    "retry": "再试一次"
+  },
   "settings": {
     "title": "设置",
     "back": "返回",

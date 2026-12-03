@@ -1,6 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function skipVoiceDownload(page: Page) {
+  await page.addInitScript(`(() => {
+    const file = { size: 241357257 };
+    const root = { getFileHandle: async () => ({ getFile: async () => file }) };
+    const storage = navigator.storage || {};
+    storage.getDirectory = async () => root;
+    Object.defineProperty(navigator, "storage", { configurable: true, value: storage });
+  })()`);
+}
 
 test("stage shows the guide and answers from campus notes", async ({ page }) => {
+  await skipVoiceDownload(page);
   await page.goto("/en");
   await expect(page.getByTestId("live2d-stage").locator("canvas")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("mic")).toBeVisible();
@@ -23,6 +34,7 @@ test("admin stays behind sign-in", async ({ page }) => {
 });
 
 test("mobile keeps the microphone reachable", async ({ page }) => {
+  await skipVoiceDownload(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en");
   await expect(page.getByTestId("mic")).toBeVisible();

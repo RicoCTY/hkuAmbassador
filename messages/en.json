@@ -37,6 +37,16 @@
     "coreMissing": "Cubism core is not in public/live2dcubismcore.min.js yet.",
     "emptyCorpus": "I do not have that in the campus materials."
   },
+  "gate": {
+    "language": "Language",
+    "title": "Prepare voice",
+    "body": "The first visit downloads the voice model, about 230 MB.",
+    "downloading": "Downloading",
+    "ready": "Ready to enter",
+    "enter": "Enter campus",
+    "error": "The download did not finish. Check the connection and try again.",
+    "retry": "Try again"
+  },
   "settings": {
     "title": "Settings",
     "back": "Back to the stage",

@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ModelGate } from "@/components/stage/model-gate";
 import { StageChrome, restoreCharacter, restoreOrFetchRemoteModel } from "@/components/stage/stage-chrome";
 import { useGuide } from "@/components/stage/use-guide";
 import type { AppLocale } from "@/i18n/routing";
@@ -13,6 +14,13 @@ const Live2DStage = dynamic(() => import("@/components/stage/live2d-stage").then
 const bundledLive2d = "/models/hku-guide/hku-guide.model3.json";
 
 export function StageShell({ locale }: { locale: AppLocale }) {
+  const [entered, setEntered] = useState(false);
+  const enter = useCallback(() => setEntered(true), []);
+  if (!entered) return <ModelGate locale={locale} onEnter={enter} />;
+  return <StageExperience locale={locale} />;
+}
+
+function StageExperience({ locale }: { locale: AppLocale }) {
   const guide = useGuide(locale);
   const hue = useSettings((state) => state.hue);
   const [live2d, setLive2d] = useState<ArrayBuffer | string | null>(null);
