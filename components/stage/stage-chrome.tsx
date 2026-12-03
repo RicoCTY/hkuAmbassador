@@ -39,15 +39,7 @@ const WAVE_BARS = 23;
 
 type InputMode = "voice" | "keyboard";
 
-const INPUT_MODE_KEY = "hku-input-mode";
 let rememberedInputMode: InputMode = "voice";
-
-function storedInputMode(): InputMode {
-  if (typeof window === "undefined") return rememberedInputMode;
-  const stored = window.sessionStorage.getItem(INPUT_MODE_KEY);
-  if (stored === "voice" || stored === "keyboard") return stored;
-  return rememberedInputMode;
-}
 
 
 function MicButton({
@@ -206,14 +198,11 @@ export function StageChrome({
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useLayoutEffect(() => {
-    const mode = storedInputMode();
-    rememberedInputMode = mode;
-    setInputMode(mode);
+    window.sessionStorage.removeItem("hku-input-mode");
   }, []);
 
   const chooseMode = (mode: InputMode) => {
     rememberedInputMode = mode;
-    window.sessionStorage.setItem(INPUT_MODE_KEY, mode);
     if (mode === "keyboard" && listening) onStop();
     setInputMode(mode);
   };
