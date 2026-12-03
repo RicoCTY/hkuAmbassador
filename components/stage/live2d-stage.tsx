@@ -19,7 +19,6 @@ type Live2DHandle = {
   destroy: () => void;
 };
 
-/** AIRI useMotionUpdatePluginLipSync — 200ms release + 500ms closed handoff. */
 const RELEASE_DURATION_MS = 200;
 const HANDOFF_HOLD_MS = 500;
 
@@ -32,6 +31,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
   const pointer = useRef({ x: 0, y: 0 });
   const character = useRef<Live2DHandle | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
   useEventListener("pointermove", (event) => {
     pointer.current = { x: event.clientX, y: event.clientY };
   });
@@ -52,6 +52,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       window.PIXI = PIXI;
       const { Cubism4ModelSettings, Live2DModel } = await import("pixi-live2d-display/cubism4");
       if (cancelled) return;
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pixi-live2d zip settings typing is narrower than runtime
       let settings: any = model;
       if (typeof model !== "string") {
@@ -60,11 +61,12 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         modelSettings.resolveURL = (file) => file;
         settings = modelSettings;
       }
+
       const view = new PIXI.Application({
         backgroundAlpha: 0,
         antialias: true,
         autoDensity: true,
-        resolution: window.devicePixelRatio || 1,
+        resolution: Math.min(window.devicePixelRatio || 1, 2),
         resizeTo: element,
       });
       element.appendChild(view.view as HTMLCanvasElement);
@@ -74,6 +76,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         view.destroy(true, { children: true });
         return;
       }
+
       view.stage.addChild(live);
       const fit = () => {
         const bounds = live.getLocalBounds();
@@ -84,12 +87,21 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       };
       fit();
 
-      const motions = Object.keys((live.internalModel.settings as { motions?: Record<string, unknown> }).motions ?? {});
+      const internalSettings = live.internalModel.settings as {
+        motions?: Record<string, unknown>;
+        expressions?: { Name?: string; name?: string }[];
+      };
+      const motions = Object.keys(internalSettings.motions ?? {});
+      const expressionNames = (internalSettings.expressions ?? [])
+        .map((item) => item.Name || item.name || "")
+        .filter(Boolean);
       const idleGroup = motions.find((group) => /idle/i.test(group)) ?? motions[0];
-      let blink = 0;
-      let idleStarted = false;
 
-      // AIRI: own ParamMouthOpenY in the motion-manager "final" phase (after motions).
+      let blink = 0;
+      let lastMotionNonce = 0;
+      let lastExpression: string | null = null;
+      let gestureTimer = 0;
+
       const motionManager = live.internalModel.motionManager as {
         update: (model: CoreModel, now: number) => boolean;
       };
@@ -100,8 +112,8 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       let lastForcedForm = 0;
       let lastUpdateMs = performance.now();
 
-      motionManager.update = function updateWithLipSync(model: CoreModel, now: number) {
-        const updated = hookedUpdate(model, now);
+      motionManager.update = function updateWithLipSync(coreModel: CoreModel, now: number) {
+        const updated = hookedUpdate(coreModel, now);
         const wall = performance.now();
         const timeDeltaMs = Math.max(0, wall - lastUpdateMs);
         lastUpdateMs = wall;
@@ -112,26 +124,26 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
           lastForcedForm = state.mouthForm;
           releaseRemainingMs = RELEASE_DURATION_MS;
           handoffRemainingMs = HANDOFF_HOLD_MS;
-          model.setParameterValueById("ParamMouthOpenY", state.mouthOpen);
-          model.setParameterValueById("ParamMouthForm", state.mouthForm);
+          coreModel.setParameterValueById("ParamMouthOpenY", state.mouthOpen);
+          coreModel.setParameterValueById("ParamMouthForm", state.mouthForm);
           return updated;
         }
 
         if (releaseRemainingMs <= 0) {
           if (handoffRemainingMs > 0) {
             handoffRemainingMs = Math.max(0, handoffRemainingMs - timeDeltaMs);
-            model.setParameterValueById("ParamMouthOpenY", 0);
-            model.setParameterValueById("ParamMouthForm", 0);
+            coreModel.setParameterValueById("ParamMouthOpenY", 0);
+            coreModel.setParameterValueById("ParamMouthForm", 0);
           }
           return updated;
         }
 
         releaseRemainingMs = Math.max(0, releaseRemainingMs - timeDeltaMs);
         const blend = smoothstep(1 - releaseRemainingMs / RELEASE_DURATION_MS);
-        const motionOpen = model.getParameterValueById("ParamMouthOpenY");
-        const motionForm = model.getParameterValueById("ParamMouthForm");
-        model.setParameterValueById("ParamMouthOpenY", lastForcedOpen * (1 - blend) + motionOpen * blend);
-        model.setParameterValueById("ParamMouthForm", lastForcedForm * (1 - blend) + motionForm * blend);
+        const motionOpen = coreModel.getParameterValueById("ParamMouthOpenY");
+        const motionForm = coreModel.getParameterValueById("ParamMouthForm");
+        coreModel.setParameterValueById("ParamMouthOpenY", lastForcedOpen * (1 - blend) + motionOpen * blend);
+        coreModel.setParameterValueById("ParamMouthForm", lastForcedForm * (1 - blend) + motionForm * blend);
         return updated;
       };
 
@@ -139,22 +151,58 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         const state = useStage.getState();
         const core = live.internalModel.coreModel as CoreModel;
         const time = performance.now() / 1000;
+
+        // Idle breathing & subtle head sway
         core.addParameterValueById("ParamAngleX", Math.sin(time * 0.6) * 4);
         core.addParameterValueById("ParamAngleY", Math.sin(time * 0.37) * 2);
+
+        // Intent-driven procedural fallback poses when models lack custom motions
+        if (state.phase === "thinking" || state.expression === "thinking") {
+          core.addParameterValueById("ParamAngleZ", 8 * Math.sin(time * 1.4));
+          core.addParameterValueById("ParamAngleY", 4);
+        } else if (state.expression === "happy" || state.expression === "welcome") {
+          core.addParameterValueById("ParamMouthForm", 0.5);
+        } else if (state.expression === "pointing") {
+          core.addParameterValueById("ParamAngleX", 10);
+        }
+
+        if (gestureTimer > 0) {
+          gestureTimer = Math.max(0, gestureTimer - view.ticker.deltaMS);
+          core.addParameterValueById("ParamAngleY", Math.sin((gestureTimer / 600) * Math.PI * 2) * 8);
+        }
+
         const rect = element.getBoundingClientRect();
         live.focus(pointer.current.x - rect.left, pointer.current.y - rect.top);
+
         blink += view.ticker.deltaMS;
         if (blink > 3200) {
           core.setParameterValueById("ParamEyeLOpen", blink < 3320 ? 0 : 1);
           core.setParameterValueById("ParamEyeROpen", blink < 3320 ? 0 : 1);
           if (blink > 3320) blink = 0;
         }
-        if (state.phase === "speaking" && idleGroup && !idleStarted) {
-          idleStarted = true;
-          void live.motion(idleGroup);
+
+        // Trigger named Cubism expression if present on the model
+        if (state.expression && state.expression !== lastExpression) {
+          lastExpression = state.expression;
+          const matchedExpr = expressionNames.find((name) =>
+            name.toLowerCase().includes(state.expression!.toLowerCase()),
+          );
+          if (matchedExpr) void live.expression(matchedExpr);
+        } else if (!state.expression) {
+          lastExpression = null;
         }
-        if (state.phase !== "speaking") idleStarted = false;
+
+        // Trigger named Cubism motion if present, else run procedural nod gesture
+        if (state.motionNonce !== lastMotionNonce) {
+          lastMotionNonce = state.motionNonce;
+          const requested = state.motion?.toLowerCase() ?? "";
+          const matchedMotion =
+            motions.find((group) => requested && group.toLowerCase().includes(requested)) ?? idleGroup;
+          if (matchedMotion) void live.motion(matchedMotion);
+          gestureTimer = 600;
+        }
       };
+
       view.ticker.add(tick);
       app = view;
       character.current = {

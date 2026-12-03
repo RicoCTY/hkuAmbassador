@@ -1,0 +1,167 @@
+[
+  {
+    "slug": "mtr-hku-station",
+    "category": "directions",
+    "aliases": [
+      "mtr",
+      "hku station",
+      "exit a",
+      "exit c",
+      "how to get to hku",
+      "香港大學站",
+      "香港大学站",
+      "港鐵",
+      "地铁",
+      "點去港大",
+      "怎么去港大",
+      "邊個出口"
+    ],
+    "question_en": "How do I get to HKU from HKU MTR Station?",
+    "question_zh_hk": "由香港大學港鐵站點樣去港大校園？",
+    "question_zh_cn": "从香港大学地铁站怎么去港大校园？",
+    "answer_en": "Take the Island Line to HKU Station. Use Exit A2 for the Main Campus, Main Building, and Main Library (via high-speed lifts to University Street). Use Exit C1 for the Centennial Campus (Run Run Shaw Tower, Jockey Club Tower, and Cheng Yu Tung Tower).",
+    "answer_zh_hk": "搭港島綫去到香港大學站：去本部校園、本部大樓同總圖書館可以用 A2 出口搭高速升降機上大學街；去百周年校園（逸夫教學樓、賽馬會教學樓、鄭裕彤教學樓）就可以用 C1 出口，超方便！",
+    "answer_zh_cn": "乘坐港岛线到香港大学站：前往本部校园、本部大楼和总图书馆请走 A2 出口，乘高速电梯直达大学街；前往百周年校园（逸夫教学楼、赛马会教学楼、郑裕彤教学楼）请走 C1 出口。",
+    "links": [
+      { "label": "HKU Campus Maps", "url": "https://www.maps.hku.hk/" },
+      { "label": "Visiting HKU", "url": "https://www.hku.hk/visit/" }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "centennial-campus",
+    "category": "poi",
+    "aliases": [
+      "centennial campus",
+      "run run shaw tower",
+      "jockey club tower",
+      "cheng yu tung tower",
+      "chi wah learning commons",
+      "百周年校園",
+      "百周年校园",
+      "智華館",
+      "智华馆",
+      "逸夫教學樓"
+    ],
+    "question_en": "Where is the Centennial Campus and what is there?",
+    "question_zh_hk": "百周年校園喺邊度？入面有啲咩？",
+    "question_zh_cn": "百周年校园在哪里？里面有什么设施？",
+    "answer_en": "The Centennial Campus sits on the western side of the Main Campus, directly connected to HKU MTR Station Exit C1. It houses the Faculty of Arts (Run Run Shaw Tower), Faculty of Social Sciences (Jockey Club Tower), Faculty of Law (Cheng Yu Tung Tower), the Chi Wah Learning Commons, and several cafés and canteens.",
+    "answer_zh_hk": "百周年校園喺本部校園西面，直接連住香港大學站 C1 出口。嗰度有文學院（逸夫教學樓）、社會科學學院（賽馬會教學樓）、法律學院（鄭裕彤教學樓），仲有智華館自修空間同多間餐廳咖啡店。",
+    "answer_zh_cn": "百周年校园位于本部校园西侧，直连香港大学站 C1 出口。这里有文学院（逸夫教学楼）、社会科学学院（赛马会教学楼）、法律学院（郑裕彤教学楼），以及智华馆学习共享空间和多家餐饮设施。",
+    "links": [
+      { "label": "Interactive Campus Map", "url": "https://www.maps.hku.hk/" },
+      { "label": "Chi Wah Learning Commons", "url": "https://www.les.hku.hk/teaching-learning/learning-commons" }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "main-building",
+    "category": "poi",
+    "aliases": [
+      "main building",
+      "loke yew hall",
+      "declared monument",
+      "本部大樓",
+      "本部大楼",
+      "陸佑堂",
+      "陆佑堂",
+      "打卡"
+    ],
+    "question_en": "How do I get to the Main Building and Loke Yew Hall?",
+    "question_zh_hk": "本部大樓同陸佑堂點去？",
+    "question_zh_cn": "本部大楼和陆佑堂怎么去？",
+    "answer_en": "The Main Building (opened in 1912) is HKU's oldest building and a declared monument on Bonham Road. From HKU MTR Station Exit A2, take the lift up to University Street, turn right, and walk along the podium past the Main Library to reach its iconic courtyards and Loke Yew Hall.",
+    "answer_zh_hk": "本部大樓喺 1912 年落成，係港大歷史最悠久嘅法定古蹟，亦係陸佑堂所在地。由香港大學站 A2 出口搭升降機上大學街後向右行，經過總圖書館就到，紅磚拱門好適合影相！",
+    "answer_zh_cn": "本部大楼建于 1912 年，是港大历史最悠久的法定古迹，也是陆佑堂所在地。从香港大学站 A2 出口乘电梯上大学街后向右步行，经过总图书馆即可到达。",
+    "links": [
+      { "label": "Main Building Heritage", "url": "https://www.hku.hk/about/university-history.html" },
+      { "label": "Campus Map", "url": "https://www.maps.hku.hk/" }
+    ],
+    "emotion": "happy",
+    "motion": "wave"
+  },
+  {
+    "slug": "main-library-hours",
+    "category": "hours",
+    "aliases": [
+      "library",
+      "main library",
+      "opening hours",
+      "library hours",
+      "圖書館",
+      "图书馆",
+      "總圖書館",
+      "总图书馆",
+      "幾點開",
+      "几点开",
+      "開放時間",
+      "开放时间"
+    ],
+    "question_en": "Where is the Main Library and what are its opening hours?",
+    "question_zh_hk": "總圖書館喺邊度？幾點開放？",
+    "question_zh_cn": "总图书馆在哪里？开放时间是什么？",
+    "answer_en": "The Main Library is right along University Street near HKU MTR Station Exit A2. Opening hours vary between semester, exam periods, and holidays—please check the live HKU Libraries timetable before visiting, and remember visitors need a valid library pass or prior registration to enter.",
+    "answer_zh_hk": "總圖書館就喺大學街旁邊，香港大學站 A2 出口一出好快就到。開放時間會按學期、考試期同假期調整，出發前建議睇下圖書館即時時間表；訪客入館前亦需要辦理訪客證或預先登記。",
+    "answer_zh_cn": "总图书馆位于大学街旁，从香港大学站 A2 出口步行即可到达。开放时间会随学期、考试季和假期调整，建议出发前查看港大图书馆实时时间表；校外访客入馆需提前申请访客证。",
+    "links": [
+      { "label": "HKU Libraries Opening Hours", "url": "https://lib.hku.hk/general/hours/index.html" },
+      { "label": "HKU Libraries Home", "url": "https://lib.hku.hk/" }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "music-library",
+    "category": "poi",
+    "aliases": [
+      "music library",
+      "音樂圖書館",
+      "音乐图书馆",
+      "run run shaw tower 11"
+    ],
+    "question_en": "Where is the Music Library?",
+    "question_zh_hk": "音樂圖書館喺邊度？",
+    "question_zh_cn": "音乐图书馆在哪里？",
+    "answer_en": "The HKU Music Library is located on the 11th floor of the Run Run Shaw Tower in the Centennial Campus, housing scores, recordings, and listening facilities.",
+    "answer_zh_hk": "香港大學音樂圖書館位於百周年校園逸夫教學樓 11 樓，收藏咗大量樂譜、錄音同視聽資料。",
+    "answer_zh_cn": "香港大学音乐图书馆位于百周年校园逸夫教学楼 11 楼，馆藏丰富的乐谱、录音和视听资料。",
+    "links": [
+      { "label": "Music Library Info", "url": "https://lib.hku.hk/muslib/" }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "admissions-overview",
+    "category": "faq",
+    "aliases": [
+      "admissions",
+      "apply",
+      "jupas",
+      "non-jupas",
+      "undergraduate",
+      "postgraduate",
+      "入學",
+      "入学",
+      "申請",
+      "申请",
+      "聯招",
+      "本科招生"
+    ],
+    "question_en": "How do I apply to HKU undergraduate or postgraduate programmes?",
+    "question_zh_hk": "點樣申請香港大學本科或研究生課程？",
+    "question_zh_cn": "如何申请香港大学本科或研究生课程？",
+    "answer_en": "Local HKDSE students apply via JUPAS, while international and non-local applicants apply directly through the HKU Admissions portal. Taught and research postgraduate programmes are handled via the Graduate School and individual faculties.",
+    "answer_zh_hk": "本地 HKDSE 考生可以經 JUPAS 報讀本科課程；國際及非本地申請人可以直接透過港大入學事務處網上系統申請。修課式同研究式研究生課程則經研究院同各學院申請。",
+    "answer_zh_cn": "香港本地 HKDSE 考生通过 JUPAS 申请本科；内地、国际及非本地申请人可通过港大招生官网直接申请。授课型与研究型研究生课程请通过研究院及各学院官网递交申请。",
+    "links": [
+      { "label": "HKU Undergraduate Admissions", "url": "https://admissions.hku.hk/" },
+      { "label": "HKU Graduate School", "url": "https://gradsch.hku.hk/" }
+    ],
+    "emotion": "welcome",
+    "motion": "wave"
+  }
+]

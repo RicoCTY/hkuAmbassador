@@ -1,65 +1,111 @@
-import { EdgeTTS } from "edge-tts-universal";
-import { azureVoice, edgeVoice, speechLocale, type ReplyLanguage } from "@/lib/language";
+import crypto from "node:crypto";
+import { fishNormalizationLocale, fishVoiceId, type ReplyLanguage } from "@/lib/language";
+import { getSupabaseAdmin } from "@/lib/rag/store";
 
-export type SpeechProvider = "azure" | "edge";
+const FISH_TTS_ENDPOINT = "https://api.fish.audio/v1/tts";
 
-export function speechProvider(): SpeechProvider {
-  const configured = process.env.SPEECH_PROVIDER?.trim();
-  if (configured === "azure" || configured === "edge") return configured;
-  if (process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION) return "azure";
-  return "edge";
+export function fishModelName() {
+  return process.env.FISH_TTS_MODEL?.trim() || "drama-3";
 }
 
-function escapeXml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+export function isFishConfigured() {
+  return Boolean(process.env.FISH_API_KEY?.trim());
 }
 
-async function synthesizeAzure(input: { text: string; language: ReplyLanguage; format: "mp3" | "wav" }) {
-  const key = process.env.AZURE_SPEECH_KEY;
-  const region = process.env.AZURE_SPEECH_REGION;
-  if (!key || !region) throw new Error("Azure Speech is not configured.");
-  const voice = azureVoice(input.language);
-  const ssml = `<speak version="1.0" xml:lang="${speechLocale(input.language)}"><voice name="${voice}">${escapeXml(input.text)}</voice></speak>`;
-  const response = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-    method: "POST",
+export type FishSpeechInput = {
+  text: string;
+  language: ReplyLanguage;
+  format: "mp3" | "wav" | "opus";
+  speed?: number;
+  cacheKey?: string;
+};
+
+export function buildFishRequest(input: FishSpeechInput) {
+  const model = fishModelName();
+  const referenceId = fishVoiceId(input.language);
+  const body: Record<string, unknown> = {
+    text: input.text,
+    format: input.format,
+    latency: "balanced",
+    chunk_length: 150,
+    language: fishNormalizationLocale(input.language),
+  };
+  if (input.format === "mp3") body.mp3_bitrate = 64;
+  if (referenceId) body.reference_id = referenceId;
+  if (input.speed && input.speed !== 1) body.prosody = { speed: input.speed };
+
+  return {
+    url: FISH_TTS_ENDPOINT,
     headers: {
-      "Ocp-Apim-Subscription-Key": key,
-      "Content-Type": "application/ssml+xml",
-      "X-Microsoft-OutputFormat": input.format === "wav" ? "riff-16khz-16bit-mono-pcm" : "audio-16khz-128kbitrate-mono-mp3",
-      "User-Agent": "hku-ambassador",
+      Authorization: `Bearer ${process.env.FISH_API_KEY?.trim() || ""}`,
+      "Content-Type": "application/json",
+      model,
     },
-    body: ssml,
+    body,
+    model,
+    contentType: input.format === "wav" ? "audio/wav" : input.format === "opus" ? "audio/ogg" : "audio/mpeg",
+  };
+}
+
+function cachePathFor(input: FishSpeechInput, model: string, referenceId?: string) {
+  const hash = crypto
+    .createHash("sha256")
+    .update(`${model}|${referenceId ?? "default"}|${input.language}|${input.format}|${input.text.trim()}`)
+    .digest("hex");
+  return `${hash}.${input.format}`;
+}
+
+export async function synthesize(input: FishSpeechInput): Promise<{
+  bytes: Uint8Array;
+  contentType: string;
+  cached: boolean;
+  model: string;
+}> {
+  if (!isFishConfigured()) {
+    throw new Error("FISH_API_KEY is not configured.");
+  }
+
+  const req = buildFishRequest(input);
+  const canCache = Boolean(input.cacheKey) || input.text.length <= 280;
+  const storageKey = canCache ? cachePathFor(input, req.model, fishVoiceId(input.language)) : null;
+  const supabase = storageKey ? getSupabaseAdmin() : null;
+
+  if (supabase && storageKey) {
+    const { data } = await supabase.storage.from("tts-cache").download(storageKey);
+    if (data) {
+      return {
+        bytes: new Uint8Array(await data.arrayBuffer()),
+        contentType: req.contentType,
+        cached: true,
+        model: req.model,
+      };
+    }
+  }
+
+  const response = await fetch(req.url, {
+    method: "POST",
+    headers: req.headers,
+    body: JSON.stringify(req.body),
   });
-  if (!response.ok) throw new Error(`Azure Speech synthesis failed (${response.status}).`);
-  return {
-    bytes: Buffer.from(await response.arrayBuffer()),
-    contentType: input.format === "wav" ? "audio/wav" : "audio/mpeg",
-  };
-}
 
-function edgeProsody() {
-  return {
-    // Higher pitch + slight rate reads cuter for campus-guide TTS.
-    pitch: process.env.EDGE_TTS_PITCH?.trim() || "+30Hz",
-    rate: process.env.EDGE_TTS_RATE?.trim() || "+8%",
-  };
-}
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Fish Audio TTS failed (${response.status})${detail ? `: ${detail.slice(0, 120)}` : ""}`);
+  }
 
-async function synthesizeEdge(input: { text: string; language: ReplyLanguage }) {
-  const tts = new EdgeTTS(input.text, edgeVoice(input.language), edgeProsody());
-  const result = await tts.synthesize();
-  return {
-    bytes: Buffer.from(await result.audio.arrayBuffer()),
-    contentType: "audio/mpeg",
-  };
-}
+  const bytes = new Uint8Array(await response.arrayBuffer());
 
-export async function synthesize(input: { text: string; language: ReplyLanguage; format: "mp3" | "wav" }) {
-  const provider = speechProvider();
-  if (provider === "azure") return synthesizeAzure(input);
-  return synthesizeEdge(input);
+  if (supabase && storageKey && bytes.byteLength > 0 && bytes.byteLength < 1_500_000) {
+    void supabase.storage
+      .from("tts-cache")
+      .upload(storageKey, bytes, { upsert: true, contentType: req.contentType })
+      .catch(() => undefined);
+  }
+
+  return {
+    bytes,
+    contentType: req.contentType,
+    cached: false,
+    model: req.model,
+  };
 }

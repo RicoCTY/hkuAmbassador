@@ -7,31 +7,75 @@
   --stage: #071510;
   --panel: oklch(0.2 0.02 155);
   --line: color-mix(in oklch, var(--ink) 16%, transparent);
+
+  /* shadcn/ui semantic tokens mapped to HKU emerald & gold dark palette */
+  --radius: 0.75rem;
+  --background: #071510;
+  --foreground: #f4efe4;
+  --card: #10211b;
+  --card-foreground: #f4efe4;
+  --popover: #10211b;
+  --popover-foreground: #f4efe4;
   --primary: oklch(0.72 0.12 var(--hue));
-  --background: var(--stage);
-  --foreground: var(--ink);
+  --primary-foreground: #071510;
+  --secondary: #162e26;
+  --secondary-foreground: #f4efe4;
+  --muted: #132821;
+  --muted-foreground: rgba(244, 239, 228, 0.68);
+  --accent: #1b382e;
+  --accent-foreground: #f4efe4;
+  --destructive: oklch(0.62 0.2 25);
+  --destructive-foreground: #f4efe4;
+  --border: rgba(244, 239, 228, 0.14);
+  --input: rgba(244, 239, 228, 0.16);
+  --ring: oklch(0.78 0.11 86);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-gold: var(--gold);
   --color-panel: var(--panel);
   --color-stage: var(--stage);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-sans-hk);
   --font-display: var(--font-display);
 }
 
-html,
-body {
-  min-height: 100%;
-}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-body {
-  background: var(--stage);
-  color: var(--ink);
-  font-family: var(--font-sans-hk), "Noto Sans HK", sans-serif;
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans-hk), "Noto Sans HK", sans-serif;
+  }
 }
 
 .stage-bg {
@@ -46,21 +90,16 @@ body {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  opacity: 0.18;
+  opacity: 0.16;
   background-image: radial-gradient(rgba(244, 239, 228, 0.35) 0.6px, transparent 0.6px);
   background-size: 3px 3px;
   mix-blend-mode: overlay;
 }
 
-.overlay-control {
-  background: color-mix(in oklch, var(--panel) 72%, transparent);
-  border: 1px solid var(--line);
+.overlay-surface {
+  background: color-mix(in oklch, var(--card) 76%, transparent);
+  border: 1px solid var(--border);
   backdrop-filter: blur(16px);
-}
-
-.solid-panel {
-  background: #10211b;
-  border: 1px solid var(--line);
 }
 
 ::selection {

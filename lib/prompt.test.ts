@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
+import { buildSystemPrompt, extractiveAnswer, parseMoodCue } from "@/lib/prompt";
 
 const passage = {
   title: "HKU Libraries",
@@ -23,6 +23,12 @@ describe("prompts", () => {
 
   it("quotes the passage when no chat model is configured", () => {
     expect(extractiveAnswer("en", [passage])).toContain("Run Run Shaw Tower");
-    expect(extractiveAnswer("zh-HK", [])).toContain("沒有");
+    expect(extractiveAnswer("zh-HK", [])).toContain("未有");
+  });
+
+  it("parses and strips leading mood cues", () => {
+    const parsed = parseMoodCue("[mood:pointing] Head to Exit A2.");
+    expect(parsed.mood).toBe("pointing");
+    expect(parsed.text).toBe("Head to Exit A2.");
   });
 });

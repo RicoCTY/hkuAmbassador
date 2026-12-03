@@ -13,8 +13,9 @@ class VadProcessor extends AudioWorkletProcessor {
       this.pending.push(channel[Math.floor(index)] ?? 0);
     }
 
-    while (this.pending.length >= 512) {
-      const frame = new Float32Array(this.pending.splice(0, 512));
+    // 320 samples at 16kHz = 20ms frame for WebRTC VAD
+    while (this.pending.length >= 320) {
+      const frame = new Float32Array(this.pending.splice(0, 320));
       this.port.postMessage(frame);
     }
 

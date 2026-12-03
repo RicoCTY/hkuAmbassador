@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { speechProvider } from "@/lib/speech/tts";
+import { buildFishRequest, fishModelName, isFishConfigured } from "@/lib/speech/tts";
 
-const keys = ["SPEECH_PROVIDER", "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION"] as const;
+const keys = ["FISH_API_KEY", "FISH_TTS_MODEL", "FISH_VOICE_EN", "FISH_VOICE_ZH_HK", "FISH_VOICE_ZH_CN"] as const;
 
-describe("speechProvider", () => {
+describe("Fish Audio TTS", () => {
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
 
   afterEach(() => {
@@ -14,24 +14,29 @@ describe("speechProvider", () => {
     }
   });
 
-  it("defaults to edge when Azure Speech is missing", () => {
-    delete process.env.SPEECH_PROVIDER;
-    delete process.env.AZURE_SPEECH_KEY;
-    delete process.env.AZURE_SPEECH_REGION;
-    expect(speechProvider()).toBe("edge");
+  it("defaults to drama-3 and detects missing API key", () => {
+    delete process.env.FISH_API_KEY;
+    delete process.env.FISH_TTS_MODEL;
+    expect(isFishConfigured()).toBe(false);
+    expect(fishModelName()).toBe("drama-3");
   });
 
-  it("uses azure when keys are present and provider is unset", () => {
-    delete process.env.SPEECH_PROVIDER;
-    process.env.AZURE_SPEECH_KEY = "test-key";
-    process.env.AZURE_SPEECH_REGION = "eastasia";
-    expect(speechProvider()).toBe("azure");
-  });
+  it("builds a Fish Audio request with drama-3 header and per-language voice id", () => {
+    process.env.FISH_API_KEY = "fish-secret";
+    process.env.FISH_TTS_MODEL = "drama-3";
+    process.env.FISH_VOICE_ZH_HK = "voice-hk-123";
 
-  it("honors an explicit SPEECH_PROVIDER", () => {
-    process.env.SPEECH_PROVIDER = "edge";
-    process.env.AZURE_SPEECH_KEY = "test-key";
-    process.env.AZURE_SPEECH_REGION = "eastasia";
-    expect(speechProvider()).toBe("edge");
+    const req = buildFishRequest({
+      text: "歡迎嚟到香港大學！",
+      language: "zh-HK",
+      format: "mp3",
+    });
+
+    expect(req.url).toBe("https://api.fish.audio/v1/tts");
+    expect(req.headers.model).toBe("drama-3");
+    expect(req.headers.Authorization).toBe("Bearer fish-secret");
+    expect(req.body.reference_id).toBe("voice-hk-123");
+    expect(req.body.mp3_bitrate).toBe(64);
+    expect(req.body.language).toBe("zh-TW");
   });
 });

@@ -50,17 +50,20 @@ export async function POST(request: Request) {
 
     const supabase = getSupabaseAdmin();
     if (supabase) {
-      await supabase.storage.from("knowledge").upload(
-        `${encodeURIComponent(parsed.data.sourceUrl)}.md`,
-        parsed.data.markdown,
-        { upsert: true, contentType: "text/markdown" },
-      ).catch(() => undefined);
+      await supabase.storage
+        .from("knowledge")
+        .upload(`${encodeURIComponent(parsed.data.sourceUrl)}.md`, parsed.data.markdown, {
+          upsert: true,
+          contentType: "text/markdown",
+        })
+        .catch(() => undefined);
     }
 
     const result = await ingestDocument({
       title: parsed.data.title,
       sourceUrl: parsed.data.sourceUrl,
       markdown: parsed.data.markdown,
+      locale: parsed.data.locale ?? "en",
     });
     return NextResponse.json({ ok: true, result });
   } catch (error) {

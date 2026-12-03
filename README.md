@@ -11,7 +11,7 @@ pnpm dev
 
 Open [http://localhost:3000/en](http://localhost:3000/en).
 
-Copy `.env.example` to `.env.local`. Set `CHAT_PROVIDER` and `CHAT_MODEL` there (shown on `/admin`, not in visitor settings). Chat uses Azure or OpenRouter. For the avatar voice, `SPEECH_PROVIDER=edge` works without a key (good for local testing); set Azure Speech keys for production voice and for the microphone. Knowledge and admin sign-in use Supabase. Without a chat key, answers still come from the bundled campus notes.
+Copy `.env.example` to `.env.local`. Chat uses DeepSeek (`DEEPSEEK_API_KEY`). Speech uses Fish Audio (`FISH_API_KEY`). Embeddings run locally with BAAI/bge-m3 — no embedding API. The first ingest or question downloads the ONNX model into `.cache/transformers` (about 500 MB) and keeps it on this machine. Set `EMBEDDING_LOCAL=off` to skip vectors and use keyword search only. Knowledge and admin sign-in use Supabase. Without a chat key, answers still come from the bundled campus notes and FAQs.
 
 ## Live2D
 
@@ -20,7 +20,7 @@ Copy `.env.example` to `.env.local`. Set `CHAT_PROVIDER` and `CHAT_MODEL` there 
 
 ## Admin
 
-Create a user in Supabase Auth. If `ADMIN_EMAIL` is set, only that address can open `/admin`. The admin page shows the active chat provider/model from env and the knowledge ingest tools. Knowledge lives in Supabase pgvector (`supabase/migrations`). Model uploads use a public Storage bucket named `models`.
+Create a user in Supabase Auth. If `ADMIN_EMAIL` is set, only that address can open `/admin`. After the local embedding model has loaded once, use **Seed bundled FAQs** and **Re-index bundled notes** so stored vectors match this machine's BGE-M3. Knowledge lives in Supabase pgvector (`supabase/migrations`). Live2D uploads use a public Storage bucket named `models`.
 
 ## Checks
 

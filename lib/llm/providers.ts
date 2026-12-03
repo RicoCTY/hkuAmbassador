@@ -1,73 +1,58 @@
-import { createAzure } from "@ai-sdk/azure";
 import { createOpenAI } from "@ai-sdk/openai";
-import type { EmbeddingModel, LanguageModel } from "ai";
-import { speechProvider } from "@/lib/speech/tts";
+import type { LanguageModel } from "ai";
+import { localEmbeddingsEnabled } from "@/lib/rag/embed";
+import { fishModelName, isFishConfigured } from "@/lib/speech/tts";
 
-export const chatProviders = ["azure", "openrouter"] as const;
-export type ChatProvider = (typeof chatProviders)[number];
-
-export function chatConfig(): { provider: ChatProvider; model: string } {
-  const configured = process.env.CHAT_PROVIDER?.trim();
-  const provider: ChatProvider =
-    configured === "azure" || configured === "openrouter"
-      ? configured
-      : process.env.OPENROUTER_API_KEY
-        ? "openrouter"
-        : "azure";
-  const model =
-    process.env.CHAT_MODEL?.trim() ||
-    (provider === "openrouter" ? "openai/gpt-4o-mini" : "gpt-4o-mini");
-  return { provider, model };
+export function chatConfig() {
+  return {
+    provider: "deepseek" as const,
+    model: process.env.DEEPSEEK_MODEL?.trim() || "deepseek-chat",
+    baseURL: process.env.DEEPSEEK_BASE_URL?.trim() || "https://api.deepseek.com/v1",
+  };
 }
 
-export function chatModel(provider: ChatProvider, modelId: string): LanguageModel | null {
-  if (provider === "azure" && process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_RESOURCE_NAME) {
-    return createAzure({
-      apiKey: process.env.AZURE_OPENAI_API_KEY,
-      resourceName: process.env.AZURE_OPENAI_RESOURCE_NAME,
-      apiVersion: process.env.AZURE_OPENAI_API_VERSION,
-    })(modelId);
-  }
-  if (provider === "openrouter" && process.env.OPENROUTER_API_KEY) {
-    return createOpenAI({
-      apiKey: process.env.OPENROUTER_API_KEY,
-      baseURL: "https://openrouter.ai/api/v1",
-    })(modelId || "openai/gpt-4o-mini");
-  }
-  return null;
+export function chatModel(): LanguageModel | null {
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  if (!apiKey) return null;
+  const config = chatConfig();
+  return createOpenAI({
+    apiKey,
+    baseURL: config.baseURL,
+  })(config.model);
 }
 
-export function embeddingModel(): EmbeddingModel | null {
-  if (process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_RESOURCE_NAME) {
-    return createAzure({
-      apiKey: process.env.AZURE_OPENAI_API_KEY,
-      resourceName: process.env.AZURE_OPENAI_RESOURCE_NAME,
-      apiVersion: process.env.AZURE_OPENAI_API_VERSION,
-    }).embedding(process.env.AZURE_EMBEDDING_DEPLOYMENT || "text-embedding-3-small");
-  }
-  if (process.env.OPENROUTER_API_KEY) {
-    return createOpenAI({
-      apiKey: process.env.OPENROUTER_API_KEY,
-      baseURL: "https://openrouter.ai/api/v1",
-    }).embedding(process.env.OPENROUTER_EMBEDDING_MODEL || "openai/text-embedding-3-small");
-  }
-  return null;
+export function embeddingConfig() {
+  return {
+    provider: "local" as const,
+    model: "BAAI/bge-m3",
+    enabled: localEmbeddingsEnabled(),
+  };
 }
 
 export function providerStatus() {
   const chat = chatConfig();
-  const speech = speechProvider();
-  const azureSpeech = Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION);
+  const embed = embeddingConfig();
+  const deepseek = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
+  const localEmbeddings = embed.enabled;
+  const fishAudio = isFishConfigured();
+  const supabase = Boolean(
+    process.env.SUPABASE_URL?.trim() &&
+      process.env.SUPABASE_ANON_KEY?.trim() &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+  );
+
   return {
-    azure: Boolean(process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_RESOURCE_NAME),
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY),
-    azureSpeech,
-    edgeSpeech: true,
-    speechProvider: speech,
-    speechReady: speech === "edge" || azureSpeech,
-    supabase: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY),
+    deepseek,
+    localEmbeddings,
+    fishAudio,
+    supabase,
     chatProvider: chat.provider,
     chatModel: chat.model,
-    chatReady: Boolean(chatModel(chat.provider, chat.model)),
+    chatReady: deepseek,
+    embeddingModel: embed.model,
+    embeddingReady: localEmbeddings,
+    speechProvider: "fish-audio",
+    speechModel: fishModelName(),
+    speechReady: fishAudio,
   };
 }

@@ -3,15 +3,23 @@
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Group, Panel, Separator } from "react-resizable-panels";
+import { Group, Panel, Separator as ResizableSeparator } from "react-resizable-panels";
 import { useMediaQuery } from "usehooks-ts";
-import { toast } from "sonner";
-import { TranscriptList, StageChrome, importCharacterFile, restoreCharacter } from "@/components/stage/stage-chrome";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  StageChrome,
+  TranscriptList,
+  importCharacterFile,
+  restoreCharacter,
+  restoreOrFetchRemoteModel,
+} from "@/components/stage/stage-chrome";
 import { useGuide } from "@/components/stage/use-guide";
 import type { AppLocale } from "@/i18n/routing";
 import { useSettings } from "@/stores/settings";
 
-const Live2DStage = dynamic(() => import("@/components/stage/live2d-stage").then((mod) => mod.Live2DStage), { ssr: false });
+const Live2DStage = dynamic(() => import("@/components/stage/live2d-stage").then((mod) => mod.Live2DStage), {
+  ssr: false,
+});
 const bundledLive2d = "/models/hiyori/runtime/hiyori_free_t08.model3.json";
 
 export function StageShell({ locale }: { locale: AppLocale }) {
@@ -21,27 +29,44 @@ export function StageShell({ locale }: { locale: AppLocale }) {
   const hue = useSettings((state) => state.hue);
   const [live2d, setLive2d] = useState<ArrayBuffer | string | null>(null);
   const [listening, setListening] = useState(false);
-  const [coreReady, setCoreReady] = useState(true);
-  const [modelChecked, setModelChecked] = useState(false);
+
+  useEffect(() => {
+    void useSettings.getState().hydrate();
+  }, []);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--hue", String(hue));
   }, [hue]);
 
   useEffect(() => {
-    setCoreReady(Boolean(window.Live2DCubismCore));
     let cancelled = false;
     const load = async () => {
       try {
-        const shared = await fetch(bundledLive2d, { method: "HEAD" });
-        if (shared.ok) {
+        // 1. Prefer admin-activated Live2D model from Supabase Storage (cached in OPFS by ID)
+        const remoteRes = await fetch("/api/models/active").catch(() => null);
+        if (remoteRes?.ok) {
+          const json = (await remoteRes.json()) as { model?: { id: string; public_url: string } | null };
+          if (json.model?.public_url) {
+            const bytes = await restoreOrFetchRemoteModel(json.model.id, json.model.public_url);
+            if (!cancelled && bytes) {
+              setLive2d(bytes);
+              return;
+            }
+          }
+        }
+
+        // 2. Fallback to bundled Hiyori model if present in public/
+        const shared = await fetch(bundledLive2d, { method: "HEAD" }).catch(() => null);
+        if (shared?.ok) {
           if (!cancelled) setLive2d(bundledLive2d);
           return;
         }
+
+        // 3. Fallback to browser-imported OPFS model
         const saved = await restoreCharacter();
         if (!cancelled && saved) setLive2d(saved);
-      } finally {
-        if (!cancelled) setModelChecked(true);
+      } catch {
+        // The stage still answers by text and voice when no character model is available.
       }
     };
     void load();
@@ -53,15 +78,6 @@ export function StageShell({ locale }: { locale: AppLocale }) {
   const stage = (
     <div className="stage-bg relative h-full min-h-[70dvh] overflow-hidden">
       <Live2DStage model={live2d} />
-      {modelChecked && !live2d ? (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center px-6">
-          <div className="solid-panel max-w-md rounded-3xl p-6" data-testid="model-setup">
-            <h2 className="font-[family-name:var(--font-display)] text-3xl">{t("setupTitle")}</h2>
-            <p className="mt-3 text-sm leading-6 text-white/75">{t("setupBody")}</p>
-            {!coreReady ? <p className="mt-3 text-sm text-[var(--gold)]">{t("coreMissing")}</p> : null}
-          </div>
-        </div>
-      ) : null}
       <StageChrome
         locale={locale}
         listening={listening}
@@ -85,13 +101,17 @@ export function StageShell({ locale }: { locale: AppLocale }) {
     <main className="h-dvh">
       {wide ? (
         <Group orientation="horizontal" className="h-full">
-          <Panel defaultSize={72} minSize={48}>
+          <Panel defaultSize={70} minSize={48}>
             {stage}
           </Panel>
-          <Separator className="w-1.5 bg-white/10" />
-          <Panel defaultSize={28} minSize={18} className="solid-panel overflow-y-auto px-5 py-6">
-            <h2 className="text-xl font-semibold tracking-tight">{t("transcript")}</h2>
-            <TranscriptList />
+          <ResizableSeparator className="w-1 bg-border transition-colors hover:bg-primary/60" />
+          <Panel defaultSize={30} minSize={20} className="flex h-full flex-col bg-card">
+            <div className="border-b px-5 py-4">
+              <h2 className="text-lg font-semibold tracking-tight">{t("transcript")}</h2>
+            </div>
+            <ScrollArea className="flex-1 px-5 py-4">
+              <TranscriptList />
+            </ScrollArea>
           </Panel>
         </Group>
       ) : (

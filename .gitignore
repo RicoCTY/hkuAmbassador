@@ -42,8 +42,9 @@ public/swe-worker-*.js
 public/workbox-*.js
 public/fallback-*.js
 
-# runtime knowledge uploads
+# runtime knowledge uploads and local embedding model cache
 .data
+.cache
 
 # vercel
 .vercel

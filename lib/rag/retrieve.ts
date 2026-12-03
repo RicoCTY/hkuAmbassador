@@ -16,16 +16,16 @@ export function bundledPassages(): Passage[] {
   );
 }
 
-export async function retrieve(query: string, limit = 4): Promise<Passage[]> {
+export async function retrieve(query: string, limit = 4, precomputedEmbedding?: number[] | null): Promise<Passage[]> {
   const store = activeVectorStore();
-  const embedding = await embedQuery(query).catch(() => null);
+  const embedding = precomputedEmbedding !== undefined ? precomputedEmbedding : await embedQuery(query).catch(() => null);
 
-  if (store && embedding) {
+  if (store) {
     try {
-      const matches = await store.query(embedding, limit);
+      const matches = await store.queryHybrid(query, embedding, limit);
       if (matches.length > 0) return matches;
     } catch {
-      // Fall through to keyword search over the same notes.
+      // Fall through to BM25 keyword search over remote or bundled notes.
     }
   }
 

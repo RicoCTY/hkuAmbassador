@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { extractSpeakableSentences } from "@/lib/audio/speech-queue";
+import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
+import { readBundledFaqs } from "@/lib/rag/corpus";
+import { matchFaqClient } from "@/lib/rag/keyword";
+import { routeQuery } from "@/lib/router";
+
+describe("Tier 0 client BM25 FAQ matcher", () => {
+  const faqs = readBundledFaqs();
+
+  it("matches Cantonese, Mandarin, and English common campus queries instantly", () => {
+    expect(matchFaqClient("Where is the Music Library?", faqs)?.faq.slug).toBe("music-library");
+    expect(matchFaqClient("百周年校園喺邊度？", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("香港大学地铁站哪个出口", faqs)?.faq.slug).toBe("mtr-hku-station");
+  });
+
+  it("returns null for complex or unrelated queries so they route to LLM + RAG", () => {
+    expect(matchFaqClient("Can you compare the exchange opportunities for computer science and fintech?", faqs)).toBeNull();
+  });
+});
+
+describe("Tier 1/2 routeQuery", () => {
+  it("routes bundled FAQ queries to db_faq without calling LLM", async () => {
+    const decision = await routeQuery({
+      query: "How do I get to the Main Building?",
+      language: "en",
+      turnCount: 1,
+      hasImage: false,
+    });
+    expect(decision.tier).toBe("db_faq");
+    if (decision.tier === "db_faq") {
+      expect(decision.slug).toBe("main-building");
+      expect(decision.links.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("voice pipeline helpers", () => {
+  it("splits streaming text into speakable sentences", () => {
+    const { sentences, remainder } = extractSpeakableSentences("歡迎嚟到港大！去總圖書館行 A2 出口。", false);
+    expect(sentences).toEqual(["歡迎嚟到港大！", "去總圖書館行 A2 出口。"]);
+    expect(remainder).toBe("");
+  });
+
+  it("rejects silence and detects speech-like frames in WebRTC VAD", () => {
+    const vad = createWebRtcVad(2);
+    const silence = new Float32Array(320);
+    expect(vad.isSpeech(silence)).toBe(false);
+
+    // 400Hz speech-band sine wave at 16kHz
+    const tone = new Float32Array(320);
+    for (let i = 0; i < tone.length; i += 1) {
+      tone[i] = 0.25 * Math.sin((2 * Math.PI * 400 * i) / 16000);
+    }
+    vad.isSpeech(tone); // warmup frame
+    expect(vad.isSpeech(tone)).toBe(true);
+  });
+});

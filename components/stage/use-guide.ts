@@ -1,127 +1,136 @@
 "use client";
 
-import localforage from "localforage";
+import { get, set } from "idb-keyval";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { createLive2DLipSync } from "@/lib/audio/lipsync";
-import profileJson from "@/lib/audio/wlipsync-profile.json";
-import { createSileroVad } from "@/lib/audio/silero";
-import { concatFrames, encodeWav } from "@/lib/audio/wav";
-import type { Profile } from "wlipsync";
-import { detectLanguage, type ReplyLanguage } from "@/lib/language";
-import type { Passage } from "@/lib/prompt";
+import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
+import { concatFrames } from "@/lib/audio/wav";
+import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
+import { detectLanguage, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
+import { parseMoodCue, type Passage } from "@/lib/prompt";
+import bundledFaqData from "@/content/knowledge/faqs.json";
+import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
+import { matchFaqClient } from "@/lib/rag/keyword";
+import { createSenseVoiceWasm, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
-const profile = profileJson as Profile;
-/** Same cadence as AIRI Stage.vue live2dLipSyncOptions */
-const lipSyncOptions = { mouthUpdateIntervalMs: 50, mouthLerpWindowMs: 50 } as const;
-const transcriptKey = "hku-guide-transcript";
+const TRANSCRIPT_KEY = "hku-guide-transcript-v2";
+const FAQ_CACHE_KEY = "hku-guide-faqs-v2";
 
-function decodeSources(header: string | null): Passage[] {
-  if (!header) return [];
-  const bytes = Uint8Array.from(atob(header), (char) => char.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes)) as Passage[];
+function decodeHeaderJson<T>(header: string | null, fallback: T): T {
+  if (!header) return fallback;
+  try {
+    const bytes = Uint8Array.from(atob(header), (char) => char.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+type BrowserSpeechRecognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onstart: (() => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
+  if (typeof window === "undefined") return null;
+  const win = window as unknown as {
+    SpeechRecognition?: new () => BrowserSpeechRecognition;
+    webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+  };
+  return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
 
 export function useGuide(locale: ReplyLanguage) {
-  const hearing = useRef<{
-    context: AudioContext;
-    stream: MediaStream;
-    node: AudioWorkletNode;
-    stop: () => void;
-  } | null>(null);
-  const playback = useRef<{ stop: () => void } | null>(null);
+  const hearing = useRef<{ stop: () => void } | null>(null);
+  const speechQueue = useRef<ReturnType<typeof createSpeechQueue> | null>(null);
+  const senseVoice = useRef<SenseVoiceHandle | null>(null);
+  const cachedFaqs = useRef<CampusFaq[]>(bundledFaqData as CampusFaq[]);
   const busy = useRef(false);
 
   useEffect(() => {
-    void localforage.getItem<TranscriptTurn[]>(transcriptKey).then((turns) => {
+    void get<TranscriptTurn[]>(TRANSCRIPT_KEY).then((turns) => {
       if (turns?.length) useStage.getState().replaceTurns(turns);
     });
+    void get<CampusFaq[]>(FAQ_CACHE_KEY).then((stored) => {
+      if (stored?.length) cachedFaqs.current = stored;
+    });
+    void fetch("/api/faqs")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { faqs?: CampusFaq[] } | null) => {
+        if (data?.faqs?.length) {
+          cachedFaqs.current = data.faqs;
+          void set(FAQ_CACHE_KEY, data.faqs);
+        }
+      })
+      .catch(() => undefined);
+
     useStage.getState().setLanguage(locale);
   }, [locale]);
 
   useEffect(() => {
     return () => {
       hearing.current?.stop();
-      playback.current?.stop();
+      speechQueue.current?.stop();
+      senseVoice.current?.dispose();
     };
   }, []);
 
-  async function playSpeech(bytes: ArrayBuffer) {
-    const context = new AudioContext();
-    if (context.state === "suspended") await context.resume();
-    const lipSync = await createLive2DLipSync(context, profile, lipSyncOptions);
-    const buffer = await context.decodeAudioData(bytes.slice(0));
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    // AIRI: analyse the speech bus and keep a separate path to speakers.
-    const tap = context.createGain();
-    tap.gain.value = 1;
-    source.connect(tap);
-    lipSync.connectSource(tap);
-    source.connect(context.destination);
+  async function answer(text: string, image?: string, detectedLang?: ReplyLanguage) {
+    const language = detectedLang ?? detectLanguage(text, locale);
     const stage = useStage.getState();
-    stage.setPhase("speaking");
-    stage.setMotion("talk");
-    stage.setExpression("talk");
-    let frame = 0;
-    let running = true;
-    const tick = () => {
-      if (!running) return;
-      const mouth = lipSync.sample();
-      useStage.getState().setMouth(mouth.open, mouth.form);
-      frame = requestAnimationFrame(tick);
-    };
-    const stop = () => {
-      if (!running) return;
-      running = false;
-      cancelAnimationFrame(frame);
-      try {
-        source.stop();
-      } catch {
-        // Already stopped.
-      }
-      try {
-        lipSync.node.disconnect();
-      } catch {
-        // Already disconnected.
-      }
-      // Leave a final open value for the Live2D release blend, then clear speaking.
-      useStage.getState().setMouth(0, 0);
-      useStage.getState().resetPerformance();
-      void context.close();
-    };
-    source.onended = stop;
-    playback.current = { stop };
-    source.start();
-    frame = requestAnimationFrame(tick);
-    await new Promise<void>((resolve) => {
-      source.addEventListener("ended", () => resolve(), { once: true });
-    });
-  }
+    speechQueue.current?.stop();
 
-  async function answer(text: string, image?: string) {
-    const language = detectLanguage(text, locale);
-    const stage = useStage.getState();
     stage.setLanguage(language);
     stage.setPhase("thinking");
+    stage.setExpression("thinking");
     stage.setPartial("");
+
     const userTurn: TranscriptTurn = { id: crypto.randomUUID(), role: "user", text };
     stage.addTurn(userTurn);
 
-    const history = useStage
-      .getState()
-      .turns.slice(-8)
-      .map((turn) => ({ role: turn.role, content: turn.text }));
+    // Tier 0: Client-side BM25 + alias FAQ fast-path (0ms, $0, offline-capable)
+    const turnsNow = useStage.getState().turns;
+    if (!image && turnsNow.length <= 3 && cachedFaqs.current.length > 0) {
+      const clientHit = matchFaqClient(text, cachedFaqs.current);
+      if (clientHit) {
+        const reply = faqAnswerForLanguage(clientHit.faq, language);
+        const assistant: TranscriptTurn = {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          text: reply,
+          links: clientHit.faq.links,
+          routeTier: "client_faq",
+        };
+        useStage.getState().addTurn(assistant);
+        useStage.getState().setExpression(clientHit.faq.emotion);
+        if (clientHit.faq.motion) useStage.getState().setMotion(clientHit.faq.motion);
+        void set(TRANSCRIPT_KEY, useStage.getState().turns);
 
+        const queue = createSpeechQueue(language, {
+          onStart: () => useStage.getState().setPhase("speaking"),
+          onMouth: (open, form) => useStage.getState().setMouth(open, form),
+          onFinish: () => useStage.getState().resetPerformance(),
+        });
+        speechQueue.current = queue;
+        queue.enqueue(reply, `faq:${clientHit.faq.slug}:${language}`);
+        await queue.waitUntilDone();
+        return;
+      }
+    }
+
+    const history = turnsNow.slice(-8).map((turn) => ({ role: turn.role, content: turn.text }));
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: history,
-        language,
-        image,
-      }),
+      body: JSON.stringify({ messages: history, language, image }),
     });
 
     if (!response.ok) {
@@ -129,46 +138,90 @@ export function useGuide(locale: ReplyLanguage) {
       throw new Error(failure?.error || "The guide could not answer.");
     }
 
-    if (response.headers.get("X-Generation-Mode") === "extractive") {
-      toast.message("Campus notes");
-    }
+    const routeTier = response.headers.get("X-Route-Tier") ?? "llm_rag";
+    const sources = decodeHeaderJson<Passage[]>(response.headers.get("X-Sources"), []);
+    const links = decodeHeaderJson<QuickLink[]>(response.headers.get("X-Quick-Links"), []);
+    const cue = decodeHeaderJson<{ mood?: AvatarMood; motion?: string | null } | null>(
+      response.headers.get("X-Avatar-Cue"),
+      null,
+    );
 
-    const sources = decodeSources(response.headers.get("X-Sources"));
+    if (cue?.mood) useStage.getState().setExpression(cue.mood);
+    if (cue?.motion) useStage.getState().setMotion(cue.motion);
+
+    const queue = createSpeechQueue(language, {
+      onStart: () => useStage.getState().setPhase("speaking"),
+      onMouth: (open, form) => useStage.getState().setMouth(open, form),
+      onFinish: () => useStage.getState().resetPerformance(),
+    });
+    speechQueue.current = queue;
+
     const reader = response.body?.getReader();
     const decoder = new TextDecoder();
-    let reply = "";
+    let rawReply = "";
+    let moodParsed = false;
+    let speakBuffer = "";
+
     while (reader) {
       const chunk = await reader.read();
       if (chunk.done) break;
-      reply += decoder.decode(chunk.value, { stream: true });
-      useStage.getState().setPartial(reply);
+      const piece = decoder.decode(chunk.value, { stream: true });
+      rawReply += piece;
+
+      // Strip leading [mood:...] tag once enough prefix arrives
+      if (!moodParsed && (rawReply.includes("]") || rawReply.length > 24)) {
+        const parsed = parseMoodCue(rawReply);
+        moodParsed = true;
+        if (parsed.mood) useStage.getState().setExpression(parsed.mood);
+        rawReply = parsed.text;
+        speakBuffer = parsed.text;
+      } else if (moodParsed) {
+        speakBuffer += piece;
+      }
+
+      if (moodParsed) {
+        useStage.getState().setPartial(rawReply);
+        const { sentences, remainder } = extractSpeakableSentences(speakBuffer, false);
+        speakBuffer = remainder;
+        for (const sentence of sentences) {
+          queue.enqueue(sentence);
+        }
+      }
     }
 
-    const assistant: TranscriptTurn = { id: crypto.randomUUID(), role: "assistant", text: reply, sources };
+    const finalParsed = moodParsed ? { mood: null, text: rawReply } : parseMoodCue(rawReply);
+    if (finalParsed.mood) useStage.getState().setExpression(finalParsed.mood);
+    const cleanReply = finalParsed.text.trim();
+
+    if (!moodParsed) {
+      speakBuffer = cleanReply;
+    }
+    const flushed = extractSpeakableSentences(speakBuffer, true);
+    for (const sentence of flushed.sentences) {
+      queue.enqueue(sentence);
+    }
+
+    const assistant: TranscriptTurn = {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      text: cleanReply,
+      sources,
+      links,
+      routeTier,
+    };
     useStage.getState().addTurn(assistant);
     useStage.getState().setPartial("");
-    const turns = useStage.getState().turns;
-    void localforage.setItem(transcriptKey, turns);
+    void set(TRANSCRIPT_KEY, useStage.getState().turns);
 
-    const speech = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: reply.slice(0, 1200), language, format: "mp3" }),
-    });
-    if (!speech.ok) {
-      toast.message("Speech is not configured. The reply is on screen.");
-      useStage.getState().resetPerformance();
-      return;
-    }
-    await playSpeech(await speech.arrayBuffer());
+    await queue.waitUntilDone();
   }
 
-  async function ask(text: string, image?: string) {
+  async function ask(text: string, image?: string, detectedLang?: ReplyLanguage) {
     const trimmed = text.trim();
     if (!trimmed || busy.current) return;
     busy.current = true;
     try {
-      await answer(trimmed, image);
+      await answer(trimmed, image, detectedLang);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The guide could not answer.";
       useStage.getState().setError(message);
@@ -179,78 +232,177 @@ export function useGuide(locale: ReplyLanguage) {
     }
   }
 
+  async function startWebSpeechFallback(): Promise<boolean> {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return false;
+    let active = true;
+    const recognition = new Ctor();
+    recognition.lang = webSpeechLocale(useStage.getState().language);
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      if (!busy.current) useStage.getState().setPhase("hearing");
+    };
+    recognition.onresult = (event) => {
+      const last = event.results[event.results.length - 1];
+      const transcript = last?.[0]?.transcript?.trim();
+      if (transcript && !busy.current) {
+        void ask(transcript);
+      }
+    };
+    recognition.onerror = (event) => {
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        toast.error(`Voice input error: ${event.error}`);
+      }
+    };
+    recognition.onend = () => {
+      if (active) {
+        try {
+          recognition.start();
+        } catch {
+          // Stopped intentionally
+        }
+      }
+    };
+
+    recognition.start();
+    hearing.current = {
+      stop: () => {
+        active = false;
+        try {
+          recognition.stop();
+        } catch {
+          // Already stopped
+        }
+        hearing.current = null;
+        if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
+      },
+    };
+    return true;
+  }
+
   async function startListening() {
     if (hearing.current) return;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+    // 1. Lazy-initialize SenseVoice Small WASM worker when configured
+    if (!senseVoice.current) {
+      useStage.getState().setAsrLoading(5, "initializing");
+      senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
+        useStage.getState().setAsrLoading(percent >= 100 ? null : percent, stage);
+      });
+      useStage.getState().setAsrLoading(null, null);
+    }
+
+    // 2. If SenseVoice WASM isn't configured or mobile browser couldn't allocate WASM,
+    // fall back seamlessly to browser Web Speech API so mobile users still have voice input.
+    if (!senseVoice.current) {
+      const started = await startWebSpeechFallback();
+      if (!started) {
+        throw new Error(
+          "Browser speech recognition is unavailable here. Use the text input or configure NEXT_PUBLIC_SENSEVOICE_BASE_URL.",
+        );
+      }
+      return;
+    }
+
+    // 3. Zero-download WebRTC VAD + AudioWorklet -> SenseVoice Small WASM Worker
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
     const context = new AudioContext();
     await context.audioWorklet.addModule("/vad-worklet.js");
-    const silero = await createSileroVad();
+    const vad = createWebRtcVad(2);
     const source = context.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(context, "vad-processor");
     source.connect(node);
+
     let speaking = false;
-    let silence = 0;
+    let silenceFrames = 0;
     let voiced: Float32Array[] = [];
     const preroll: Float32Array[] = [];
     let chain = Promise.resolve();
+
+    // 20ms per frame: 12 frames = 240ms preroll, 25 frames = 500ms aggressive silence hangover
+    const PREROLL_FRAMES = 12;
+    const SILENCE_HANGOVER_FRAMES = 25;
+
     node.port.onmessage = (event: MessageEvent<Float32Array>) => {
       const frame = event.data;
-      chain = chain.then(async () => {
-        if (busy.current) return;
-        const probability = await silero.probability(frame);
-        preroll.push(frame);
-        if (preroll.length > 8) preroll.shift();
-        if (probability > 0.5) {
-          if (!speaking) {
-            speaking = true;
-            voiced = [...preroll];
-            useStage.getState().setPhase("hearing");
+      chain = chain
+        .then(async () => {
+          if (busy.current) return;
+          const isVoice = vad.isSpeech(frame);
+          preroll.push(frame);
+          if (preroll.length > PREROLL_FRAMES) preroll.shift();
+
+          if (isVoice) {
+            if (!speaking) {
+              speaking = true;
+              voiced = [...preroll];
+              useStage.getState().setPhase("hearing");
+            }
+            silenceFrames = 0;
+            voiced.push(frame);
+            return;
           }
-          silence = 0;
+
+          if (!speaking) return;
+          silenceFrames += 1;
           voiced.push(frame);
-          return;
-        }
-        if (!speaking) return;
-        silence += 1;
-        voiced.push(frame);
-        if (silence < 18) return;
-        speaking = false;
-        silero.reset();
-        const samples = concatFrames(voiced);
-        voiced = [];
-        if (samples.length < 16000 * 0.35) {
+          if (silenceFrames < SILENCE_HANGOVER_FRAMES) return;
+
+          speaking = false;
+          vad.reset();
+          const samples = concatFrames(voiced);
+          voiced = [];
+
+          // Ignore ultra-short clicks (< 300ms)
+          if (samples.length < 16000 * 0.3) {
+            useStage.getState().setPhase("idle");
+            return;
+          }
+
+          const asr = senseVoice.current;
+          if (!asr) return;
+          const result = await asr.transcribe(samples, useStage.getState().language);
+          if (!result.text) {
+            useStage.getState().setPhase("idle");
+            return;
+          }
+          await ask(result.text, undefined, result.language);
+        })
+        .catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : "Listening failed.";
+          toast.error(message);
           useStage.getState().setPhase("idle");
-          return;
-        }
-        const body = new FormData();
-        body.set("audio", encodeWav(samples), "utterance.wav");
-        body.set("language", useStage.getState().language);
-        const response = await fetch("/api/transcribe", { method: "POST", body });
-        const json = (await response.json()) as { text?: string; language?: ReplyLanguage; error?: string };
-        if (!response.ok || !json.text) throw new Error(json.error || "Transcription failed.");
-        await ask(json.text);
-      }).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : "Listening failed.";
-        toast.error(message);
-        useStage.getState().setPhase("idle");
-      });
+        });
     };
 
-    const stop = () => {
-      node.port.onmessage = null;
-      node.disconnect();
-      source.disconnect();
-      stream.getTracks().forEach((track) => track.stop());
-      void context.close();
-      hearing.current = null;
-      if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
+    hearing.current = {
+      stop: () => {
+        node.port.onmessage = null;
+        node.disconnect();
+        source.disconnect();
+        stream.getTracks().forEach((track) => track.stop());
+        void context.close();
+        hearing.current = null;
+        if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
+      },
     };
-    hearing.current = { context, stream, node, stop };
   }
 
   function stopListening() {
     hearing.current?.stop();
   }
 
-  return { ask, startListening, stopListening, listening: () => Boolean(hearing.current) };
+  function stopSpeaking() {
+    speechQueue.current?.stop();
+  }
+
+  return { ask, startListening, stopListening, stopSpeaking, listening: () => Boolean(hearing.current) };
 }

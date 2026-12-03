@@ -1,13 +1,17 @@
 import { streamText, type ModelMessage } from "ai";
-import { NextResponse } from "next/server";
-import { chatConfig, chatModel } from "@/lib/llm/providers";
+import { after, NextResponse } from "next/server";
+import { chatModel } from "@/lib/llm/providers";
 import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
 import { retrieve } from "@/lib/rag/retrieve";
+import { recordUsageLog } from "@/lib/rag/store";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
+import { routeQuery } from "@/lib/router";
 import { chatRequestSchema } from "@/lib/settings/schema";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
-function sourcesHeader(value: unknown) {
+function encodeHeaderJson(value: unknown) {
   return Buffer.from(JSON.stringify(value), "utf8").toString("base64");
 }
 
@@ -37,6 +41,15 @@ function messagesWithPhoto(
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
+  const limit = checkRateLimit(`chat:${clientIp(request)}`, 30, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   try {
     const json = await request.json();
     const parsed = chatRequestSchema.safeParse(json);
@@ -45,31 +58,79 @@ export async function POST(request: Request) {
     }
 
     const latest = parsed.data.messages.at(-1);
-    const passages = await retrieve(latest?.content ?? "");
+    const query = latest?.content ?? "";
+    const route = await routeQuery({
+      query,
+      language: parsed.data.language,
+      turnCount: parsed.data.messages.length,
+      hasImage: Boolean(parsed.data.image),
+    });
+
+    // Tier 1: Direct FAQ / POI hit ($0 LLM)
+    if (route.tier === "db_faq") {
+      const latencyMs = Date.now() - startedAt;
+      after(() =>
+        recordUsageLog({
+          routeTier: "db_faq",
+          language: parsed.data.language,
+          latencyMs,
+          matchedFaqId: route.faqId,
+        }),
+      );
+      return new Response(route.reply, {
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Route-Tier": "db_faq",
+          "X-Generation-Mode": "faq",
+          "X-Avatar-Cue": encodeHeaderJson({ mood: route.mood, motion: route.motion }),
+          "X-Quick-Links": encodeHeaderJson(route.links),
+          "X-Sources": encodeHeaderJson([]),
+        },
+      });
+    }
+
+    // Tier 2: Hybrid RAG + DeepSeek
+    const passages = await retrieve(query, 4, route.queryEmbedding);
+    const model = chatModel();
+    if (parsed.data.image && !model) {
+      return NextResponse.json(
+        { error: "Configure DEEPSEEK_API_KEY with a vision-capable model to inspect photos." },
+        { status: 503 },
+      );
+    }
+
+    const cited = model ? passages : passages.slice(0, 1);
+    const headers: Record<string, string> = {
+      "X-Sources": encodeHeaderJson(cited),
+      "X-Quick-Links": encodeHeaderJson([]),
+      "Cache-Control": "no-store",
+    };
+
+    if (!model) {
+      const latencyMs = Date.now() - startedAt;
+      after(() =>
+        recordUsageLog({
+          routeTier: "extractive",
+          language: parsed.data.language,
+          latencyMs,
+        }),
+      );
+      return new Response(extractiveAnswer(parsed.data.language, passages), {
+        headers: {
+          ...headers,
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Route-Tier": "extractive",
+          "X-Generation-Mode": "extractive",
+        },
+      });
+    }
+
     const system = buildSystemPrompt({
       language: parsed.data.language,
       passages,
       seeing: Boolean(parsed.data.image),
     });
-    const configured = chatConfig();
-    const model = chatModel(configured.provider, configured.model);
-    if (parsed.data.image && !model) {
-      return NextResponse.json(
-        { error: "Configure Azure or OpenRouter with a model that can see images." },
-        { status: 503 },
-      );
-    }
-    const cited = model ? passages : passages.slice(0, 1);
-    const headers = {
-      "X-Sources": sourcesHeader(cited),
-      "Cache-Control": "no-store",
-    };
-
-    if (!model) {
-      return new Response(extractiveAnswer(parsed.data.language, passages), {
-        headers: { ...headers, "Content-Type": "text/plain; charset=utf-8", "X-Generation-Mode": "extractive" },
-      });
-    }
 
     const result = streamText({
       model,
@@ -77,8 +138,21 @@ export async function POST(request: Request) {
       messages: messagesWithPhoto(parsed.data.messages, parsed.data.image),
     });
 
+    const latencyMs = Date.now() - startedAt;
+    after(() =>
+      recordUsageLog({
+        routeTier: "llm_rag",
+        language: parsed.data.language,
+        latencyMs,
+      }),
+    );
+
     return result.toTextStreamResponse({
-      headers: { ...headers, "X-Generation-Mode": "model" },
+      headers: {
+        ...headers,
+        "X-Route-Tier": "llm_rag",
+        "X-Generation-Mode": "model",
+      },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Chat failed.";
