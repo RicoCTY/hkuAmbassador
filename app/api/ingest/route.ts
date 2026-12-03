@@ -1,18 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { readBundledDocuments } from "@/lib/rag/corpus";
 import { ingestDocument } from "@/lib/rag/retrieve";
-import { activeVectorStore } from "@/lib/rag/store";
+import { activeVectorStore, getSupabaseAdmin } from "@/lib/rag/store";
 import { ingestRequestSchema } from "@/lib/settings/schema";
-import { getSupabaseAdmin } from "@/lib/rag/store";
 
 export const runtime = "nodejs";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return null;
-}
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -35,8 +28,6 @@ export async function POST(request: Request) {
   try {
     const parsed = ingestRequestSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Invalid ingest payload." }, { status: 400 });
-    const embedding = "openai" as const;
-
     if (parsed.data.bundled) {
       const documents = readBundledDocuments();
       const results = [];
@@ -47,7 +38,6 @@ export async function POST(request: Request) {
             sourceUrl: document.sourceUrl,
             markdown: document.content,
             locale: document.locale ?? "en",
-            kind: embedding,
           }),
         );
       }
@@ -60,18 +50,20 @@ export async function POST(request: Request) {
 
     const supabase = getSupabaseAdmin();
     if (supabase) {
-      await supabase.storage.from("knowledge").upload(
-        `${encodeURIComponent(parsed.data.sourceUrl)}.md`,
-        parsed.data.markdown,
-        { upsert: true, contentType: "text/markdown" },
-      ).catch(() => undefined);
+      await supabase.storage
+        .from("knowledge")
+        .upload(`${encodeURIComponent(parsed.data.sourceUrl)}.md`, parsed.data.markdown, {
+          upsert: true,
+          contentType: "text/markdown",
+        })
+        .catch(() => undefined);
     }
 
     const result = await ingestDocument({
       title: parsed.data.title,
       sourceUrl: parsed.data.sourceUrl,
       markdown: parsed.data.markdown,
-      kind: embedding,
+      locale: parsed.data.locale ?? "en",
     });
     return NextResponse.json({ ok: true, result });
   } catch (error) {

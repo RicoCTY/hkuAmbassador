@@ -15,7 +15,7 @@ export async function live2dSettingsFromZip(data: ArrayBuffer) {
   const urls = new Map<string, string>();
 
   for (const [path, entry] of Object.entries(zip.files)) {
-    if (entry.dir) continue;
+    if (entry.dir || /\.(cmo3|can3)$/i.test(path)) continue;
     const bytes = await entry.async("arraybuffer");
     const type = path.endsWith(".json") ? "application/json" : "application/octet-stream";
     urls.set(normalize(path), URL.createObjectURL(new Blob([bytes], { type })));
@@ -53,5 +53,5 @@ export async function live2dSettingsFromZip(data: ArrayBuffer) {
     }
   }
 
-  return settings;
+  return Object.assign(settings, { url: modelPath });
 }

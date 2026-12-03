@@ -1,56 +1,72 @@
-import { embedMany } from "ai";
-import { createOpenAI } from "@ai-sdk/openai";
-import type { GuideSettings } from "@/lib/settings/schema";
+import path from "node:path";
+import type { FeatureExtractionPipeline, Tensor } from "@huggingface/transformers";
 
-export type EmbeddingKind = GuideSettings["embeddingProvider"];
+export const EMBEDDING_DIMENSIONS = 1024;
+const MODEL_ID = "Xenova/bge-m3";
+const BATCH_SIZE = 4;
 
-async function embedOpenAI(values: string[]) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return null;
-  const openai = createOpenAI({ apiKey });
-  const model = openai.embedding(process.env.EMBEDDING_MODEL || "text-embedding-3-large");
-  const result = await embedMany({ model, values });
-  for (const vector of result.embeddings) {
-    if (vector.length !== 3072) {
-      throw new Error(`Expected 3072 embedding dimensions, received ${vector.length}.`);
-    }
-  }
-  return result.embeddings;
+let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
+
+export function localEmbeddingsEnabled() {
+  return process.env.EMBEDDING_LOCAL !== "off" && !process.env.VITEST;
 }
 
-async function embedBge(values: string[]) {
-  const base = process.env.BGE_BASE_URL;
-  if (!base) return null;
-  const response = await fetch(`${base.replace(/\/$/, "")}/embeddings`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(process.env.BGE_API_KEY ? { Authorization: `Bearer ${process.env.BGE_API_KEY}` } : {}),
-    },
-    body: JSON.stringify({
-      model: process.env.BGE_MODEL || "bge-m3",
-      input: values,
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(`BGE embeddings failed (${response.status}).`);
+async function extractor(): Promise<FeatureExtractionPipeline> {
+  if (!localEmbeddingsEnabled()) {
+    throw new Error("Local embeddings are disabled.");
   }
-  const json = (await response.json()) as { data?: { embedding: number[] }[] };
-  const vectors = (json.data ?? []).map((item) => item.embedding);
-  for (const vector of vectors) {
-    if (vector.length !== 1024) {
-      throw new Error(`Expected 1024 BGE-M3 dimensions, received ${vector.length}.`);
+  if (!extractorPromise) {
+    extractorPromise = loadExtractor().catch((error) => {
+      extractorPromise = null;
+      throw error;
+    });
+  }
+  return extractorPromise;
+}
+
+async function loadExtractor() {
+  const { env, pipeline } = await import("@huggingface/transformers");
+  env.cacheDir = path.join(process.cwd(), ".cache/transformers");
+  env.allowLocalModels = true;
+  console.info(`[embeddings] Loading local ${MODEL_ID}. The first run downloads the model into .cache/transformers.`);
+  try {
+    return await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
+  } catch (error) {
+    console.warn("[embeddings] q8 weights unavailable, loading the default ONNX build.", error);
+    return pipeline("feature-extraction", MODEL_ID);
+  }
+}
+
+function rows(tensor: Tensor, count: number): number[][] {
+  const listed = tensor.tolist() as number[] | number[][];
+  if (count === 1 && listed.length === EMBEDDING_DIMENSIONS && typeof listed[0] === "number") {
+    return [listed as number[]];
+  }
+  return listed as number[][];
+}
+
+export async function embedTexts(values: string[]) {
+  if (values.length === 0) return [];
+  if (!localEmbeddingsEnabled()) return null;
+
+  const model = await extractor();
+  const vectors: number[][] = [];
+  for (let index = 0; index < values.length; index += BATCH_SIZE) {
+    const batch = values.slice(index, index + BATCH_SIZE);
+    const output = await model(batch, { pooling: "cls", normalize: true });
+    for (const vector of rows(output, batch.length)) {
+      if (vector.length !== EMBEDDING_DIMENSIONS) {
+        throw new Error(
+          `Expected ${EMBEDDING_DIMENSIONS} embedding dimensions from local BAAI/bge-m3, received ${vector.length}.`,
+        );
+      }
+      vectors.push(vector);
     }
   }
   return vectors;
 }
 
-export async function embedTexts(values: string[], kind: EmbeddingKind) {
-  if (values.length === 0) return [];
-  return kind === "bge-m3" ? embedBge(values) : embedOpenAI(values);
-}
-
-export async function embedQuery(value: string, kind: EmbeddingKind) {
-  const vectors = await embedTexts([value], kind);
+export async function embedQuery(value: string) {
+  const vectors = await embedTexts([value]);
   return vectors?.[0] ?? null;
 }

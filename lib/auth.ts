@@ -1,46 +1,23 @@
-import NextAuth from "next-auth";
-import Credentials from "next-auth/providers/credentials";
-import { SupabaseAdapter } from "@auth/supabase-adapter";
-import { createClient } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 
-const supabaseAdapter =
-  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-    ? SupabaseAdapter({
-        url: process.env.SUPABASE_URL,
-        secret: process.env.SUPABASE_SERVICE_ROLE_KEY,
-      })
-    : undefined;
+function isAllowedAdmin(email: string | undefined) {
+  if (!email) return false;
+  const allow = process.env.ADMIN_EMAIL?.trim();
+  if (!allow) return true;
+  return email.toLowerCase() === allow.toLowerCase();
+}
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  trustHost: true,
-  secret: process.env.AUTH_SECRET ?? (process.env.NODE_ENV === "production" ? undefined : "dev-hku-ambassador-auth-secret"),
-  session: { strategy: "jwt" },
-  adapter: supabaseAdapter,
-  providers: [
-    Credentials({
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      authorize: async (credentials) => {
-        const email = String(credentials?.email ?? "");
-        const password = String(credentials?.password ?? "");
-        if (!email || !password) return null;
+export async function currentAdmin() {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!isAllowedAdmin(user?.email)) return null;
+  return user;
+}
 
-        if (process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
-          const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
-          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-          if (!error && data.user) {
-            return { id: data.user.id, email: data.user.email, name: data.user.email ?? "Admin" };
-          }
-        }
-
-        if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD && email === process.env.ADMIN_EMAIL && password === process.env.ADMIN_PASSWORD) {
-          return { id: "local-admin", email, name: "Campus admin" };
-        }
-
-        return null;
-      },
-    }),
-  ],
-});
+export async function requireAdmin() {
+  if (!(await currentAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return null;
+}

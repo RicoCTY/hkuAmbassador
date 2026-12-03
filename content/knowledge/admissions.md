@@ -4,10 +4,14 @@ source_url: https://admissions.hku.hk/
 locale: en
 ---
 
-The Admissions Office sits in the Registry. Its public admissions page asks applicants which curriculum they are using. The listed choices are HKDSE, IB, GCEAL/IAL, SAT/AP, Mainland NJCEE (Gao Kao), and Others.
+The Admissions Office sits in the Registry. The admissions homepage points applicants to JUPAS, Mainland NJCEE (Gao Kao), and international qualifications. It also points to dual degrees and university collaborative programmes.
 
-The same page asks which disciplines interest the applicant. The listed disciplines are Architecture, Arts, Business, Dentistry, Education, Engineering, Law, Medicine, Science, Social Sciences, Interdisciplinary Studies (BASc Programmes), Dual Degrees and Collaborative Programmes, Big-data Programmes, Computing and Data Science, Innovation and Technology, and Others.
+The homepage states that HKU offers undergraduate programmes across 10 faculties and 4 schools, covering more than 100 majors and minors.
 
-The page states that information collected is used for admission-related, academic, and statistical purposes, and points to the Personal Information Collection Statement.
+Published enquiry addresses, from the University contact page:
+- Undergraduate admissions: admissions@hku.hk
+- Undergraduate admissions from the Mainland: prcua@hku.hk
+- Taught postgraduate admissions: tpgadmissions@hku.hk
+- Research postgraduate admissions: gradsch@hku.hk
 
-For enquiry addresses published by the University, use the contact notes: undergraduate admissions enquiries go to admissions@hku.hk.
+These notes do not include scores, deadlines, or programme requirements. Those change and are only on the admissions site.

@@ -11,6 +11,4 @@ The Centre of Development and Resources for Students (CEDARS) at HKU publishes f
 - Careers and Employability, for readiness for the global workforce.
 - Student Engagement and Leadership, described as the co-curricular life of the University.
 
-The CEDARS homepage also carries a changing list of events, a weekly e-news, student stories, and a directory of external learning opportunities. Event dates on that page change, so the guide should send people to https://www.cedars.hku.hk/ for the current calendar.
-
-As published on that homepage when these notes were collected, examples included the HKU Music Festival 2027 call for submissions (18 Sep to 7 Nov), the HKU Mini Carnival 2026 at Haking Wong Podium (20 to 21 Oct, 11:00 to 16:00), and a career readiness session in CBC, Chow Yei Ching Building.
+The CEDARS homepage also carries a changing list of events, a weekly e-news, student stories, and a directory of external learning opportunities. Event names, dates, and venues are not kept in these notes because they change. Send people to the CEDARS homepage for the current calendar.

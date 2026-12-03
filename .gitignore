@@ -36,13 +36,15 @@ yarn-error.log*
 
 # Live2D runtime and generated PWA workers
 public/live2dcubismcore.min.js
+public/models/
 public/sw.js
 public/swe-worker-*.js
 public/workbox-*.js
 public/fallback-*.js
 
-# runtime knowledge uploads
+# runtime knowledge uploads and local embedding model cache
 .data
+.cache
 
 # vercel
 .vercel
