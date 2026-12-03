@@ -1,129 +1,132 @@
 "use client";
 
-import useEmblaCarousel from "embla-carousel-react";
-import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Trash2 } from "lucide-react";
+import { del } from "idb-keyval";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
-import * as Switch from "@radix-ui/react-switch";
-import { Link } from "@/i18n/navigation";
-import { Input, Label } from "@/components/ui/field";
-import { SelectField } from "@/components/ui/select-field";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  chatProviders,
-  embeddingProviders,
-  sttProviders,
-  ttsProviders,
-  visionProviders,
-  type GuideSettings,
-} from "@/lib/settings/schema";
-import { useSettings } from "@/stores/settings";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Link } from "@/i18n/navigation";
+import { clearBrowserFiles } from "@/lib/models/browser-store";
+import { useStage } from "@/stores/stage";
 
-const labels = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
+const desktopQuery = "(min-width: 640px)";
 
-export function SettingsScreen() {
-  const t = useTranslations("settings");
-  const tips = useTranslations("tips");
-  const settings = useSettings();
-  const [emblaRef] = useEmblaCarousel({ loop: true });
-  const health = useQuery({
-    queryKey: ["providers"],
-    queryFn: async () => (await fetch("/api/providers")).json() as Promise<Record<string, boolean>>,
-  });
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
-    void useSettings.getState().hydrate();
+    const query = window.matchMedia(desktopQuery);
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.style.setProperty("--hue", String(settings.hue));
-  }, [settings.hue]);
+  return isDesktop;
+}
 
-  function patch(partial: Partial<GuideSettings>) {
-    void settings.update(partial);
+export function SettingsDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations("settings");
+  const isDesktop = useIsDesktop();
+
+  async function clearCaches() {
+    await clearBrowserFiles();
+    await del("hku-guide-transcript-v2").catch(() => undefined);
+    await del("hku-guide-faqs-v2").catch(() => undefined);
+    useStage.getState().replaceTurns([]);
+    toast.success(t("cacheCleared"));
+    onOpenChange(false);
+  }
+
+  const clearButton = (
+    <Button type="button" variant="outline" className="w-fit gap-1.5" onClick={() => void clearCaches()}>
+      <Trash2 className="size-4" />
+      {t("clearCache")}
+    </Button>
+  );
+
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="rounded-2xl border-black/[0.06] bg-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("storageTitle")}</DialogTitle>
+            <DialogDescription className="leading-6">{t("storageBody")}</DialogDescription>
+          </DialogHeader>
+          {clearButton}
+        </DialogContent>
+      </Dialog>
+    );
   }
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-3xl gap-8 px-5 py-8">
-      <header className="grid gap-2">
-        <Link href="/" className="text-sm text-[var(--gold)]">
-          {t("back")}
-        </Link>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="rounded-t-3xl border-black/[0.06] bg-white px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <DrawerTitle className="px-1 pt-2 text-base">{t("storageTitle")}</DrawerTitle>
+        <p className="px-1 pt-2 text-sm leading-6 text-muted-foreground">{t("storageBody")}</p>
+        <div className="mt-4 mb-2">{clearButton}</div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+export function SettingsScreen() {
+  const t = useTranslations("settings");
+
+  async function clearCaches() {
+    await clearBrowserFiles();
+    await del("hku-guide-transcript-v2").catch(() => undefined);
+    await del("hku-guide-faqs-v2").catch(() => undefined);
+    useStage.getState().replaceTurns([]);
+    toast.success(t("cacheCleared"));
+  }
+
+  return (
+    <main className="mx-auto grid min-h-dvh max-w-3xl content-start gap-6 px-5 py-8">
+      <header className="grid gap-3">
+        <div>
+          <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5 text-primary">
+            <Link href="/">
+              <ArrowLeft className="size-4" />
+              {t("back")}
+            </Link>
+          </Button>
+        </div>
         <h1 className="font-[family-name:var(--font-display)] text-4xl">{t("title")}</h1>
       </header>
 
-      <section className="solid-panel grid gap-4 rounded-3xl p-5">
-        <h2 className="text-xl font-semibold">{t("tips")}</h2>
-        <div ref={emblaRef} className="overflow-hidden">
-          <div className="flex">
-            {[tips("one"), tips("two"), tips("three")].map((tip) => (
-              <p key={tip} className="min-w-0 flex-[0_0_100%] pr-6 text-sm leading-6 text-white/80">
-                {tip}
-              </p>
-            ))}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium">{t("storageTitle")}</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("storageBody")}</p>
           </div>
-        </div>
-      </section>
-
-      <section className="solid-panel grid gap-4 rounded-3xl p-5">
-        <h2 className="text-xl font-semibold">{t("appearance")}</h2>
-        <Label>
-          {t("hue")}
-          <Input
-            type="range"
-            min={0}
-            max={360}
-            value={settings.hue}
-            onChange={(event) => patch({ hue: Number(event.target.value) })}
-          />
-        </Label>
-        <SelectField
-          label={t("renderer")}
-          value={settings.renderer}
-          onValueChange={(renderer) => patch({ renderer: renderer as GuideSettings["renderer"] })}
-          options={[
-            { value: "live2d", label: t("live2d") },
-            { value: "vrm", label: t("vrm") },
-          ]}
-        />
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-sm">{t("hearing")}</span>
-          <Switch.Root
-            checked={settings.continuous}
-            onCheckedChange={(continuous) => patch({ continuous })}
-            className="h-7 w-12 rounded-full bg-white/15 data-[state=checked]:bg-[var(--primary)]"
-            aria-label="Continuous conversation"
-          >
-            <Switch.Thumb className="block size-6 translate-x-0.5 rounded-full bg-white transition data-[state=checked]:translate-x-5" />
-          </Switch.Root>
-        </div>
-      </section>
-
-      <section className="solid-panel grid gap-4 rounded-3xl p-5">
-        <h2 className="text-xl font-semibold">{t("chat")}</h2>
-        <SelectField label={t("provider")} value={settings.chatProvider} onValueChange={(chatProvider) => patch({ chatProvider: chatProvider as GuideSettings["chatProvider"] })} options={labels(chatProviders)} />
-        <Label>
-          {t("model")}
-          <Input value={settings.chatModel} onChange={(event) => patch({ chatModel: event.target.value })} />
-        </Label>
-        <SelectField label={t("hearing")} value={settings.sttProvider} onValueChange={(sttProvider) => patch({ sttProvider: sttProvider as GuideSettings["sttProvider"] })} options={labels(sttProviders)} />
-        <SelectField label={t("speech")} value={settings.ttsProvider} onValueChange={(ttsProvider) => patch({ ttsProvider: ttsProvider as GuideSettings["ttsProvider"] })} options={labels(ttsProviders)} />
-        <SelectField label={t("embeddings")} value={settings.embeddingProvider} onValueChange={(embeddingProvider) => patch({ embeddingProvider: embeddingProvider as GuideSettings["embeddingProvider"] })} options={labels(embeddingProviders)} />
-        <SelectField label={t("vision")} value={settings.visionProvider} onValueChange={(visionProvider) => patch({ visionProvider: visionProvider as GuideSettings["visionProvider"] })} options={labels(visionProviders)} />
-        <Label>
-          {t("model")}
-          <Input value={settings.visionModel} onChange={(event) => patch({ visionModel: event.target.value })} />
-        </Label>
-      </section>
-
-      <section className="solid-panel grid gap-2 rounded-3xl p-5" data-testid="provider-health">
-        <h2 className="text-xl font-semibold">{t("status")}</h2>
-        {Object.entries(health.data ?? {}).map(([name, ready]) => (
-          <p key={name} className="flex justify-between text-sm">
-            <span>{name}</span>
-            <span className={ready ? "text-[var(--gold)]" : "text-white/45"}>{ready ? t("ready") : t("missing")}</span>
-          </p>
-        ))}
-      </section>
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => void clearCaches()}>
+            <Trash2 className="size-4" />
+            {t("clearCache")}
+          </Button>
+        </CardContent>
+      </Card>
     </main>
   );
 }

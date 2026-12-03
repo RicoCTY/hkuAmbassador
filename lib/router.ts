@@ -1,0 +1,92 @@
+import { retrievalTextFor } from "@/lib/follow-up";
+import type { ReplyLanguage } from "@/lib/language";
+import { readBundledFaqs } from "@/lib/rag/corpus";
+import { faqAnswerForLanguage, faqQuestionForLanguage, type AvatarMood, type QuickLink } from "@/lib/rag/faq-utils";
+import { matchFaqClient, pickConfidentMatch, scoreFaqCandidate } from "@/lib/rag/keyword";
+import { activeVectorStore, type FaqMatchRow } from "@/lib/rag/store";
+
+export { faqAnswerForLanguage, faqQuestionForLanguage };
+export { isFollowUp, retrievalTextFor } from "@/lib/follow-up";
+
+export type RouteDecision =
+  | {
+      tier: "db_faq";
+      faqId: string | null;
+      slug: string;
+      reply: string;
+      links: QuickLink[];
+      mood: AvatarMood;
+      motion: string | null;
+      confidence: number;
+    }
+  | {
+      tier: "llm_rag";
+      queryEmbedding: number[] | null;
+      retrievalText: string;
+    };
+
+/**
+ * Tier 1 server router: decides whether a visitor question can be answered directly
+ * from structured Supabase FAQs/POIs (wording and aliases) or needs DeepSeek + keyword RAG.
+ */
+function chooseFaq(query: string, matches: FaqMatchRow[]): FaqMatchRow | null {
+  const ranked = matches
+    .map((match) => ({ match, confidence: scoreFaqCandidate(query, match) }))
+    .sort((a, b) => b.confidence - a.confidence);
+  return pickConfidentMatch(ranked)?.match ?? null;
+}
+
+function faqDecision(match: FaqMatchRow, language: ReplyLanguage, query: string): RouteDecision {
+  return {
+    tier: "db_faq",
+    faqId: match.id || null,
+    slug: match.slug,
+    reply: faqAnswerForLanguage(match, language),
+    links: match.links,
+    mood: match.emotion,
+    motion: match.motion ?? null,
+    confidence: scoreFaqCandidate(query, match),
+  };
+}
+
+function bundledFaqDecision(query: string, language: ReplyLanguage): RouteDecision | null {
+  const localHit = matchFaqClient(query, readBundledFaqs());
+  if (!localHit) return null;
+  return {
+    tier: "db_faq",
+    faqId: null,
+    slug: localHit.faq.slug,
+    reply: faqAnswerForLanguage(localHit.faq, language),
+    links: localHit.faq.links,
+    mood: localHit.faq.emotion,
+    motion: localHit.faq.motion ?? null,
+    confidence: localHit.confidence,
+  };
+}
+
+export async function routeQuery(input: {
+  query: string;
+  language: ReplyLanguage;
+  priorQuery?: string;
+}): Promise<RouteDecision> {
+  const retrievalText = retrievalTextFor(input.query, input.priorQuery);
+  const complex = input.query.trim().length > 160;
+  const store = activeVectorStore();
+
+  if (!complex && store) {
+    try {
+      const lexical = await store.matchFaqsHybrid(input.query, null, 5);
+      const quick = chooseFaq(input.query, lexical);
+      if (quick) return faqDecision(quick, input.language, input.query);
+      return bundledFaqDecision(input.query, input.language) ?? { tier: "llm_rag", queryEmbedding: null, retrievalText };
+    } catch {
+      // Fall through to bundled notes or the LLM.
+    }
+  }
+
+  if (!complex) {
+    const bundled = bundledFaqDecision(input.query, input.language);
+    if (bundled) return bundled;
+  }
+  return { tier: "llm_rag", queryEmbedding: null, retrievalText };
+}

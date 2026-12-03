@@ -32,15 +32,6 @@ export const useSettings = create<SettingsState>()(
       const current = getState();
       const parsed = settingsSchema.parse({
         hue: current.hue,
-        chatProvider: current.chatProvider,
-        chatModel: current.chatModel,
-        sttProvider: current.sttProvider,
-        ttsProvider: current.ttsProvider,
-        embeddingProvider: current.embeddingProvider,
-        visionProvider: current.visionProvider,
-        visionModel: current.visionModel,
-        renderer: current.renderer,
-        continuous: current.continuous,
       });
       await set(key, parsed);
     },
