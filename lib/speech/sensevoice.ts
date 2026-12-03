@@ -37,9 +37,52 @@ export function parseSenseVoiceOutput(
   };
 }
 
-export function senseVoiceBaseUrl(): string | null {
-  const url = process.env.NEXT_PUBLIC_SENSEVOICE_BASE_URL?.trim();
-  return url ? url.replace(/\/$/, "") : null;
+let sharedHandle: SenseVoiceHandle | null = null;
+let sharedPromise: Promise<SenseVoiceHandle> | null = null;
+let lastProgress: { percent: number; stage: string } = { percent: 0, stage: "initializing" };
+const progressListeners = new Set<(percent: number, stage: string) => void>();
+
+export function getReadySenseVoice(): SenseVoiceHandle | null {
+  return sharedHandle;
+}
+
+/**
+ * Shared singleton loader for SenseVoice Small.
+ * Preloads in the background once per browser session and stays warm across
+ * locale switches and navigation so tapping the mic starts immediately.
+ */
+export function getSenseVoiceWasm(
+  onProgress?: (percent: number, stage: string) => void,
+): Promise<SenseVoiceHandle> {
+  if (sharedHandle) return Promise.resolve(sharedHandle);
+
+  if (onProgress) {
+    progressListeners.add(onProgress);
+    if (lastProgress.percent > 0) onProgress(lastProgress.percent, lastProgress.stage);
+  }
+
+  if (!sharedPromise) {
+    lastProgress = { percent: 2, stage: "model" };
+    sharedPromise = createSenseVoiceWasm((percent, stage) => {
+      lastProgress = { percent, stage };
+      for (const listener of progressListeners) listener(percent, stage);
+    })
+      .then((handle) => {
+        sharedHandle = handle;
+        progressListeners.clear();
+        return handle;
+      })
+      .catch((error) => {
+        sharedPromise = null;
+        lastProgress = { percent: 0, stage: "initializing" };
+        progressListeners.clear();
+        throw error;
+      });
+  }
+
+  return sharedPromise.finally(() => {
+    if (onProgress) progressListeners.delete(onProgress);
+  });
 }
 
 export type SenseVoiceHandle = {

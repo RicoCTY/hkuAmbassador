@@ -194,7 +194,6 @@ export function StageChrome({
   const partial = useStage((state) => state.partial);
   const turns = useStage((state) => state.turns);
   const asrProgress = useStage((state) => state.asrProgress);
-  const asrStage = useStage((state) => state.asrStage);
   const [draft, setDraft] = useState("");
   const [inputMode, setInputMode] = useState<InputMode>(rememberedInputMode);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -264,18 +263,6 @@ export function StageChrome({
               {listening ? (phaseLabel ?? t("callLive")) : ""}
             </p>
 
-            {asrProgress !== null ? (
-              <div className="grid gap-1.5 rounded-2xl border border-white/70 bg-white/70 px-4 py-3 backdrop-blur-md">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>
-                    {t("asrLoading")} ({asrStage ?? "wasm"})
-                  </span>
-                  <span>{asrProgress}%</span>
-                </div>
-                <Progress value={asrProgress} className="h-1.5" />
-              </div>
-            ) : null}
-
             <section className="h-44 overflow-hidden rounded-2xl border border-white/65 bg-white/45 shadow-[0_8px_32px_rgba(16,32,24,0.08)] backdrop-blur-sm">
               {turns.length === 0 && !partial ? (
                 <div className="flex h-full flex-col justify-between px-3 py-3">
@@ -307,10 +294,17 @@ export function StageChrome({
               listening ? (
                 <div className="call-rise flex h-full items-center gap-2 rounded-full border border-white/75 bg-white/75 px-1.5 shadow-[0_4px_18px_rgba(16,32,24,0.06)] backdrop-blur-md">
                   <MicButton listening={listening} onListen={onListen} onStop={onStop} />
-                  <div className="flex min-w-0 flex-1 items-center justify-center gap-3 pr-2">
-                    <CallWave active={listening && phase === "hearing"} />
-                    <span className="shrink-0 text-xs font-semibold text-primary">{phaseLabel ?? t("callLive")}</span>
-                  </div>
+                  {asrProgress !== null ? (
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5 pr-3">
+                      <Progress value={asrProgress} className="h-1.5 flex-1" />
+                      <span className="shrink-0 text-xs font-medium text-primary tabular-nums">{asrProgress}%</span>
+                    </div>
+                  ) : (
+                    <div className="flex min-w-0 flex-1 items-center justify-center gap-3 pr-2">
+                      <CallWave active={listening && phase === "hearing"} />
+                      <span className="shrink-0 text-xs font-semibold text-primary">{phaseLabel ?? t("callLive")}</span>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex h-full items-center justify-center">

@@ -13,7 +13,7 @@ import { containsInventedPlace, parseMoodCue, replyWithoutInventedPlaces, stripS
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
-import { createSenseVoiceWasm, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
+import { getReadySenseVoice, getSenseVoiceWasm, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
 const TRANSCRIPT_KEY = "hku-guide-transcript-v2";
@@ -75,10 +75,27 @@ export function useGuide(locale: ReplyLanguage) {
   }, [locale]);
 
   useEffect(() => {
+    // Warm up SenseVoice Small silently in the background once the stage opens
+    // so tapping the mic starts immediately with no loading interruption.
+    const existing = getReadySenseVoice();
+    if (existing) {
+      senseVoice.current = existing;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void getSenseVoiceWasm()
+        .then((handle) => {
+          senseVoice.current = handle;
+        })
+        .catch(() => undefined);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     return () => {
       stopListeningRef.current();
       speechQueue.current?.stop();
-      senseVoice.current?.dispose();
     };
   }, []);
 
@@ -567,16 +584,21 @@ export function useGuide(locale: ReplyLanguage) {
         return;
       }
 
-      // Always run on-device SenseVoice Small (/sensevoice/worker.js) on all browsers.
-      if (!senseVoice.current) {
+      // Use the already-preloaded SenseVoice Small handle immediately; only show inline
+      // progress if the visitor tapped the mic before the first background preload finished.
+      let activeSenseVoice = senseVoice.current ?? getReadySenseVoice();
+      if (!activeSenseVoice) {
         useStage.getState().setAsrLoading(5, "initializing");
         try {
-          senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
+          activeSenseVoice = await getSenseVoiceWasm((percent, stage) => {
             useStage.getState().setAsrLoading(percent >= 100 ? null : percent, stage);
           });
+          senseVoice.current = activeSenseVoice;
         } finally {
           useStage.getState().setAsrLoading(null, null);
         }
+      } else {
+        senseVoice.current = activeSenseVoice;
       }
       if (!callRef.current?.active) {
         stream.getTracks().forEach((track) => track.stop());
@@ -584,7 +606,6 @@ export function useGuide(locale: ReplyLanguage) {
         return;
       }
 
-      const activeSenseVoice = senseVoice.current;
       await startMicCall(stream, context, (samples) => activeSenseVoice.transcribe(samples, locale));
       stream = null;
     } catch (error) {
