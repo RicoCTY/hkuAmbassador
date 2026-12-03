@@ -174,6 +174,7 @@ function MobileMenu({
 export function StageChrome({
   locale,
   listening,
+  modelProgress = null,
   onListen,
   onStop,
   onAsk,
@@ -181,6 +182,7 @@ export function StageChrome({
 }: {
   locale: AppLocale;
   listening: boolean;
+  modelProgress?: number | null;
   onListen: () => Promise<void>;
   onStop: () => void;
   onAsk: (text: string) => Promise<void>;
@@ -237,6 +239,23 @@ export function StageChrome({
 
       <div className="stage-bg relative min-h-0 flex-1 overflow-hidden">
         {children}
+
+        {modelProgress !== null ? (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 bottom-56 z-10 flex items-center justify-center px-6"
+            role="status"
+            aria-live="polite"
+            data-testid="model-loading"
+          >
+            <div className="grid w-full max-w-xs gap-2 rounded-2xl border border-white/75 bg-white/75 px-4 py-3.5 shadow-[0_8px_28px_rgba(16,32,24,0.08)] backdrop-blur-md">
+              <div className="flex items-center justify-between text-xs font-medium text-primary">
+                <span>{t("modelLoading")}</span>
+                <span className="tabular-nums">{Math.round(modelProgress)}%</span>
+              </div>
+              <Progress value={modelProgress} className="h-1.5" />
+            </div>
+          </div>
+        ) : null}
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="pointer-events-auto mx-auto flex w-full max-w-3xl items-stretch gap-3">
@@ -514,7 +533,7 @@ function ChatThread({
   }
 
   return (
-    <div ref={scroller} className={cn("overflow-y-auto", className)} style={style}>
+    <div ref={scroller} className={cn("overflow-y-auto overscroll-contain", className)} style={style}>
       <ol className="space-y-3">
         {turns.map((turn) => (
           <TurnBubble key={turn.id} turn={turn} caption={turn.id === captionTurnId} />
@@ -669,14 +688,44 @@ export async function restoreCharacter() {
   return readBrowserFile("live2d.zip");
 }
 
-export async function restoreOrFetchRemoteModel(id: string, url: string): Promise<ArrayBuffer | null> {
+export async function restoreOrFetchRemoteModel(
+  id: string,
+  url: string,
+  onProgress?: (fraction: number) => void,
+): Promise<ArrayBuffer | null> {
   const cacheKey = `live2d-remote-${id}.zip`;
   const cached = await readBrowserFile(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    onProgress?.(1);
+    return cached;
+  }
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
-    const bytes = await res.arrayBuffer();
+    const total = Number(res.headers.get("content-length") ?? 0);
+    const reader = res.body?.getReader();
+    let bytes: ArrayBuffer;
+    if (reader && total > 0) {
+      const chunks: Uint8Array[] = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        onProgress?.(Math.min(1, received / total));
+      }
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      bytes = merged.buffer;
+    } else {
+      bytes = await res.arrayBuffer();
+      onProgress?.(1);
+    }
     await saveBrowserFile(cacheKey, bytes);
     return bytes;
   } catch {

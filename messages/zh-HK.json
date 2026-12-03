@@ -31,6 +31,7 @@
     "silenceHangup": "{seconds} 秒冇聽到你講嘢，我停咗聆聽。",
     "speaking": "說話中",
     "asrLoading": "正在準備瀏覽器語音辨識模型",
+    "modelLoading": "正在載入校園導遊",
     "extractive": "未設定對話模型，這次直接引用校園筆記。",
     "noSpeech": "尚未設定語音合成，回覆會顯示在畫面上。",
     "coreMissing": "尚未把 Cubism core 放到 public/live2dcubismcore.min.js。",

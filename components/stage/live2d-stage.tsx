@@ -108,10 +108,22 @@ function lookAtPointer(
   live.internalModel.focusController.focus(lookX, -lookY);
 }
 
-export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
+export function Live2DStage({
+  model,
+  onProgress,
+  onReady,
+  onError,
+}: {
+  model: ArrayBuffer | string | null;
+  onProgress?: (percent: number) => void;
+  onReady?: () => void;
+  onError?: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const character = useRef<Live2DHandle | null>(null);
+  const callbacksRef = useRef({ onProgress, onReady, onError });
+  callbacksRef.current = { onProgress, onReady, onError };
   const [message, setMessage] = useState<string | null>(null);
 
   useEventListener("pointermove", (event) => {
@@ -123,23 +135,38 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
     if (!element || !model) return;
     let cancelled = false;
     let observer: ResizeObserver | null = null;
+    let trickleTimer: number | null = null;
     let app: { destroy: (removeView?: boolean, stageOptions?: { children?: boolean }) => void } | null = null;
+
+    const stopTrickle = () => {
+      if (trickleTimer !== null) {
+        window.clearInterval(trickleTimer);
+        trickleTimer = null;
+      }
+    };
 
     const mount = async () => {
       if (!window.Live2DCubismCore) {
         setMessage("core");
+        callbacksRef.current.onError?.();
         return;
       }
       setMessage(null);
+      callbacksRef.current.onProgress?.(45);
       const PIXI = await import("pixi.js");
       window.PIXI = PIXI;
-      const { Cubism4ModelSettings, CubismModel, Live2DModel } = await import("pixi-live2d-display/cubism4");
-      supportCubism5RenderOrder(CubismModel);
+      callbacksRef.current.onProgress?.(56);
+      const cubismMod = (await import("pixi-live2d-display/cubism4")) as typeof import("pixi-live2d-display/cubism4") & {
+        CubismModel?: Parameters<typeof supportCubism5RenderOrder>[0];
+      };
+      const { Cubism4ModelSettings, Live2DModel } = cubismMod;
+      if (cubismMod.CubismModel) supportCubism5RenderOrder(cubismMod.CubismModel);
       if (cancelled) return;
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pixi-live2d zip settings typing is narrower than runtime
       let settings: any = model;
       if (typeof model !== "string") {
+        callbacksRef.current.onProgress?.(64);
         const json = await live2dSettingsFromZip(model.slice(0));
         const modelSettings = new Cubism4ModelSettings(json as never);
         modelSettings.resolveURL = (file) => file;
@@ -154,7 +181,16 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         resizeTo: element,
       });
       element.appendChild(view.view as HTMLCanvasElement);
+
+      let trickle = 68;
+      callbacksRef.current.onProgress?.(trickle);
+      trickleTimer = window.setInterval(() => {
+        trickle = Math.min(92, trickle + (94 - trickle) * 0.14);
+        callbacksRef.current.onProgress?.(trickle);
+      }, 120);
+
       const live = await Live2DModel.from(settings, { autoInteract: false });
+      stopTrickle();
       if (cancelled) {
         live.destroy();
         view.destroy(true, { children: true });
@@ -176,7 +212,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         live.position.set(element.clientWidth / 2, Math.max(minY, preferredY));
       };
       fit();
-      calmHeadMotion(live);
+      calmHeadMotion(live as unknown as Parameters<typeof calmHeadMotion>[0]);
       observer = new ResizeObserver(() => fit());
       observer.observe(element);
 
@@ -303,14 +339,18 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
         core: live.internalModel.coreModel as CoreModel,
         destroy: () => live.destroy(),
       };
+      callbacksRef.current.onReady?.();
     };
 
     void mount().catch((error: unknown) => {
+      stopTrickle();
       setMessage(error instanceof Error ? error.message : "The Live2D model could not load.");
+      callbacksRef.current.onError?.();
     });
 
     return () => {
       cancelled = true;
+      stopTrickle();
       observer?.disconnect();
       character.current?.destroy();
       character.current = null;

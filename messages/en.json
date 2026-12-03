@@ -31,6 +31,7 @@
     "silenceHangup": "I stopped listening after {seconds} seconds of silence.",
     "speaking": "Speaking",
     "asrLoading": "Preparing on-device voice model",
+    "modelLoading": "Loading character",
     "extractive": "Answering from the campus notes without a chat model.",
     "noSpeech": "Speech is not configured yet. The reply is on screen.",
     "coreMissing": "Cubism core is not in public/live2dcubismcore.min.js yet.",
