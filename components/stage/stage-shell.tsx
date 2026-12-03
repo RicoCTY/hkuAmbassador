@@ -10,7 +10,7 @@ import { useSettings } from "@/stores/settings";
 const Live2DStage = dynamic(() => import("@/components/stage/live2d-stage").then((mod) => mod.Live2DStage), {
   ssr: false,
 });
-const bundledLive2d = "/models/hku-guide/IMG_4052-1--live2d_clean.model3.json";
+const bundledLive2d = "/models/hku-guide/hku-guide.model3.json";
 
 export function StageShell({ locale }: { locale: AppLocale }) {
   const guide = useGuide(locale);
