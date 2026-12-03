@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Database, FileText, LogOut, Plus, Sparkles, Trash2, Upload } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Activity, ArrowUpRight, AudioLines, CheckCircle2, Database, FileText, LogOut, Menu, MessageSquareText, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +21,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { VoicesScreen } from "@/components/voices/voices-screen";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { VoicesScreen } from "@/components/voices/voices-screen";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import type { CampusFaq } from "@/lib/rag/faq-utils";
 import type { Live2DModelRecord, UsageStats } from "@/lib/rag/store";
 
@@ -31,33 +34,190 @@ type DocumentRow = { sourceUrl: string; title: string; chunks: number; bundled: 
 
 type ProviderStatusResponse = {
   deepseek: boolean;
-  localEmbeddings: boolean;
   fishAudio: boolean;
   supabase: boolean;
   chatProvider: string;
   chatModel: string;
   chatReady: boolean;
-  embeddingModel: string;
-  embeddingReady: boolean;
+  searchReady: boolean;
   speechProvider: string;
   speechModel: string;
   speechReady: boolean;
 };
 
+type DeleteRequest = {
+  title: string;
+  description: string;
+  run: () => Promise<void>;
+};
+
+const answerKinds: { value: CampusFaq["category"]; label: string }[] = [
+  { value: "faq", label: "Quick answer" },
+  { value: "poi", label: "Place" },
+  { value: "hours", label: "Opening hours" },
+  { value: "directions", label: "Directions" },
+  { value: "event", label: "Event" },
+];
+
+const expressions: { value: CampusFaq["emotion"]; label: string }[] = [
+  { value: "happy", label: "Happy" },
+  { value: "pointing", label: "Pointing" },
+  { value: "welcome", label: "Welcoming" },
+  { value: "thinking", label: "Thinking" },
+];
+
+const textLanguages = [
+  { value: "en" as const, label: "English" },
+  { value: "zh-HK" as const, label: "Cantonese / Traditional Chinese" },
+  { value: "zh-CN" as const, label: "Mandarin / Simplified Chinese" },
+];
+
+const sections = [
+  { id: "overview", label: "Status", detail: "How the guide is doing", icon: Activity },
+  { id: "faqs", label: "Saved answers", detail: "Replies said right away", icon: MessageSquareText },
+  { id: "knowledge", label: "Documents", detail: "Notes the guide can search", icon: FileText },
+  { id: "models", label: "Character", detail: "Who visitors see", icon: UserRound },
+  { id: "voices", label: "Voices", detail: "Hear the recordings", icon: AudioLines },
+] as const;
+
+type SectionId = (typeof sections)[number]["id"];
+
+const pageIntro: Record<SectionId, string> = {
+  overview: "A quick check that the guide is being used, and that chat, search, voice, and storage are connected.",
+  faqs: "Short answers the guide says immediately, without using the AI. Write each one in English, Cantonese, and Mandarin.",
+  knowledge: "Paste longer campus notes. The guide searches these when none of the saved answers fit.",
+  models: "Upload a Live2D .zip. The character marked Showing now is the one visitors see.",
+  voices: "Each saved answer has a recording in English, Cantonese, and Mandarin. Press Play to listen.",
+};
+
+const panel = "overflow-hidden rounded-2xl border-black/[0.06] bg-white shadow-[0_8px_24px_rgba(16,32,24,0.05)]";
+
+function kindLabel(value: string) {
+  return answerKinds.find((item) => item.value === value)?.label ?? value;
+}
+
+function HkuLogo({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/hku-logo.png"
+      alt="The University of Hong Kong"
+      width={804}
+      height={168}
+      priority
+      unoptimized
+      className={cn("h-9 w-auto max-w-full object-contain", className)}
+    />
+  );
+}
+
+function NavLinks({ section, onChange }: { section: SectionId; onChange: (id: SectionId) => void }) {
+  return (
+    <nav className="grid gap-1" aria-label="Admin sections">
+      {sections.map((item) => {
+        const active = section === item.id;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={active ? "page" : undefined}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+              active ? "bg-[#e7f0eb] text-[#0e3d2c]" : "text-[#3d4a43] hover:bg-[#f4f6f5]",
+            )}
+          >
+            <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-[#5c6b63]")} />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">{item.label}</span>
+              <span className={cn("block truncate text-xs leading-4", active ? "text-[#3d5c4c]" : "text-muted-foreground")}>
+                {item.detail}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function SideFooter({ onSignOut }: { onSignOut: () => void }) {
+  return (
+    <div className="grid gap-1 border-t border-black/[0.06] p-3">
+      <Link
+        href="/"
+        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#3d4a43] transition-colors hover:bg-[#f4f6f5]"
+      >
+        <ArrowUpRight className="size-4 text-[#5c6b63]" />
+        Open the guide
+      </Link>
+      <button
+        type="button"
+        onClick={onSignOut}
+        className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#3d4a43] transition-colors hover:bg-[#f4f6f5]"
+      >
+        <LogOut className="size-4 text-[#5c6b63]" />
+        Sign out
+      </button>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {hint ? <p className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
+      {children}
+    </div>
+  );
+}
+
+function ConnectionRow({
+  name,
+  detail,
+  ready,
+  loading,
+}: {
+  name: string;
+  detail: string;
+  ready: boolean | undefined;
+  loading: boolean;
+}) {
+  const working = ready === true;
+  const label = loading || ready === undefined ? "Checking…" : working ? "Working" : "Needs setup";
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-border/70 py-3 last:border-0 last:pb-0">
+      <div className="grid gap-0.5">
+        <p className="font-medium">{name}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{detail}</p>
+      </div>
+      <Badge variant={working ? "default" : "secondary"}>{label}</Badge>
+    </div>
+  );
+}
+
 export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: string }) {
-  const t = useTranslations("admin");
   const client = useQueryClient();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // Knowledge ingest form state
   const [title, setTitle] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [markdown, setMarkdown] = useState("");
   const [docLocale, setDocLocale] = useState<"en" | "zh-HK" | "zh-CN">("en");
 
-  // FAQ dialog state
   const [faqOpen, setFaqOpen] = useState(false);
   const [faqSlug, setFaqSlug] = useState("");
   const [faqCategory, setFaqCategory] = useState<CampusFaq["category"]>("faq");
@@ -70,6 +230,22 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
   const [aCn, setACn] = useState("");
   const [faqEmotion, setFaqEmotion] = useState<CampusFaq["emotion"]>("happy");
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [section, setSection] = useState<SectionId>("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  function signOut() {
+    void fetch("/api/auth/logout", { method: "POST" }).then(() => {
+      window.location.assign(`/${locale}/admin`);
+    });
+  }
+
+  function chooseSection(id: SectionId) {
+    setSection(id);
+    setMenuOpen(false);
+  }
+
   const providers = useQuery({
     queryKey: ["providers"],
     enabled: signedIn,
@@ -81,7 +257,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
     enabled: signedIn,
     queryFn: async () => {
       const res = await fetch("/api/admin/stats");
-      if (!res.ok) throw new Error("Stats failed");
+      if (!res.ok) throw new Error("Could not load usage numbers.");
       return (await res.json()) as UsageStats;
     },
   });
@@ -101,7 +277,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
     enabled: signedIn,
     queryFn: async () => {
       const res = await fetch("/api/admin/faqs");
-      if (!res.ok) throw new Error("Failed to load FAQs");
+      if (!res.ok) throw new Error("Could not load saved answers.");
       return (await res.json()) as { faqs: CampusFaq[] };
     },
   });
@@ -111,7 +287,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
     enabled: signedIn,
     queryFn: async () => {
       const res = await fetch("/api/admin/models");
-      if (!res.ok) throw new Error("Failed to load models");
+      if (!res.ok) throw new Error("Could not load characters.");
       return (await res.json()) as { models: Live2DModelRecord[] };
     },
   });
@@ -124,14 +300,17 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         body: JSON.stringify(body),
       });
       const json = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(json.error || "Ingest failed.");
+      if (!response.ok) throw new Error(json.error || "Could not save that document.");
       return json;
     },
-    onSuccess: () => {
-      toast.success(t("save"));
-      setTitle("");
-      setSourceUrl("");
-      setMarkdown("");
+    onSuccess: (_data, variables) => {
+      const bundled = Boolean(variables && typeof variables === "object" && "bundled" in variables && variables.bundled);
+      toast.success(bundled ? "Built-in notes are ready to search." : "Document saved. The guide can search it now.");
+      if (!bundled) {
+        setTitle("");
+        setSourceUrl("");
+        setMarkdown("");
+      }
       void client.invalidateQueries({ queryKey: ["documents"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -145,11 +324,12 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         body: JSON.stringify(body),
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "Failed to save FAQ.");
+      if (!res.ok) throw new Error(json.error || "Could not save that answer.");
       return json;
     },
-    onSuccess: () => {
-      toast.success(t("faqSaved"));
+    onSuccess: (_data, variables) => {
+      const seeded = Boolean(variables && typeof variables === "object" && "seedBundled" in variables && variables.seedBundled);
+      toast.success(seeded ? "Starter answers are loaded." : "Saved. Visitors can hear this answer right away.");
       setFaqOpen(false);
       setFaqSlug("");
       setFaqAliases("");
@@ -164,13 +344,45 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
     onError: (error: Error) => toast.error(error.message),
   });
 
+  async function deleteResource(url: string, queryKey: string) {
+    const response = await fetch(url, { method: "DELETE" });
+    const json = (await response.json().catch(() => null)) as { error?: string } | null;
+    if (!response.ok) throw new Error(json?.error || "Could not delete that.");
+    await client.invalidateQueries({ queryKey: [queryKey] });
+    toast.success("Deleted.");
+  }
+
+  function askToDelete(request: DeleteRequest) {
+    setDeleteRequest(request);
+  }
+
+  async function confirmDelete() {
+    if (!deleteRequest) return;
+    setDeleting(true);
+    try {
+      await deleteRequest.run();
+      setDeleteRequest(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not delete that.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   if (!signedIn) {
     return (
-      <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 px-5">
-        <Card>
+      <main lang="en" className="min-h-dvh bg-[#f4f6f5]">
+        <header className="flex h-16 items-center justify-center border-b border-black/[0.06] bg-white px-4">
+          <Link href="/" aria-label="The University of Hong Kong">
+            <HkuLogo className="h-9 sm:h-11" />
+          </Link>
+        </header>
+        <div className="stage-bg relative grid min-h-[calc(100dvh-4rem)] place-items-center px-5 py-10">
+          <div className="w-full max-w-md">
+        <Card className={panel}>
           <CardHeader>
-            <CardTitle className="font-[family-name:var(--font-display)] text-3xl">{t("title")}</CardTitle>
-            <CardDescription>{t("gate")}</CardDescription>
+            <CardTitle className="font-[family-name:var(--font-display)] text-3xl">Sign in</CardTitle>
+            <CardDescription>Use your staff email and password to manage the campus guide.</CardDescription>
           </CardHeader>
           <CardContent>
             <form
@@ -185,160 +397,176 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
                   });
                   const json = (await response.json().catch(() => null)) as { error?: string } | null;
                   if (!response.ok) {
-                    toast.error(json?.error || "Sign-in failed.");
+                    toast.error(json?.error || "Sign-in failed. Check the email and password.");
                     return;
                   }
                   window.location.assign(`/${locale}/admin`);
                 })();
               }}
             >
-              <div className="grid gap-2">
-                <Label htmlFor="admin-email">{t("email")}</Label>
+              <Field label="Email" htmlFor="admin-email">
                 <Input
                   id="admin-email"
                   type="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
                   data-testid="admin-email"
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="admin-password">{t("password")}</Label>
+              </Field>
+              <Field label="Password" htmlFor="admin-password">
                 <Input
                   id="admin-password"
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
                   data-testid="admin-password"
                 />
-              </div>
-              <Button type="submit">{t("signIn")}</Button>
+              </Field>
+              <Button type="submit">Sign in</Button>
             </form>
           </CardContent>
         </Card>
+          </div>
+        </div>
       </main>
     );
   }
 
+  const providerLoading = providers.isLoading;
+
+  const current = sections.find((item) => item.id === section) ?? sections[0];
+
   return (
-    <main className="mx-auto grid max-w-5xl gap-6 px-5 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <div lang="en" className="min-h-dvh bg-[#f4f6f5] lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-black/[0.06] bg-white lg:flex">
+        <div className="flex h-16 items-center border-b border-black/[0.06] px-5">
+          <HkuLogo className="h-10" />
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="gap-1.5"
-          onClick={() => {
-            void fetch("/api/auth/logout", { method: "POST" }).then(() => {
-              window.location.assign(`/${locale}/admin`);
-            });
-          }}
-        >
-          <LogOut className="size-4" />
-          {t("signOut")}
-        </Button>
-      </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+          <p className="px-3 pb-2 text-xs font-semibold tracking-[0.14em] text-[#5c6b63] uppercase">Campus guide</p>
+          <NavLinks section={section} onChange={chooseSection} />
+        </div>
+        <SideFooter onSignOut={signOut} />
+      </aside>
 
-      <Tabs defaultValue="overview" className="grid gap-4">
-        <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="overview">{t("tabOverview")}</TabsTrigger>
-          <TabsTrigger value="faqs">{t("tabFaqs")}</TabsTrigger>
-          <TabsTrigger value="knowledge">{t("tabKnowledge")}</TabsTrigger>
-          <TabsTrigger value="models">{t("tabModels")}</TabsTrigger>
-          <TabsTrigger value="voices">{t("tabVoices")}</TabsTrigger>
-        </TabsList>
+      <div className="stage-bg relative min-h-dvh min-w-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/[0.06] bg-white px-4 lg:hidden">
+          <HkuLogo className="h-8 max-w-[68vw]" />
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <Button type="button" variant="outline" size="icon" className="rounded-full" aria-label="Open menu">
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex h-full w-[18.5rem] flex-col gap-0 bg-white p-0 sm:max-w-[18.5rem]">
+              <SheetTitle className="sr-only">Admin menu</SheetTitle>
+              <div className="flex h-16 items-center border-b border-black/[0.06] px-5 pr-12">
+                <HkuLogo className="h-8" />
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+                <p className="px-3 pb-2 text-xs font-semibold tracking-[0.14em] text-[#5c6b63] uppercase">Campus guide</p>
+                <NavLinks section={section} onChange={chooseSection} />
+              </div>
+              <SideFooter onSignOut={signOut} />
+            </SheetContent>
+          </Sheet>
+        </header>
 
+        <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <header className="grid gap-1">
+            <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Admin</p>
+            <h1 className="font-[family-name:var(--font-display)] text-3xl text-[#17211c] sm:text-4xl">{current.label}</h1>
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{pageIntro[section]}</p>
+          </header>
+
+      <Tabs value={section} onValueChange={(value) => setSection(value as SectionId)} className="grid gap-4">
         <TabsContent value="overview" className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-3">
-            <Card>
+            <Card className={panel}>
               <CardHeader className="pb-2">
-                <CardDescription>{t("statQueries")}</CardDescription>
-                <CardTitle className="text-3xl">{stats.data?.totalQueries ?? 0}</CardTitle>
+                <CardDescription className="min-h-10">Questions asked</CardDescription>
+                <CardTitle className="font-[family-name:var(--font-display)] text-4xl">{stats.isLoading ? "—" : (stats.data?.totalQueries ?? 0)}</CardTitle>
+                <p className="text-xs leading-5 text-muted-foreground">How many times someone has asked the guide something.</p>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className={panel}>
               <CardHeader className="pb-2">
-                <CardDescription>{t("statFaqRate")}</CardDescription>
-                <CardTitle className="text-3xl text-[var(--gold)]">{stats.data?.faqHitRate ?? 0}%</CardTitle>
+                <CardDescription className="min-h-10">Answered from saved answers</CardDescription>
+                <CardTitle className="font-[family-name:var(--font-display)] text-4xl text-primary">{stats.isLoading ? "—" : `${stats.data?.faqHitRate ?? 0}%`}</CardTitle>
+                <p className="text-xs leading-5 text-muted-foreground">Share of questions that used a saved answer instead of the AI.</p>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className={panel}>
               <CardHeader className="pb-2">
-                <CardDescription>{t("statLatency")}</CardDescription>
-                <CardTitle className="text-3xl">{stats.data?.avgLatencyMs ?? 0} ms</CardTitle>
+                <CardDescription className="min-h-10">Usual wait</CardDescription>
+                <CardTitle className="font-[family-name:var(--font-display)] text-4xl">{stats.isLoading ? "—" : `${stats.data?.avgLatencyMs ?? 0} ms`}</CardTitle>
+                <p className="text-xs leading-5 text-muted-foreground">Average time before a reply appears. Lower is faster.</p>
               </CardHeader>
             </Card>
           </div>
 
-          <Card data-testid="admin-chat-config">
+          <Card data-testid="admin-chat-config" className={panel}>
             <CardHeader>
-              <CardTitle>{t("chat")}</CardTitle>
-              <CardDescription>{t("chatHint")}</CardDescription>
+              <CardTitle>Connections</CardTitle>
+              <CardDescription>
+                Working means that part is ready. Needs setup means a key is missing in the server settings. Search matches wording and does not need a key.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span>DeepSeek LLM ({providers.data?.chatModel ?? "…"})</span>
-                <Badge variant={providers.data?.deepseek ? "default" : "secondary"}>
-                  {providers.data?.deepseek ? t("ready") : t("missing")}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Local BGE-M3 ({providers.data?.embeddingModel ?? "…"})</span>
-                <Badge variant={providers.data?.localEmbeddings ? "default" : "secondary"}>
-                  {providers.data?.localEmbeddings ? t("ready") : t("missing")}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Fish Audio TTS ({providers.data?.speechModel ?? "…"})</span>
-                <Badge variant={providers.data?.fishAudio ? "default" : "secondary"}>
-                  {providers.data?.fishAudio ? t("ready") : t("missing")}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Supabase (Auth + pgvector + Storage)</span>
-                <Badge variant={providers.data?.supabase ? "default" : "secondary"}>
-                  {providers.data?.supabase ? t("ready") : t("missing")}
-                </Badge>
-              </div>
+            <CardContent>
+              <ConnectionRow
+                name="Chat"
+                detail={`Writes a longer answer when no saved answer fits. Model: ${providers.data?.chatModel ?? "DeepSeek"}.`}
+                ready={providers.data?.deepseek}
+                loading={providerLoading}
+              />
+              <ConnectionRow
+                name="Search"
+                detail="Matches wording in saved answers and campus notes."
+                ready={providers.data?.searchReady}
+                loading={providerLoading}
+              />
+              <ConnectionRow
+                name="Voice"
+                detail={`Speaks the replies out loud. Model: ${providers.data?.speechModel ?? "Fish Audio"}.`}
+                ready={providers.data?.fishAudio}
+                loading={providerLoading}
+              />
+              <ConnectionRow
+                name="Storage"
+                detail="Keeps saved answers, documents, and the character file."
+                ready={providers.data?.supabase}
+                loading={providerLoading}
+              />
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="faqs" className="grid gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-[var(--gold)]" />
-              <h2 className="text-lg font-semibold">{t("tabFaqs")}</h2>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => saveFaq.mutate({ seedBundled: true })}
-                disabled={saveFaq.isPending}
-              >
-                <Database className="mr-1.5 size-4" />
-                {t("seedFaqs")}
+          <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => saveFaq.mutate({ seedBundled: true })} disabled={saveFaq.isPending}>
+                <Database />
+                Load starter answers
               </Button>
               <Dialog open={faqOpen} onOpenChange={setFaqOpen}>
                 <DialogTrigger asChild>
                   <Button type="button">
-                    <Plus className="mr-1.5 size-4" />
-                    {t("addFaq")}
+                    <Plus />
+                    Add an answer
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-2xl">
                   <DialogHeader>
-                    <DialogTitle>{t("addFaq")}</DialogTitle>
-                    <DialogDescription>{t("faqHint")}</DialogDescription>
+                    <DialogTitle>Add a saved answer</DialogTitle>
+                    <DialogDescription>
+                      Visitors hear this as soon as their question matches. Write the question and the answer in all three languages.
+                    </DialogDescription>
                   </DialogHeader>
                   <form
-                    className="grid gap-3"
+                    className="grid gap-4"
                     onSubmit={(event) => {
                       event.preventDefault();
                       saveFaq.mutate({
@@ -346,7 +574,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
                         category: faqCategory,
                         aliases: faqAliases
                           .split(",")
-                          .map((s) => s.trim())
+                          .map((item) => item.trim())
                           .filter(Boolean),
                         question_en: qEn,
                         question_zh_hk: qHk,
@@ -360,92 +588,122 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
                     }}
                   >
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="grid gap-1.5">
-                        <Label>Slug</Label>
-                        <Input value={faqSlug} onChange={(e) => setFaqSlug(e.target.value)} placeholder="main-library" required />
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label>Category</Label>
-                        <Select value={faqCategory} onValueChange={(v) => setFaqCategory(v as CampusFaq["category"])}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                      <Field label="Short id" hint="A unique name with no spaces, used only in this list. Example: main-library.">
+                        <Input value={faqSlug} onChange={(event) => setFaqSlug(event.target.value)} placeholder="main-library" required />
+                      </Field>
+                      <Field label="Kind" hint="What sort of answer this is.">
+                        <Select value={faqCategory} onValueChange={(value) => setFaqCategory(value as CampusFaq["category"])}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="faq">FAQ</SelectItem>
-                            <SelectItem value="poi">POI</SelectItem>
-                            <SelectItem value="hours">Hours</SelectItem>
-                            <SelectItem value="directions">Directions</SelectItem>
-                            <SelectItem value="event">Event</SelectItem>
+                            {answerKinds.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label>Mood</Label>
-                        <Select value={faqEmotion} onValueChange={(v) => setFaqEmotion(v as CampusFaq["emotion"])}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                      </Field>
+                      <Field label="Expression" hint="The face the character makes while speaking.">
+                        <Select value={faqEmotion} onValueChange={(value) => setFaqEmotion(value as CampusFaq["emotion"])}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="happy">Happy</SelectItem>
-                            <SelectItem value="pointing">Pointing</SelectItem>
-                            <SelectItem value="welcome">Welcome</SelectItem>
-                            <SelectItem value="thinking">Thinking</SelectItem>
+                            {expressions.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
-                      </div>
+                      </Field>
                     </div>
-                    <div className="grid gap-1.5">
-                      <Label>Aliases (comma-separated keywords in EN / 繁體 / 简体 / 粵語)</Label>
-                      <Input value={faqAliases} onChange={(e) => setFaqAliases(e.target.value)} placeholder="library, 圖書館, 图书馆, 幾點開" />
+                    <Field
+                      label="Other ways to ask"
+                      hint="Extra words a visitor might say, separated by commas. Include English, Cantonese, and Mandarin."
+                    >
+                      <Input
+                        value={faqAliases}
+                        onChange={(event) => setFaqAliases(event.target.value)}
+                        placeholder="library, 圖書館, 图书馆"
+                      />
+                    </Field>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <Field label="Question in English">
+                        <Input value={qEn} onChange={(event) => setQEn(event.target.value)} required />
+                      </Field>
+                      <Field label="Question in Cantonese">
+                        <Input value={qHk} onChange={(event) => setQHk(event.target.value)} required />
+                      </Field>
+                      <Field label="Question in Mandarin">
+                        <Input value={qCn} onChange={(event) => setQCn(event.target.value)} required />
+                      </Field>
                     </div>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <Input value={qEn} onChange={(e) => setQEn(e.target.value)} placeholder="Question (EN)" required />
-                      <Input value={qHk} onChange={(e) => setQHk(e.target.value)} placeholder="問題 (繁體/粵語)" required />
-                      <Input value={qCn} onChange={(e) => setQCn(e.target.value)} placeholder="问题 (简体)" required />
-                    </div>
-                    <Textarea value={aEn} onChange={(e) => setAEn(e.target.value)} placeholder="Answer (English)" required />
-                    <Textarea value={aHk} onChange={(e) => setAHk(e.target.value)} placeholder="回答 (繁體/粵語)" required />
-                    <Textarea value={aCn} onChange={(e) => setACn(e.target.value)} placeholder="回答 (简体中文)" required />
+                    <Field label="Answer in English">
+                      <Textarea value={aEn} onChange={(event) => setAEn(event.target.value)} required />
+                    </Field>
+                    <Field label="Answer in Cantonese">
+                      <Textarea value={aHk} onChange={(event) => setAHk(event.target.value)} required />
+                    </Field>
+                    <Field label="Answer in Mandarin">
+                      <Textarea value={aCn} onChange={(event) => setACn(event.target.value)} required />
+                    </Field>
                     <DialogFooter>
-                      <Button type="submit" disabled={saveFaq.isPending}>{t("save")}</Button>
+                      <Button type="submit" disabled={saveFaq.isPending}>
+                        {saveFaq.isPending ? "Saving…" : "Save answer"}
+                      </Button>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
-            </div>
           </div>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Load starter answers puts the answers that shipped with the app into this list. Deleting always asks you to confirm first.
+          </p>
 
-          <Card>
+          <Card className={cn(panel, "py-0")}>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Question</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead>Short id</TableHead>
+                    <TableHead>Kind</TableHead>
+                    <TableHead>Question in English</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {(faqs.data?.faqs.length ?? 0) === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                        {t("empty")}
+                        No saved answers yet. Add one, or load the starter answers.
                       </TableCell>
                     </TableRow>
                   ) : null}
                   {faqs.data?.faqs.map((item) => (
                     <TableRow key={item.slug}>
                       <TableCell className="font-mono text-xs">{item.slug}</TableCell>
-                      <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{kindLabel(item.category)}</Badge>
+                      </TableCell>
                       <TableCell className="max-w-xs truncate">{item.question_en}</TableCell>
                       <TableCell className="text-right">
                         <Button
-                          size="icon"
+                          size="sm"
                           variant="ghost"
-                          aria-label={t("delete")}
-                          onClick={async () => {
-                            await fetch(`/api/admin/faqs?slug=${encodeURIComponent(item.slug)}`, { method: "DELETE" });
-                            void client.invalidateQueries({ queryKey: ["admin-faqs"] });
-                          }}
+                          className="text-destructive hover:text-destructive"
+                          onClick={() =>
+                            askToDelete({
+                              title: "Delete this saved answer?",
+                              description: `“${item.question_en}” will be removed. Visitors will no longer hear it. This cannot be undone.`,
+                              run: () => deleteResource(`/api/admin/faqs?slug=${encodeURIComponent(item.slug)}`, "admin-faqs"),
+                            })
+                          }
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 />
+                          Delete
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -457,93 +715,120 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         </TabsContent>
 
         <TabsContent value="knowledge" className="grid gap-4">
-          <Card>
+          <Card className={panel}>
             <CardHeader>
-              <CardTitle>{t("ingest")}</CardTitle>
+              <CardTitle>Add a document</CardTitle>
+              <CardDescription>
+                Paste longer campus notes, such as a webpage or a handbook page. The guide searches these when none of the saved answers fit.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
-                className="grid gap-3"
+                className="grid gap-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   ingest.mutate({ title, sourceUrl, markdown, locale: docLocale });
                 }}
               >
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="grid gap-1.5 sm:col-span-2">
-                    <Label>{t("sourceTitle")}</Label>
-                    <Input value={title} onChange={(event) => setTitle(event.target.value)} required />
+                  <div className="sm:col-span-2">
+                    <Field label="Title" hint="A name you will recognize in the list below.">
+                      <Input value={title} onChange={(event) => setTitle(event.target.value)} required />
+                    </Field>
                   </div>
-                  <div className="grid gap-1.5">
-                    <Label>Locale</Label>
-                    <Select value={docLocale} onValueChange={(v) => setDocLocale(v as "en" | "zh-HK" | "zh-CN")}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                  <Field label="Language of this text" hint="The language you are pasting.">
+                    <Select value={docLocale} onValueChange={(value) => setDocLocale(value as "en" | "zh-HK" | "zh-CN")}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="zh-HK">繁體中文 / 粵語</SelectItem>
-                        <SelectItem value="zh-CN">简体中文</SelectItem>
+                        {textLanguages.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Field>
                 </div>
-                <div className="grid gap-1.5">
-                  <Label>{t("sourceUrl")}</Label>
-                  <Input value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} required />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>{t("markdown")}</Label>
+                <Field label="Link" hint="Where this text came from. Used so the guide can show its source.">
+                  <Input
+                    value={sourceUrl}
+                    onChange={(event) => setSourceUrl(event.target.value)}
+                    placeholder="https://"
+                    required
+                  />
+                </Field>
+                <Field label="Text" hint="Paste the notes here. Headings and short paragraphs work best.">
                   <Textarea value={markdown} onChange={(event) => setMarkdown(event.target.value)} required className="min-h-32" />
-                </div>
-                <div className="flex flex-wrap gap-2">
+                </Field>
+                <div className="flex flex-wrap items-center gap-2">
                   <Button type="submit" disabled={ingest.isPending}>
-                    <FileText className="mr-1.5 size-4" />
-                    {t("save")}
+                    <FileText />
+                    {ingest.isPending ? "Saving…" : "Save document"}
                   </Button>
                   <Button type="button" variant="outline" onClick={() => ingest.mutate({ bundled: true })} disabled={ingest.isPending}>
-                    {t("bundled")}
+                    Reload built-in notes
                   </Button>
                 </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Reload built-in notes puts the campus notes that shipped with the app back into search. It does not delete documents you added.
+                </p>
               </form>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={cn(panel, "pb-0")}>
             <CardHeader>
-              <CardTitle>{t("documents")}</CardTitle>
+              <CardTitle>Documents the guide can search</CardTitle>
+              <CardDescription>Built-in notes stay with the app. Documents you added can be deleted after you confirm.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Title</TableHead>
-                    <TableHead>Source URL</TableHead>
+                    <TableHead>Link</TableHead>
                     <TableHead>Type</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {(documents.data?.documents.length ?? 0) === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                        No documents yet. Add one above, or reload the built-in notes.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
                   {documents.data?.documents.map((document) => (
                     <TableRow key={`${document.bundled}-${document.sourceUrl}`}>
                       <TableCell className="font-medium">{document.title}</TableCell>
                       <TableCell className="max-w-xs truncate text-xs text-muted-foreground">{document.sourceUrl}</TableCell>
                       <TableCell>
                         <Badge variant={document.bundled ? "secondary" : "default"}>
-                          {document.bundled ? "Bundled" : `${document.chunks} chunks`}
+                          {document.bundled ? "Built-in" : `Added · ${document.chunks} parts`}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        {document.bundled ? null : (
+                        {document.bundled ? (
+                          <span className="text-xs text-muted-foreground">Kept</span>
+                        ) : (
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={async () => {
-                              await fetch(`/api/ingest?sourceUrl=${encodeURIComponent(document.sourceUrl)}`, {
-                                method: "DELETE",
-                              });
-                              void client.invalidateQueries({ queryKey: ["documents"] });
-                            }}
+                            className="text-destructive hover:text-destructive"
+                            onClick={() =>
+                              askToDelete({
+                                title: "Delete this document?",
+                                description: `“${document.title}” will leave search. Visitors will no longer get answers from it. This cannot be undone.`,
+                                run: () =>
+                                  deleteResource(`/api/ingest?sourceUrl=${encodeURIComponent(document.sourceUrl)}`, "documents"),
+                              })
+                            }
                           >
-                            {t("delete")}
+                            <Trash2 />
+                            Delete
                           </Button>
                         )}
                       </TableCell>
@@ -556,14 +841,16 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         </TabsContent>
 
         <TabsContent value="models" className="grid gap-4">
-          <Card>
+          <Card className={panel}>
             <CardHeader>
-              <CardTitle>{t("assets")}</CardTitle>
-              <CardDescription>{t("modelsHint")}</CardDescription>
+              <CardTitle>Upload a character</CardTitle>
+              <CardDescription>
+                Upload a Live2D pack as a .zip file. The character marked “Showing now” is the one visitors see on the main page.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
-                className="grid gap-3 sm:grid-cols-3"
+                className="grid gap-4"
                 onSubmit={async (event) => {
                   event.preventDefault();
                   const formEl = event.currentTarget;
@@ -571,86 +858,105 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
                   data.set("activate", "true");
                   const response = await fetch("/api/admin/models", { method: "POST", body: data });
                   const json = (await response.json()) as { error?: string };
-                  if (!response.ok) toast.error(json.error || "Upload failed.");
+                  if (!response.ok) toast.error(json.error || "Upload failed. Check that the file is a .zip.");
                   else {
-                    toast.success(t("upload"));
+                    toast.success("Uploaded. Visitors will see this character.");
                     formEl.reset();
                     void client.invalidateQueries({ queryKey: ["admin-models"] });
                   }
                 }}
               >
-                <Input name="name" placeholder="Model name (e.g. HKU Hiyori)" />
-                <Input name="file" type="file" accept=".zip,application/zip" required />
-                <Button type="submit">
-                  <Upload className="mr-1.5 size-4" />
-                  {t("upload")}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Name" hint="A name for this list. Visitors do not see it.">
+                    <Input name="name" placeholder="HKU guide" />
+                  </Field>
+                  <Field label="Zip file" hint="The Live2D model pack.">
+                    <Input name="file" type="file" accept=".zip,application/zip" required />
+                  </Field>
+                </div>
+                <Button type="submit" className="w-fit">
+                  <Upload />
+                  Upload and show this character
                 </Button>
               </form>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={cn(panel, "pb-0")}>
+            <CardHeader>
+              <CardTitle>Characters you have uploaded</CardTitle>
+              <CardDescription>Show this one switches the character visitors see. Delete asks you to confirm first.</CardDescription>
+            </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Size</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead>File size</TableHead>
+                    <TableHead>On the main page</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {(models.data?.models.length ?? 0) === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                        {t("empty")}
+                        No characters uploaded yet. Add a .zip above.
                       </TableCell>
                     </TableRow>
                   ) : null}
                   {models.data?.models.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.name}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {(item.size_bytes / (1024 * 1024)).toFixed(1)} MB
-                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{(item.size_bytes / (1024 * 1024)).toFixed(1)} MB</TableCell>
                       <TableCell>
                         {item.is_active ? (
                           <Badge className="gap-1">
                             <CheckCircle2 className="size-3" />
-                            {t("active")}
+                            Showing now
                           </Badge>
                         ) : (
-                          <Badge variant="secondary">Inactive</Badge>
+                          <Badge variant="secondary">Not in use</Badge>
                         )}
                       </TableCell>
                       <TableCell className="space-x-2 text-right">
-                        {!item.is_active ? (
+                        {item.is_active ? null : (
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={async () => {
-                              await fetch("/api/admin/models", {
+                              const response = await fetch("/api/admin/models", {
                                 method: "PATCH",
                                 headers: { "Content-Type": "application/json" },
                                 body: JSON.stringify({ id: item.id }),
                               });
+                              if (!response.ok) {
+                                toast.error("Could not switch the character.");
+                                return;
+                              }
+                              toast.success("Visitors will see this character now.");
                               void client.invalidateQueries({ queryKey: ["admin-models"] });
                             }}
                           >
-                            {t("setActive")}
+                            Show this one
                           </Button>
-                        ) : null}
+                        )}
                         <Button
-                          size="icon"
+                          size="sm"
                           variant="ghost"
-                          aria-label={t("delete")}
-                          onClick={async () => {
-                            await fetch(`/api/admin/models?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
-                            void client.invalidateQueries({ queryKey: ["admin-models"] });
-                          }}
+                          className="text-destructive hover:text-destructive"
+                          onClick={() =>
+                            askToDelete({
+                              title: "Delete this character?",
+                              description: item.is_active
+                                ? `“${item.name}” is showing now. Deleting it removes the file, and the main page stays empty until you upload or choose another character.`
+                                : `“${item.name}” will be removed. This cannot be undone.`,
+                              run: () => deleteResource(`/api/admin/models?id=${encodeURIComponent(item.id)}`, "admin-models"),
+                            })
+                          }
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 />
+                          Delete
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -661,10 +967,34 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
           </Card>
         </TabsContent>
 
-        <TabsContent value="voices" className="grid gap-4">
+        <TabsContent value="voices">
           <VoicesScreen embedded />
         </TabsContent>
       </Tabs>
-    </main>
+
+      <Dialog
+        open={deleteRequest !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteRequest(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{deleteRequest?.title ?? "Delete this?"}</DialogTitle>
+            <DialogDescription>{deleteRequest?.description ?? "This cannot be undone."}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDeleteRequest(null)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button type="button" variant="destructive" onClick={() => void confirmDelete()} disabled={deleting} data-testid="confirm-delete">
+              {deleting ? "Deleting…" : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+        </main>
+      </div>
+    </div>
   );
 }

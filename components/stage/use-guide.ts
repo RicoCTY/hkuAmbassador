@@ -41,6 +41,7 @@ type BrowserSpeechRecognition = {
   onstart: (() => void) | null;
   onend: (() => void) | null;
   onspeechstart: (() => void) | null;
+  onspeechend: (() => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onresult:
     | ((event: { resultIndex: number; results: ArrayLike<SpeechRecognitionResultRow> }) => void)
@@ -286,6 +287,7 @@ export function useGuide(locale: ReplyLanguage) {
     if (!trimmed || busy.current) return;
     busy.current = true;
     silenceRef.current?.pause();
+    useStage.getState().setVoiceLevel(0);
     try {
       await answer(trimmed, replyLanguage);
     } catch (error) {
@@ -324,6 +326,7 @@ export function useGuide(locale: ReplyLanguage) {
     let recognition: BrowserSpeechRecognition | null = null;
     let generation = 0;
     let restartTimer: number | null = null;
+    let decayTimer: number | null = null;
     let accepting = true;
     let failedStarts = 0;
 
@@ -333,15 +336,33 @@ export function useGuide(locale: ReplyLanguage) {
       restartTimer = null;
     };
 
+    const clearDecay = () => {
+      if (decayTimer === null) return;
+      window.clearTimeout(decayTimer);
+      decayTimer = null;
+    };
+
+    const pulseVoice = (level: number, holdMs: number) => {
+      clearDecay();
+      useStage.getState().setVoiceLevel(level);
+      decayTimer = window.setTimeout(() => {
+        decayTimer = null;
+        useStage.getState().setVoiceLevel(0);
+      }, holdMs);
+    };
+
     const detachRecognition = () => {
       generation += 1;
       clearRestart();
+      clearDecay();
+      useStage.getState().setVoiceLevel(0);
       const current = recognition;
       recognition = null;
       if (!current) return;
       current.onstart = null;
       current.onend = null;
       current.onspeechstart = null;
+      current.onspeechend = null;
       current.onerror = null;
       current.onresult = null;
       try {
@@ -380,11 +401,18 @@ export function useGuide(locale: ReplyLanguage) {
 
       rec.onstart = () => {
         failedStarts = 0;
+        clearDecay();
+        useStage.getState().setVoiceLevel(0);
         if (callRef.current?.active && !busy.current) useStage.getState().setPhase("hearing");
       };
       rec.onspeechstart = () => {
         silenceRef.current?.pause();
+        pulseVoice(0.55, 500);
         if (callRef.current?.active) useStage.getState().setPhase("hearing");
+      };
+      rec.onspeechend = () => {
+        clearDecay();
+        useStage.getState().setVoiceLevel(0);
       };
       rec.onresult = (event) => {
         let finalText = "";
@@ -398,6 +426,12 @@ export function useGuide(locale: ReplyLanguage) {
         }
         if ((interim.trim() || finalText.trim()) && callRef.current?.active) {
           silenceRef.current?.pause();
+          if (interim.trim()) {
+            pulseVoice(0.82, 360);
+          } else {
+            clearDecay();
+            useStage.getState().setVoiceLevel(0);
+          }
           useStage.getState().setPhase("hearing");
         }
         const transcript = finalText.trim();
@@ -418,6 +452,8 @@ export function useGuide(locale: ReplyLanguage) {
       rec.onend = () => {
         if (ticket !== generation) return;
         if (recognition === rec) recognition = null;
+        clearDecay();
+        useStage.getState().setVoiceLevel(0);
         if (!callRef.current?.active || busy.current || !accepting) return;
         // A no-speech timeout ends the recognizer without a transcript.
         // Keep the original 30s countdown across those restarts.
@@ -488,6 +524,48 @@ export function useGuide(locale: ReplyLanguage) {
     let voiced: Float32Array[] = [];
     const preroll: Float32Array[] = [];
     let transcribing = false;
+    let lastLevelAt = 0;
+    let lastLevel = 0;
+    let voiceHoldFrames = 0;
+
+    const setLevel = (level: number, force = false) => {
+      const now = performance.now();
+      if (!force && now - lastLevelAt < 45) return;
+      if (!force && Math.abs(level - lastLevel) < 0.025) return;
+      if (level === 0 && lastLevel === 0) return;
+      lastLevelAt = now;
+      lastLevel = level;
+      useStage.getState().setVoiceLevel(level);
+    };
+
+    const publishLevel = (frame: Float32Array | null, isVoice: boolean) => {
+      if (!frame || frame.length === 0) {
+        voiceHoldFrames = 0;
+        setLevel(0, true);
+        return;
+      }
+      if (isVoice) {
+        // Hold briefly across short 20ms gaps between syllables without reacting to ambient noise.
+        voiceHoldFrames = 6;
+      } else if (voiceHoldFrames > 0) {
+        voiceHoldFrames -= 1;
+      }
+      if (voiceHoldFrames === 0) {
+        setLevel(0, lastLevel > 0);
+        return;
+      }
+      let sum = 0;
+      let count = 0;
+      for (let index = 0; index < frame.length; index += 4) {
+        const sample = frame[index] ?? 0;
+        sum += sample * sample;
+        count += 1;
+      }
+      const rms = Math.sqrt(sum / Math.max(1, count));
+      const energy = Math.max(0, Math.min(1, (rms - 0.012) / 0.11));
+      const level = isVoice ? Math.max(0.18, energy) : energy * 0.5;
+      setLevel(level);
+    };
 
     const releaseMic = () => {
       node.port.onmessage = null;
@@ -501,6 +579,7 @@ export function useGuide(locale: ReplyLanguage) {
       speaking = false;
       silenceFrames = 0;
       vad.reset();
+      publishLevel(null, false);
       const samples = concatFrames(voiced);
       voiced = [];
 
@@ -545,9 +624,13 @@ export function useGuide(locale: ReplyLanguage) {
     // Drop frames while a turn is being answered. Queueing them behind the reply
     // replayed stale audio and made the next utterance look like silence.
     node.port.onmessage = (event: MessageEvent<Float32Array>) => {
-      if (!callRef.current?.active || busy.current || transcribing) return;
       const frame = event.data;
+      if (!callRef.current?.active || busy.current || transcribing) {
+        publishLevel(null, false);
+        return;
+      }
       const isVoice = vad.isSpeech(frame);
+      publishLevel(frame, isVoice);
       preroll.push(frame);
       if (preroll.length > PREROLL_FRAMES) preroll.shift();
 
@@ -625,6 +708,7 @@ export function useGuide(locale: ReplyLanguage) {
     hearing.current?.stop();
     hearing.current = null;
     if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
+    useStage.getState().setVoiceLevel(0);
     onEnd?.();
   }
 

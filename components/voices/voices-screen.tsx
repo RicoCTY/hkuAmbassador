@@ -9,9 +9,9 @@ import type { CampusFaq } from "@/lib/rag/faq-utils";
 import { faqAudioUrl } from "@/lib/speech/faq-audio";
 
 const languages: { id: ReplyLanguage; label: string }[] = [
-  { id: "zh-HK", label: "粵語" },
-  { id: "zh-CN", label: "普通話" },
   { id: "en", label: "English" },
+  { id: "zh-HK", label: "Cantonese" },
+  { id: "zh-CN", label: "Mandarin" },
 ];
 
 export function VoicesScreen({ embedded = false }: { embedded?: boolean }) {
@@ -29,16 +29,18 @@ export function VoicesScreen({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className={embedded ? "grid gap-4" : "mx-auto grid max-w-3xl gap-4 px-5 py-8"}>
-      <header className="grid gap-2">
-        <h1 className={embedded ? "text-2xl font-semibold tracking-tight" : "font-[family-name:var(--font-display)] text-4xl"}>
-          Preset voices
-        </h1>
-        <p className="text-sm text-muted-foreground">按播放就可以聽資料庫入面最新嘅預設語音。英文、粵語、普通話各自用自己嘅 voice。</p>
-      </header>
+      {embedded ? null : (
+        <header className="grid gap-2">
+          <h1 className="font-[family-name:var(--font-display)] text-4xl">Preset voices</h1>
+          <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+            Each saved answer has a recording in English, Cantonese, and Mandarin. Press Play to listen. The words stay in the language of that recording.
+          </p>
+        </header>
+      )}
       {faqs.map((faq) => (
-        <Card key={faq.slug}>
+        <Card key={faq.slug} className="rounded-2xl border-black/[0.06] shadow-[0_8px_24px_rgba(16,32,24,0.05)]">
           <CardHeader>
-            <CardTitle className="text-lg">{faq.question_zh_hk}</CardTitle>
+            <CardTitle className="text-lg">{faq.question_en}</CardTitle>
             <p className="text-xs text-muted-foreground">{faq.slug}</p>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -50,7 +52,7 @@ export function VoicesScreen({ embedded = false }: { embedded?: boolean }) {
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-medium">{language.label}</span>
                     <Button type="button" size="sm" variant={current === id ? "default" : "secondary"} onClick={() => setCurrent(id)}>
-                      播放
+                      {current === id ? "Playing" : "Play"}
                     </Button>
                   </div>
                   <p className="text-sm leading-6 text-muted-foreground">{text}</p>

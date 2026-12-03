@@ -28,6 +28,8 @@ type StageState = {
   error: string | null;
   asrProgress: number | null;
   asrStage: string | null;
+  /** 0–1 microphone energy while a live call is open. */
+  voiceLevel: number;
   setPhase: (phase: Phase) => void;
   setMouth: (open: number, form?: number) => void;
   setExpression: (value: AvatarMood | "talk" | null) => void;
@@ -38,6 +40,7 @@ type StageState = {
   replaceTurns: (turns: TranscriptTurn[]) => void;
   setError: (value: string | null) => void;
   setAsrLoading: (progress: number | null, stage?: string | null) => void;
+  setVoiceLevel: (level: number) => void;
   resetPerformance: () => void;
 };
 
@@ -55,6 +58,7 @@ export const useStage = create<StageState>()(
     error: null,
     asrProgress: null,
     asrStage: null,
+    voiceLevel: 0,
     setPhase: (phase) =>
       set((state) => {
         state.phase = phase;
@@ -97,6 +101,10 @@ export const useStage = create<StageState>()(
       set((state) => {
         state.asrProgress = progress;
         state.asrStage = stage;
+      }),
+    setVoiceLevel: (level) =>
+      set((state) => {
+        state.voiceLevel = level;
       }),
     resetPerformance: () =>
       set((state) => {

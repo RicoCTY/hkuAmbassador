@@ -16,6 +16,12 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("點樣去圖書館", faqs)?.faq.slug).toBe("main-library-hours");
     expect(matchFaqClient("how do I get to the library", faqs)?.faq.slug).toBe("main-library-hours");
     expect(matchFaqClient("點樣去港大", faqs)?.faq.slug).toBe("mtr-hku-station");
+    expect(matchFaqClient("點樣預約參觀HKU", faqs)?.faq.slug).toBe("book-campus-visit");
+    expect(matchFaqClient("咁我要點樣預約呀", faqs)?.faq.slug).toBe("book-campus-visit");
+    expect(matchFaqClient("怎么预约呀", faqs)?.faq.slug).toBe("book-campus-visit");
+    expect(matchFaqClient("how do I book", faqs)?.faq.slug).toBe("book-campus-visit");
+    expect(matchFaqClient("怎么预约参观港大", faqs)?.faq.slug).toBe("book-campus-visit");
+    expect(matchFaqClient("How do I book a visit to HKU?", faqs)?.faq.slug).toBe("book-campus-visit");
     expect(matchFaqClient("邊個出口", faqs)?.faq.slug).toBe("mtr-hku-station");
     expect(matchFaqClient("點樣去百周年校園", faqs)?.faq.slug).toBe("centennial-campus");
     expect(matchFaqClient("百周年點樣去", faqs)?.faq.slug).toBe("centennial-campus");

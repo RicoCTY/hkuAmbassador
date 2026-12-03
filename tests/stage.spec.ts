@@ -4,6 +4,7 @@ test("stage shows the guide and answers from campus notes", async ({ page }) => 
   await page.goto("/en");
   await expect(page.getByTestId("live2d-stage").locator("canvas")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("mic")).toBeVisible();
+  await page.getByTestId("keyboard-mode").click();
   await page.getByTestId("composer").fill("Where is the Music Library?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("caption")).toContainText("Run Run Shaw", { timeout: 20_000 });
