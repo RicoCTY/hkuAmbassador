@@ -264,7 +264,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription>{t("statFaqRate")}</CardDescription>
-                <CardTitle className="text-3xl text-[var(--gold)]">{stats.data?.faqHitRate ?? 0}%</CardTitle>
+                <CardTitle className="text-3xl text-primary">{stats.data?.faqHitRate ?? 0}%</CardTitle>
               </CardHeader>
             </Card>
             <Card>
@@ -312,7 +312,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         <TabsContent value="faqs" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-[var(--gold)]" />
+              <Sparkles className="size-4 text-primary" />
               <h2 className="text-lg font-semibold">{t("tabFaqs")}</h2>
             </div>
             <div className="flex gap-2">

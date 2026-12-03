@@ -40,6 +40,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
     const element = host.current;
     if (!element || !model) return;
     let cancelled = false;
+    let observer: ResizeObserver | null = null;
     let app: { destroy: (removeView?: boolean, stageOptions?: { children?: boolean }) => void } | null = null;
 
     const mount = async () => {
@@ -80,12 +81,14 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       view.stage.addChild(live);
       const fit = () => {
         const bounds = live.getLocalBounds();
-        const scale = Math.min(element.clientWidth / bounds.width, element.clientHeight / bounds.height) * 0.92;
+        const scale = Math.min(element.clientWidth / bounds.width, element.clientHeight / bounds.height) * 0.86;
         live.scale.set(scale);
         live.anchor.set(0.5, 0.5);
-        live.position.set(element.clientWidth / 2, element.clientHeight * 0.62);
+        live.position.set(element.clientWidth / 2, element.clientHeight * 0.5);
       };
       fit();
+      observer = new ResizeObserver(() => fit());
+      observer.observe(element);
 
       const internalSettings = live.internalModel.settings as {
         motions?: Record<string, unknown>;
@@ -220,6 +223,7 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
 
     return () => {
       cancelled = true;
+      observer?.disconnect();
       character.current?.destroy();
       character.current = null;
       app?.destroy(true, { children: true });

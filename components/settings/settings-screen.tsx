@@ -45,7 +45,7 @@ export function SettingsScreen() {
     <main className="mx-auto grid min-h-dvh max-w-3xl content-start gap-6 px-5 py-8">
       <header className="grid gap-3">
         <div>
-          <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5 text-[var(--gold)]">
+          <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5 text-primary">
             <Link href="/">
               <ArrowLeft className="size-4" />
               {t("back")}
