@@ -6,7 +6,7 @@ type SherpaRecognizer = {
     free: () => void;
   };
   decode: (stream: unknown) => void;
-  getResult: (stream: unknown) => { text?: string };
+  getResult: (stream: unknown) => { text?: string; lang?: string; emotion?: string };
   free: () => void;
 };
 
@@ -15,8 +15,11 @@ type SherpaModule = {
   createOfflineRecognizer?: (config: unknown) => SherpaRecognizer;
 };
 
+type RecognizerCtor = new (config: unknown, module: SherpaModule) => SherpaRecognizer;
+
 type WorkerScope = DedicatedWorkerGlobalScope & {
   Module?: Record<string, unknown>;
+  OfflineRecognizer?: RecognizerCtor;
   createOfflineRecognizer?: (module: SherpaModule) => SherpaRecognizer;
   importScripts: (...urls: string[]) => void;
 };
@@ -115,18 +118,29 @@ workerScope.onmessage = async (event: MessageEvent<{ type: string; baseUrl?: str
       mod.FS_createDataFile("/", "tokens.txt", tokensBytes, true, true, true);
       mod.FS_createDataFile("/", "model.int8.onnx", modelBytes, true, true, true);
 
-      if (typeof workerScope.createOfflineRecognizer === "function") {
-        recognizer = workerScope.createOfflineRecognizer(mod);
-      } else if (typeof mod.createOfflineRecognizer === "function") {
-        recognizer = mod.createOfflineRecognizer({
-          featConfig: { sampleRate: 16000, featureDim: 80 },
-          modelConfig: {
-            senseVoice: { model: "/model.int8.onnx", useInverseTextNormalization: 1 },
-            tokens: "/tokens.txt",
-            numThreads: 1,
-            provider: "cpu",
+      // Leave language unset so SenseVoice keeps its default: it identifies yue, zh, and en itself.
+      const config = {
+        featConfig: { sampleRate: 16000, featureDim: 80 },
+        modelConfig: {
+          senseVoice: {
+            model: "/model.int8.onnx",
+            // Empty language is SenseVoice's own default: it labels the audio yue, zh, or en.
+            // The page locale is never passed in.
+            language: "",
+            useInverseTextNormalization: 1,
           },
-        });
+          tokens: "/tokens.txt",
+          numThreads: 1,
+          provider: "cpu",
+        },
+      };
+
+      if (typeof workerScope.OfflineRecognizer === "function") {
+        recognizer = new workerScope.OfflineRecognizer(config, mod);
+      } else if (typeof mod.createOfflineRecognizer === "function") {
+        recognizer = mod.createOfflineRecognizer(config);
+      } else if (typeof workerScope.createOfflineRecognizer === "function") {
+        recognizer = workerScope.createOfflineRecognizer(mod);
       } else {
         throw new Error("sherpa-onnx recognizer factory not found");
       }
@@ -153,7 +167,13 @@ workerScope.onmessage = async (event: MessageEvent<{ type: string; baseUrl?: str
       recognizer.decode(stream);
       const res = recognizer.getResult(stream);
       stream.free();
-      workerScope.postMessage({ type: "result", id: msg.id, text: res.text ?? "" });
+      workerScope.postMessage({
+        type: "result",
+        id: msg.id,
+        text: res.text ?? "",
+        lang: res.lang ?? "",
+        emotion: res.emotion ?? "",
+      });
     } catch (error) {
       workerScope.postMessage({
         type: "result",

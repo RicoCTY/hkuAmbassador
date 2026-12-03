@@ -7,24 +7,29 @@ export type SenseVoiceResult = {
 };
 
 /**
- * Parses raw SenseVoice Small output such as `<|yue|><|HAPPY|><|Speech|><|withitn|>圖書館喺邊度`
- * into clean text, ReplyLanguage, and detected user emotion.
+ * Parses SenseVoice Small output into clean text and the language the model heard.
+ * The page locale is not used when the model returns yue, zh, or en.
  */
-export function parseSenseVoiceOutput(raw: string, fallback: ReplyLanguage): SenseVoiceResult {
+export function parseSenseVoiceOutput(
+  raw: string,
+  fallback: ReplyLanguage,
+  model?: { lang?: string | null; emotion?: string | null },
+): SenseVoiceResult {
   const tags = [...raw.matchAll(/<\|([^|>]+)\|>/g)].map((match) => match[1]);
   const cleanText = raw.replace(/<\|[^|>]+?\|>/g, "").trim();
 
   const langTag = tags.find((tag) => /^(zh|yue|en|ja|ko)$/i.test(tag));
   const emotionTag = tags.find((tag) => /^(HAPPY|SAD|ANGRY|NEUTRAL|FEARFUL|DISGUSTED|SURPRISED)$/i.test(tag));
 
-  const language = langTag
-    ? languageFromSenseVoiceTag(langTag, fallback)
-    : detectLanguage(cleanText, fallback);
+  const language =
+    languageFromSenseVoiceTag(model?.lang) ?? languageFromSenseVoiceTag(langTag) ?? detectLanguage(cleanText, fallback);
+
+  const modelEmotion = model?.emotion?.replace(/[<|!>]/g, "").trim().toLowerCase();
 
   return {
     text: cleanText,
     language,
-    emotion: emotionTag ? emotionTag.toLowerCase() : null,
+    emotion: modelEmotion || (emotionTag ? emotionTag.toLowerCase() : null),
   };
 }
 
@@ -35,7 +40,7 @@ export function senseVoiceBaseUrl(): string | null {
 
 export type SenseVoiceHandle = {
   mode: "wasm" | "webspeech";
-  transcribe: (pcm16k: Float32Array, fallback: ReplyLanguage) => Promise<SenseVoiceResult>;
+  transcribe: (pcm16k: Float32Array, fallback?: ReplyLanguage) => Promise<SenseVoiceResult>;
   dispose: () => void;
 };
 
@@ -68,7 +73,7 @@ export async function createSenseVoiceWasm(
 
     worker.onerror = () => failInit();
 
-    worker.onmessage = (event: MessageEvent<{ type: string; id?: number; percent?: number; stage?: string; text?: string; error?: string }>) => {
+    worker.onmessage = (event: MessageEvent<{ type: string; id?: number; percent?: number; stage?: string; text?: string; lang?: string; emotion?: string; error?: string }>) => {
       const msg = event.data;
       if (msg.type === "progress") {
         onProgress?.(msg.percent ?? 0, msg.stage ?? "loading");
@@ -78,7 +83,7 @@ export async function createSenseVoiceWasm(
         settled = true;
         resolve({
           mode: "wasm",
-          transcribe(pcm16k, fallback) {
+          transcribe(pcm16k, fallback = "en") {
             return new Promise<SenseVoiceResult>((res, rej) => {
               const id = ++seq;
               pending.set(id, { resolve: res, reject: rej, fallback });
@@ -101,7 +106,7 @@ export async function createSenseVoiceWasm(
         if (!task) return;
         pending.delete(msg.id);
         if (msg.error) task.reject(new Error(msg.error));
-        else task.resolve(parseSenseVoiceOutput(msg.text ?? "", task.fallback));
+        else task.resolve(parseSenseVoiceOutput(msg.text ?? "", task.fallback, { lang: msg.lang, emotion: msg.emotion }));
       }
     };
 

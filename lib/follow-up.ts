@@ -13,7 +13,9 @@ export function isFollowUp(text: string) {
   if (!query || query.length > 40) return false;
   if (anaphora.test(query)) return true;
   if (namedPlace.test(query)) return false;
-  return /幾點|几点|開唔開|开不开|what time|opening hours|何時|何时|\bwhen\b|\bhours\b|營業|营业/.test(query);
+  return /幾點|几点|開唔開|开不开|what time|opening hours|何時|何时|\bwhen\b|\bhours\b|營業|营业|點樣去|点样去|點去|点去|怎樣去|怎样去|怎麼去|怎么去|how (?:do i |to )?get there/.test(
+    query,
+  );
 }
 
 export function retrievalTextFor(query: string, priorQuery?: string) {

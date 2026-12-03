@@ -19,4 +19,16 @@ describe("parseSenseVoiceOutput", () => {
     expect(parsed.emotion).toBe("happy");
     expect(parsed.text).toBe("總圖書館幾點開");
   });
+
+  it("uses SenseVoice's language id instead of the page locale", () => {
+    expect(parseSenseVoiceOutput("图书馆在哪里", "zh-CN", { lang: "yue" }).language).toBe("zh-HK");
+    expect(parseSenseVoiceOutput("你喺边度", "zh-HK", { lang: "zh" }).language).toBe("zh-CN");
+    expect(parseSenseVoiceOutput("Where is the library?", "zh-HK", { lang: "en" }).language).toBe("en");
+    expect(parseSenseVoiceOutput("<|zh|><|NEUTRAL|><|Speech|><|withitn|>总图书馆几点开", "zh-HK").language).toBe("zh-CN");
+    expect(parseSenseVoiceOutput("Where is the library?", "zh-HK", { lang: "en", emotion: "HAPPY" })).toMatchObject({
+      language: "en",
+      emotion: "happy",
+      text: "Where is the library?",
+    });
+  });
 });

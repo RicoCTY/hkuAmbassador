@@ -14,7 +14,7 @@ const languages: { id: ReplyLanguage; label: string }[] = [
   { id: "en", label: "English" },
 ];
 
-export function VoicesScreen() {
+export function VoicesScreen({ embedded = false }: { embedded?: boolean }) {
   const [faqs, setFaqs] = useState<CampusFaq[]>(bundledFaqs as CampusFaq[]);
   const [current, setCurrent] = useState<string | null>(null);
 
@@ -28,10 +28,12 @@ export function VoicesScreen() {
   }, []);
 
   return (
-    <main className="mx-auto grid max-w-3xl gap-4 px-5 py-8">
+    <div className={embedded ? "grid gap-4" : "mx-auto grid max-w-3xl gap-4 px-5 py-8"}>
       <header className="grid gap-2">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl">Preset voices</h1>
-        <p className="text-sm text-muted-foreground">按播放就可以聽資料庫入面最新嘅預設語音。</p>
+        <h1 className={embedded ? "text-2xl font-semibold tracking-tight" : "font-[family-name:var(--font-display)] text-4xl"}>
+          Preset voices
+        </h1>
+        <p className="text-sm text-muted-foreground">按播放就可以聽資料庫入面最新嘅預設語音。英文、粵語、普通話各自用自己嘅 voice。</p>
       </header>
       {faqs.map((faq) => (
         <Card key={faq.slug}>
@@ -61,6 +63,6 @@ export function VoicesScreen() {
           </CardContent>
         </Card>
       ))}
-    </main>
+    </div>
   );
 }

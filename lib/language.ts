@@ -55,13 +55,19 @@ export function detectLanguage(text: string, fallback: ReplyLanguage = "en"): Re
   return traditional >= simplified ? "zh-HK" : "zh-CN";
 }
 
-export function languageFromSenseVoiceTag(tag: string | null | undefined, fallback: ReplyLanguage): ReplyLanguage {
-  if (!tag) return fallback;
-  const normalized = tag.toLowerCase();
+/**
+ * SenseVoice Small's own language id: yue, zh, en.
+ * Returns null for auto, empty, or a language this guide does not speak,
+ * so the caller can fall through instead of treating the page locale as the verdict.
+ */
+export function languageFromSenseVoiceTag(tag: string | null | undefined): ReplyLanguage | null {
+  if (!tag) return null;
+  const normalized = tag.toLowerCase().replace(/[<|!>]/g, "").trim();
+  if (!normalized || normalized === "auto" || normalized === "nospeech") return null;
   if (normalized.includes("yue")) return "zh-HK";
-  if (normalized.includes("zh")) return "zh-CN";
+  if (normalized === "zh" || normalized.startsWith("zh")) return "zh-CN";
   if (normalized.includes("en")) return "en";
-  return fallback;
+  return null;
 }
 
 export function languageLabel(language: ReplyLanguage) {

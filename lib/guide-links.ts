@@ -7,9 +7,13 @@ const CYM_ROUTE = "https://www.cedars.hku.hk/CYMCC/plan-your-visit/getting-there
 
 const cymQuery = /cym|香江冰室|hong kong daily|chong yuet ming/i;
 const foodQuery = /canteen|eatery|restaurant|食堂|飯堂|饭堂|餐廳|餐厅|食飯|冰室|starbucks|subway|譚仔|聚英|kebab|bijas|咖啡/i;
+const routeAsk = /點去|点去|點樣去|点样去|怎樣去|怎样去|怎麼去|怎么去|如何去|喺邊|喺边|在哪|which floor|how (?:do i |to )?get|where is/i;
+const foodMenuAsk =
+  /有咩食|有什麼吃|有什么吃|有啲咩|有哪些|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|邊度食|哪里吃|哪里吃饭/i;
 
 export function linkInsteadOfGuess(query: string) {
-  return cymQuery.test(query) || foodQuery.test(query);
+  if (foodMenuAsk.test(query)) return false;
+  return (cymQuery.test(query) || foodQuery.test(query)) && routeAsk.test(query);
 }
 
 export function linkReply(language: "en" | "zh-HK" | "zh-CN") {

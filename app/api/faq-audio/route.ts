@@ -16,7 +16,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unknown preset." }, { status: 400 });
   }
 
-  const memoryKey = `faq:${slug}:${language}`;
+  const version = url.searchParams.get("v") ?? "";
+  const memoryKey = `faq:${slug}:${language}:${version}`;
   const remembered = readMemoryAudio(memoryKey);
   if (remembered) {
     return new Response(new Uint8Array(remembered), {

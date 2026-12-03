@@ -23,8 +23,7 @@ export async function retrieve(query: string, limit = 4, precomputedEmbedding?: 
   if (store) {
     try {
       const matches = await store.queryHybrid(query, embedding, limit);
-      // An embedding miss stays empty. Keyword search is only the fallback when vectors are off.
-      if (matches.length > 0 || embedding) return matches;
+      if (matches.length > 0) return matches;
     } catch {
       // Fall through to BM25 keyword search over remote or bundled notes.
     }

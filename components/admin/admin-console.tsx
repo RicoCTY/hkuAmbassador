@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { VoicesScreen } from "@/components/voices/voices-screen";
 import { Textarea } from "@/components/ui/textarea";
 import type { CampusFaq } from "@/lib/rag/faq-utils";
 import type { Live2DModelRecord, UsageStats } from "@/lib/rag/store";
@@ -249,6 +250,7 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
           <TabsTrigger value="faqs">{t("tabFaqs")}</TabsTrigger>
           <TabsTrigger value="knowledge">{t("tabKnowledge")}</TabsTrigger>
           <TabsTrigger value="models">{t("tabModels")}</TabsTrigger>
+          <TabsTrigger value="voices">{t("tabVoices")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="grid gap-4">
@@ -657,6 +659,10 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
               </Table>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="voices" className="grid gap-4">
+          <VoicesScreen embedded />
         </TabsContent>
       </Tabs>
     </main>

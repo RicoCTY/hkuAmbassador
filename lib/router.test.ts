@@ -3,6 +3,7 @@ import { extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
 import { readBundledFaqs } from "@/lib/rag/corpus";
 import { matchFaqClient } from "@/lib/rag/keyword";
+import { linkInsteadOfGuess } from "@/lib/guide-links";
 import { isFollowUp, retrievalTextFor, routeQuery } from "@/lib/router";
 
 describe("Tier 0 client BM25 FAQ matcher", () => {
@@ -17,12 +18,15 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("點樣去港大", faqs)?.faq.slug).toBe("mtr-hku-station");
     expect(matchFaqClient("邊個出口", faqs)?.faq.slug).toBe("mtr-hku-station");
     expect(matchFaqClient("點樣去百周年校園", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("百周年點樣去", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("點去百周年", faqs)?.faq.slug).toBe("centennial-campus");
     expect(matchFaqClient("百周年喺邊度", faqs)?.faq.slug).toBe("centennial-campus");
     expect(matchFaqClient("紅牆喺邊度", faqs)?.faq.slug).toBe("centennial-campus");
     expect(matchFaqClient("紅場喺邊度", faqs)?.faq.slug).toBe("centennial-campus");
     expect(matchFaqClient("本部喺邊度", faqs)?.faq.slug).toBe("main-building");
     expect(matchFaqClient("怎么去本部大楼", faqs)?.faq.slug).toBe("main-building");
     expect(matchFaqClient("點樣去音樂圖書館", faqs)?.faq.slug).toBe("music-library");
+    expect(matchFaqClient("文學院喺邊", faqs)?.faq.slug).toBe("faculty-arts");
     expect(matchFaqClient("點樣申請入學", faqs)?.faq.slug).toBe("admissions-overview");
     expect(matchFaqClient("你可以介紹啲地方俾我行吓？", faqs)?.faq.slug).toBe("places-to-walk");
     expect(matchFaqClient("what to see on campus", faqs)?.faq.slug).toBe("places-to-walk");
@@ -39,6 +43,9 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("點樣去聚英臺", faqs)?.faq.slug).toBe("fong-shu-chuen-food");
     expect(matchFaqClient("where is starbucks", faqs)?.faq.slug).toBe("which-starbucks");
     expect(matchFaqClient("邊度食飯", faqs)?.faq.slug).toBe("campus-eateries");
+    expect(matchFaqClient("港大入面有啲咩餐廳可以食", faqs)?.faq.slug).toBe("campus-eateries");
+    expect(linkInsteadOfGuess("港大入面有啲咩餐廳可以食")).toBe(false);
+    expect(linkInsteadOfGuess("點樣去譚仔")).toBe(true);
   });
 
   it("returns null for complex or unrelated queries so they route to LLM + RAG", () => {
@@ -64,6 +71,8 @@ describe("Tier 1/2 routeQuery", () => {
 
   it("keeps a short follow-up on the previous place instead of a canned FAQ", async () => {
     expect(isFollowUp("幾點開")).toBe(true);
+    expect(isFollowUp("點樣去")).toBe(true);
+    expect(isFollowUp("點樣去百周年")).toBe(false);
     expect(isFollowUp("總圖書館幾點開")).toBe(false);
     expect(isFollowUp("嗰度有冇飯堂")).toBe(true);
     expect(retrievalTextFor("幾點開", "紅牆喺邊度")).toContain("紅牆");

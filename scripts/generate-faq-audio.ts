@@ -14,7 +14,11 @@ for (const line of readFileSync(new URL("../.env.local", import.meta.url), "utf8
   if (!process.env[key]) process.env[key] = line.slice(index + 1);
 }
 
-const languages: ReplyLanguage[] = ["en", "zh-HK", "zh-CN"];
+const args = process.argv.slice(2);
+const langFlag = args.indexOf("--lang");
+const onlyLang = langFlag >= 0 ? (args[langFlag + 1] as ReplyLanguage | undefined) : undefined;
+const only = args.filter((arg, index) => arg !== "--lang" && index !== langFlag + 1);
+const languages: ReplyLanguage[] = onlyLang ? [onlyLang] : ["en", "zh-HK", "zh-CN"];
 
 async function main() {
   const admin = getSupabaseAdmin();
@@ -25,11 +29,10 @@ async function main() {
     throw new Error(bucketError.message);
   }
 
-  const only = process.argv.slice(2);
   for (const faq of readBundledFaqs().filter((item) => only.length === 0 || only.includes(item.slug))) {
-    const embedding = await embedQuery(
-      [faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n"),
-    );
+    const embedding = onlyLang
+      ? null
+      : await embedQuery([faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n"));
     const audio: Record<string, string> = {};
     for (const language of languages) {
       const text = faqAnswerForLanguage(faq as CampusFaq, language);
@@ -43,13 +46,20 @@ async function main() {
       audio[language] = path;
       console.log(`voice ${faq.slug} ${language}: ${speech.bytes.byteLength} bytes`);
     }
+    const { data: existing } = await admin.from("campus_faqs").select("audio").eq("slug", faq.slug).maybeSingle();
+    const previousAudio =
+      existing?.audio && typeof existing.audio === "object" ? (existing.audio as Record<string, string>) : {};
     const { error } = await admin.from("campus_faqs").update({
-      aliases: faq.aliases,
-      answer_en: faq.answer_en,
-      answer_zh_hk: faq.answer_zh_hk,
-      answer_zh_cn: faq.answer_zh_cn,
-      embedding,
-      audio: { ...audio, version: String(Date.now()) },
+      ...(onlyLang
+        ? {}
+        : {
+            aliases: faq.aliases,
+            answer_en: faq.answer_en,
+            answer_zh_hk: faq.answer_zh_hk,
+            answer_zh_cn: faq.answer_zh_cn,
+            embedding,
+          }),
+      audio: { ...previousAudio, ...audio, version: String(Date.now()) },
     }).eq("slug", faq.slug);
     if (error) throw new Error(`${faq.slug}: ${error.message}`);
   }

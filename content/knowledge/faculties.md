@@ -22,13 +22,9 @@ Faculty of Law (法律學院 / 法律学院). The faculty describes itself as co
 
 Li Ka Shing Faculty of Medicine (港大醫學院, 李嘉誠醫學院 / 港大医学院, 李嘉诚医学院). The faculties page calls it HKUMed and says it is the oldest institution of higher education in Hong Kong. The Visit HKU page uses 李嘉誠醫學院 for the Sassoon Road campus.
 
-Faculty of Science (理學院 / 理学院). It aims to lead in Hong Kong and Asia, and to compete globally, in research, teaching, and knowledge exchange.
-
-Faculty of Social Sciences (社會科學學院 / 社会科学学院). It describes its work as international, innovative, and interdisciplinary.
-
 The same faculties page also names these schools. It does not say they are the only schools.
 
-School of Biomedical Engineering (生物醫學工程學院 / 生物医学工程学院). Founded in March 2025. It is a collaboration of the Faculties of Medicine, Engineering, Dentistry, and Science.
+School of Biomedical Engineering (生物醫學工程學院 / 生物医学工程学院). Founded in March 2025. It is a collaboration of the Faculties of Medicine, Engineering, and Dentistry.
 
 School of Computing and Data Science (計算與數據科學學院 / 计算与数据科学学院). It teaches and researches computing, data science, artificial intelligence, statistical decision sciences, fintech, and actuarial science.
 

@@ -1,8 +1,10 @@
 "use client";
 
 import { get, set } from "idb-keyval";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { createCallSilence, CALL_SILENCE_MS, type CallSilence } from "@/lib/audio/call-session";
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
@@ -27,17 +29,39 @@ function decodeHeaderJson<T>(header: string | null, fallback: T): T {
   }
 }
 
+type SpeechRecognitionResultRow = {
+  isFinal: boolean;
+  0?: { transcript: string };
+};
+
 type BrowserSpeechRecognition = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
   onstart: (() => void) | null;
   onend: (() => void) | null;
+  onspeechstart: (() => void) | null;
   onerror: ((event: { error: string }) => void) | null;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult:
+    | ((event: { resultIndex: number; results: ArrayLike<SpeechRecognitionResultRow> }) => void)
+    | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 };
+
+type LiveCall = {
+  active: boolean;
+  onEnd: (() => void) | null;
+  /** Open the mic for the next caller turn after the guide finishes answering. */
+  listenAgain: (() => void) | null;
+};
+
+/** 20ms VAD frames. A short pause ends one turn; the call itself stays open. */
+const UTTERANCE_END_FRAMES = 35;
+const MAX_UTTERANCE_FRAMES = 1000;
+const PREROLL_FRAMES = 12;
+const LISTEN_RESTART_MS = 300;
 
 function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
   if (typeof window === "undefined") return null;
@@ -49,11 +73,15 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
 }
 
 export function useGuide(locale: ReplyLanguage) {
+  const t = useTranslations("stage");
   const hearing = useRef<{ stop: () => void } | null>(null);
   const speechQueue = useRef<ReturnType<typeof createSpeechQueue> | null>(null);
   const senseVoice = useRef<SenseVoiceHandle | null>(null);
   const cachedFaqs = useRef<CampusFaq[]>(bundledFaqData as CampusFaq[]);
   const busy = useRef(false);
+  const callRef = useRef<LiveCall | null>(null);
+  const silenceRef = useRef<CallSilence | null>(null);
+  const stopListeningRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     void get<TranscriptTurn[]>(TRANSCRIPT_KEY).then((turns) => {
@@ -77,11 +105,24 @@ export function useGuide(locale: ReplyLanguage) {
 
   useEffect(() => {
     return () => {
-      hearing.current?.stop();
+      stopListeningRef.current();
       speechQueue.current?.stop();
       senseVoice.current?.dispose();
     };
   }, []);
+
+  function finishSpeaking() {
+    useStage.getState().resetPerformance();
+    if (callRef.current?.active) useStage.getState().setPhase("hearing");
+  }
+
+  function resumeCall() {
+    const call = callRef.current;
+    if (!call?.active) return;
+    if (useStage.getState().phase !== "hearing") useStage.getState().setPhase("hearing");
+    silenceRef.current?.arm();
+    call.listenAgain?.();
+  }
 
   async function answer(text: string, replyLanguage?: ReplyLanguage) {
     const heard = normalizeVisitorText(text.trim());
@@ -117,7 +158,7 @@ export function useGuide(locale: ReplyLanguage) {
         const queue = createSpeechQueue(language, {
           onStart: () => useStage.getState().setPhase("speaking"),
           onMouth: (open, form) => useStage.getState().setMouth(open, form),
-          onFinish: () => useStage.getState().resetPerformance(),
+          onFinish: finishSpeaking,
         });
         speechQueue.current = queue;
         queue.enqueuePreset(clientHit.faq.slug, reply, clientHit.faq.audioVersion);
@@ -157,7 +198,7 @@ export function useGuide(locale: ReplyLanguage) {
     const queue = createSpeechQueue(language, {
       onStart: () => useStage.getState().setPhase("speaking"),
       onMouth: (open, form) => useStage.getState().setMouth(open, form),
-      onFinish: () => useStage.getState().resetPerformance(),
+      onFinish: finishSpeaking,
     });
     speechQueue.current = queue;
 
@@ -244,6 +285,7 @@ export function useGuide(locale: ReplyLanguage) {
     const trimmed = text.trim();
     if (!trimmed || busy.current) return;
     busy.current = true;
+    silenceRef.current?.pause();
     try {
       await answer(trimmed, replyLanguage);
     } catch (error) {
@@ -253,84 +295,163 @@ export function useGuide(locale: ReplyLanguage) {
       toast.error(message);
     } finally {
       busy.current = false;
+      resumeCall();
     }
   }
 
-  async function startWebSpeechFallback(): Promise<boolean> {
+  function voiceBlockedMessage() {
+    if (locale === "zh-HK") return "瀏覽器唔允許語音輸入。";
+    if (locale === "zh-CN") return "浏览器不允许语音输入。";
+    return "The browser blocked voice input.";
+  }
+
+  function markCallWaiting() {
+    if (!callRef.current?.active) return;
+    silenceRef.current?.arm();
+    useStage.getState().setPhase("hearing");
+  }
+
+  /**
+   * One browser recognizer per spoken turn. Reusing a single continuous session
+   * dies after the first result on Chrome and Safari, which is why a second
+   * utterance never got heard. The call stays open and opens a fresh recognizer
+   * after each reply.
+   */
+  function startWebSpeechFallback(): boolean {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return false;
-    let active = true;
-    const recognition = new Ctor();
-    recognition.lang = webSpeechLocale(locale);
-    recognition.continuous = true;
-    recognition.interimResults = false;
 
-    recognition.onstart = () => {
-      if (!busy.current) useStage.getState().setPhase("hearing");
+    let recognition: BrowserSpeechRecognition | null = null;
+    let generation = 0;
+    let restartTimer: number | null = null;
+    let accepting = true;
+    let failedStarts = 0;
+
+    const clearRestart = () => {
+      if (restartTimer === null) return;
+      window.clearTimeout(restartTimer);
+      restartTimer = null;
     };
-    recognition.onresult = (event) => {
-      const last = event.results[event.results.length - 1];
-      const transcript = last?.[0]?.transcript?.trim();
-      if (transcript && !busy.current) {
-        void ask(transcript);
-      }
-    };
-    recognition.onerror = (event) => {
-      if (event.error !== "no-speech" && event.error !== "aborted") {
-        toast.error(`Voice input error: ${event.error}`);
-      }
-    };
-    recognition.onend = () => {
-      if (active) {
+
+    const detachRecognition = () => {
+      generation += 1;
+      clearRestart();
+      const current = recognition;
+      recognition = null;
+      if (!current) return;
+      current.onstart = null;
+      current.onend = null;
+      current.onspeechstart = null;
+      current.onerror = null;
+      current.onresult = null;
+      try {
+        current.abort?.();
+      } catch {
         try {
-          recognition.start();
+          current.stop();
         } catch {
-          // Stopped intentionally
+          // Already stopped.
         }
       }
     };
 
-    recognition.start();
-    hearing.current = {
-      stop: () => {
-        active = false;
-        try {
-          recognition.stop();
-        } catch {
-          // Already stopped
-        }
-        hearing.current = null;
-        if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
-      },
+    const scheduleListen = (delayMs: number) => {
+      if (!callRef.current?.active) return;
+      clearRestart();
+      const ticket = generation;
+      restartTimer = window.setTimeout(() => {
+        restartTimer = null;
+        if (ticket !== generation || !callRef.current?.active || busy.current) return;
+        openTurn();
+      }, delayMs);
     };
+
+    const openTurn = () => {
+      if (!callRef.current?.active || busy.current) return;
+      detachRecognition();
+      const ticket = generation;
+      const rec = new Ctor();
+      recognition = rec;
+      // Browser recognition has no auto mode. zh-HK in the page tag is Mandarin;
+      // Cantonese only works when this fallback is explicitly yue-Hant-HK.
+      rec.lang = webSpeechLocale(locale);
+      rec.continuous = false;
+      rec.interimResults = true;
+
+      rec.onstart = () => {
+        failedStarts = 0;
+        if (callRef.current?.active && !busy.current) useStage.getState().setPhase("hearing");
+      };
+      rec.onspeechstart = () => {
+        silenceRef.current?.pause();
+        if (callRef.current?.active) useStage.getState().setPhase("hearing");
+      };
+      rec.onresult = (event) => {
+        let finalText = "";
+        let interim = "";
+        const from = event.resultIndex ?? 0;
+        for (let index = from; index < event.results.length; index += 1) {
+          const row = event.results[index];
+          const text = row?.[0]?.transcript ?? "";
+          if (row?.isFinal) finalText += text;
+          else interim += text;
+        }
+        if ((interim.trim() || finalText.trim()) && callRef.current?.active) {
+          silenceRef.current?.pause();
+          useStage.getState().setPhase("hearing");
+        }
+        const transcript = finalText.trim();
+        if (!transcript || !callRef.current?.active || busy.current || !accepting) return;
+        accepting = false;
+        detachRecognition();
+        void ask(transcript).finally(() => {
+          accepting = true;
+        });
+      };
+      rec.onerror = (event) => {
+        if (!callRef.current?.active) return;
+        if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
+          toast.error(voiceBlockedMessage());
+          stopListeningRef.current();
+        }
+      };
+      rec.onend = () => {
+        if (ticket !== generation) return;
+        if (recognition === rec) recognition = null;
+        if (!callRef.current?.active || busy.current || !accepting) return;
+        // A no-speech timeout ends the recognizer without a transcript.
+        // Keep the original 30s countdown across those restarts.
+        if (!silenceRef.current?.isArmed()) silenceRef.current?.arm();
+        scheduleListen(LISTEN_RESTART_MS);
+      };
+
+      try {
+        rec.start();
+      } catch {
+        failedStarts += 1;
+        if (!callRef.current?.active) return;
+        if (failedStarts >= 3) {
+          toast.error(voiceBlockedMessage());
+          stopListeningRef.current();
+          return;
+        }
+        scheduleListen(LISTEN_RESTART_MS);
+      }
+    };
+
+    const call = callRef.current;
+    if (!call) return false;
+    call.listenAgain = () => {
+      accepting = true;
+      scheduleListen(LISTEN_RESTART_MS);
+    };
+    hearing.current = { stop: detachRecognition };
+    markCallWaiting();
+    openTurn();
     return true;
   }
 
-  async function startListening() {
-    if (hearing.current) return;
-
-    // 1. Lazy-initialize SenseVoice Small WASM worker when configured
-    if (!senseVoice.current) {
-      useStage.getState().setAsrLoading(5, "initializing");
-      senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
-        useStage.getState().setAsrLoading(percent >= 100 ? null : percent, stage);
-      });
-      useStage.getState().setAsrLoading(null, null);
-    }
-
-    // 2. If SenseVoice WASM isn't configured or mobile browser couldn't allocate WASM,
-    // fall back seamlessly to browser Web Speech API so mobile users still have voice input.
-    if (!senseVoice.current) {
-      const started = await startWebSpeechFallback();
-      if (!started) {
-        throw new Error(
-          "Browser speech recognition is unavailable here. Use the text input or configure NEXT_PUBLIC_SENSEVOICE_BASE_URL.",
-        );
-      }
-      return;
-    }
-
-    // 3. Zero-download WebRTC VAD + AudioWorklet -> SenseVoice Small WASM Worker
+  async function startSenseVoiceCall() {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
@@ -338,8 +459,25 @@ export function useGuide(locale: ReplyLanguage) {
         autoGainControl: true,
       },
     });
+    if (!callRef.current?.active) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
     const context = new AudioContext();
-    await context.audioWorklet.addModule("/vad-worklet.js");
+    try {
+      await context.audioWorklet.addModule("/vad-worklet.js");
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      void context.close();
+      throw error;
+    }
+    if (!callRef.current?.active) {
+      stream.getTracks().forEach((track) => track.stop());
+      void context.close();
+      return;
+    }
+
     const vad = createWebRtcVad(2);
     const source = context.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(context, "vad-processor");
@@ -349,84 +487,152 @@ export function useGuide(locale: ReplyLanguage) {
     let silenceFrames = 0;
     let voiced: Float32Array[] = [];
     const preroll: Float32Array[] = [];
-    let chain = Promise.resolve();
+    let transcribing = false;
 
-    // 20ms per frame: 12 frames = 240ms preroll, 25 frames = 500ms aggressive silence hangover
-    const PREROLL_FRAMES = 12;
-    const SILENCE_HANGOVER_FRAMES = 25;
+    const releaseMic = () => {
+      node.port.onmessage = null;
+      node.disconnect();
+      source.disconnect();
+      stream.getTracks().forEach((track) => track.stop());
+      void context.close();
+    };
 
-    node.port.onmessage = (event: MessageEvent<Float32Array>) => {
-      const frame = event.data;
-      chain = chain
-        .then(async () => {
-          if (busy.current) return;
-          const isVoice = vad.isSpeech(frame);
-          preroll.push(frame);
-          if (preroll.length > PREROLL_FRAMES) preroll.shift();
+    const finishUtterance = () => {
+      speaking = false;
+      silenceFrames = 0;
+      vad.reset();
+      const samples = concatFrames(voiced);
+      voiced = [];
 
-          if (isVoice) {
-            if (!speaking) {
-              speaking = true;
-              voiced = [...preroll];
-              useStage.getState().setPhase("hearing");
-            }
-            silenceFrames = 0;
-            voiced.push(frame);
-            return;
-          }
+      if (samples.length < 16000 * 0.3) {
+        if (callRef.current?.active) {
+          useStage.getState().setPhase("hearing");
+          silenceRef.current?.arm();
+        }
+        return;
+      }
 
-          if (!speaking) return;
-          silenceFrames += 1;
-          voiced.push(frame);
-          if (silenceFrames < SILENCE_HANGOVER_FRAMES) return;
+      const asr = senseVoice.current;
+      if (!asr || !callRef.current?.active) return;
 
-          speaking = false;
-          vad.reset();
-          const samples = concatFrames(voiced);
-          voiced = [];
-
-          // Ignore ultra-short clicks (< 300ms)
-          if (samples.length < 16000 * 0.3) {
-            useStage.getState().setPhase("idle");
-            return;
-          }
-
-          const asr = senseVoice.current;
-          if (!asr) return;
-          const result = await asr.transcribe(samples, useStage.getState().language);
+      transcribing = true;
+      silenceRef.current?.pause();
+      void (async () => {
+        try {
+          // SenseVoice decides the spoken language. The page locale is not an input.
+          const result = await asr.transcribe(samples);
+          if (!callRef.current?.active) return;
           if (!result.text) {
-            useStage.getState().setPhase("idle");
+            useStage.getState().setPhase("hearing");
+            silenceRef.current?.arm();
             return;
           }
           await ask(result.text, result.language);
-        })
-        .catch((error: unknown) => {
+        } catch (error: unknown) {
           const message = error instanceof Error ? error.message : "Listening failed.";
           toast.error(message);
-          useStage.getState().setPhase("idle");
-        });
+          if (callRef.current?.active) useStage.getState().setPhase("hearing");
+        } finally {
+          transcribing = false;
+          if (callRef.current?.active && !busy.current && !silenceRef.current?.isArmed()) {
+            silenceRef.current?.arm();
+            useStage.getState().setPhase("hearing");
+          }
+        }
+      })();
     };
 
-    hearing.current = {
-      stop: () => {
-        node.port.onmessage = null;
-        node.disconnect();
-        source.disconnect();
-        stream.getTracks().forEach((track) => track.stop());
-        void context.close();
-        hearing.current = null;
-        if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
-      },
+    // Drop frames while a turn is being answered. Queueing them behind the reply
+    // replayed stale audio and made the next utterance look like silence.
+    node.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      if (!callRef.current?.active || busy.current || transcribing) return;
+      const frame = event.data;
+      const isVoice = vad.isSpeech(frame);
+      preroll.push(frame);
+      if (preroll.length > PREROLL_FRAMES) preroll.shift();
+
+      if (isVoice) {
+        if (!speaking) {
+          speaking = true;
+          voiced = [...preroll];
+          silenceRef.current?.pause();
+          useStage.getState().setPhase("hearing");
+        }
+        silenceFrames = 0;
+        voiced.push(frame);
+        if (voiced.length >= MAX_UTTERANCE_FRAMES) finishUtterance();
+        return;
+      }
+
+      if (!speaking) return;
+      silenceFrames += 1;
+      voiced.push(frame);
+      if (silenceFrames >= UTTERANCE_END_FRAMES) finishUtterance();
     };
+
+    hearing.current = { stop: releaseMic };
+    markCallWaiting();
+  }
+
+  async function startListening(onEnd?: () => void) {
+    if (callRef.current?.active || hearing.current) return;
+
+    silenceRef.current = createCallSilence(() => {
+      toast(t("silenceHangup", { seconds: Math.round(CALL_SILENCE_MS / 1000) }));
+      stopListeningRef.current();
+    });
+    callRef.current = { active: true, onEnd: onEnd ?? null, listenAgain: null };
+
+    try {
+      if (!senseVoice.current) {
+        useStage.getState().setAsrLoading(5, "initializing");
+        senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
+          useStage.getState().setAsrLoading(percent >= 100 ? null : percent, stage);
+        });
+        useStage.getState().setAsrLoading(null, null);
+      }
+      if (!callRef.current?.active) return;
+
+      if (!senseVoice.current) {
+        const started = startWebSpeechFallback();
+        if (!started) {
+          throw new Error(
+            "Browser speech recognition is unavailable here. Use the text input or configure NEXT_PUBLIC_SENSEVOICE_BASE_URL.",
+          );
+        }
+        return;
+      }
+
+      await startSenseVoiceCall();
+    } catch (error) {
+      stopListeningRef.current();
+      throw error;
+    }
   }
 
   function stopListening() {
+    const call = callRef.current;
+    if (!call && !hearing.current && !silenceRef.current) return;
+    const onEnd = call?.onEnd ?? null;
+    if (call) {
+      call.active = false;
+      call.onEnd = null;
+      call.listenAgain = null;
+    }
+    callRef.current = null;
+    silenceRef.current?.clear();
+    silenceRef.current = null;
     hearing.current?.stop();
+    hearing.current = null;
+    if (useStage.getState().phase === "hearing") useStage.getState().setPhase("idle");
+    onEnd?.();
   }
+
+  stopListeningRef.current = stopListening;
 
   function stopSpeaking() {
     speechQueue.current?.stop();
   }
 
-  return { ask, startListening, stopListening, stopSpeaking, listening: () => Boolean(hearing.current) };
+  return { ask, startListening, stopListening, stopSpeaking, listening: () => Boolean(callRef.current?.active) };
 }

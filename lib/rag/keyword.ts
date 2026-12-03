@@ -144,6 +144,14 @@ function contentTokens(input: string) {
   return tokenize(input).filter((token) => token.length >= 2);
 }
 
+const locationGlue =
+  /^(?:喺邊度|喺边度|喺邊|喺边|在哪裡|在哪里|在哪兒|在哪儿|在哪|點樣去|点样去|點去|点去|怎樣去|怎样去|怎麼去|怎么去|如何去|點行|点行|whereis|howtoget|howdoiget)*$/iu;
+
+function asksOnlyWhere(query: string, alias: string) {
+  const remainder = query.replace(alias, "").replace(/[\s?？！!。，,]/g, "");
+  return locationGlue.test(remainder);
+}
+
 function bestAliasScore(query: string, faq: CampusFaq) {
   const questions = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn].map((item) => item.toLowerCase());
   if (questions.some((item) => item === query)) return 1;
@@ -155,7 +163,9 @@ function bestAliasScore(query: string, faq: CampusFaq) {
     if (candidate.length < 2 || !query.includes(candidate)) continue;
     const coverage = candidate.length / Math.max(query.length, 1);
     const score = genericAliases.has(candidate) ? coverage * 0.45 : Math.min(0.97, 0.42 + coverage * 0.55);
-    best = Math.max(best, score);
+    const located =
+      !genericAliases.has(candidate) && candidate.length >= 2 && asksOnlyWhere(query, candidate) ? 0.93 : 0;
+    best = Math.max(best, score, located);
   }
   return best;
 }
@@ -183,15 +193,26 @@ export function scoreFaqCandidate(query: string, faq: CampusFaq) {
   });
   const overlap = queryTokens.length === 0 ? 0 : (queryTokens.length - extra.length) / queryTokens.length;
   let score = Math.max(alias, Math.min(0.99, alias * 0.35 + overlap * 0.8));
-  if (extra.length > 0) score *= 0.5 ** extra.length;
+  // "文學院喺邊" already names the place. The bigrams in 喺邊 are not a second topic.
+  if (extra.length > 0 && alias < 0.9) score *= 0.5 ** extra.length;
   return score;
 }
 
 /**
  * Tier 0 matcher. Returns a match only when one FAQ clearly covers the question.
  */
+const generalFoodList =
+  /有咩食|有什麼吃|有什么吃|有啲咩餐廳|有什麼餐廳|有什么餐厅|有哪些餐廳|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|邊度食|哪里吃|哪里吃饭/i;
+const specificFoodOutlet =
+  /譚仔|聚英|starbucks|subway|cym|香江|grove|kebab|bijas|urban coffee|union restaurant|wholesome|sandwich club|1887|so330|vending|ebeneezer|ebeneezers/i;
+
 export function matchFaqClient(query: string, faqs: CampusFaq[]): ClientFaqMatch | null {
   if (!query.trim() || faqs.length === 0) return null;
+
+  if (generalFoodList.test(query) && !specificFoodOutlet.test(query)) {
+    const menu = faqs.find((faq) => faq.slug === "campus-eateries");
+    if (menu) return { faq: menu, confidence: 0.95 };
+  }
 
   const combined = faqs
     .map((faq) => ({ faq, confidence: scoreFaqCandidate(query, faq) }))

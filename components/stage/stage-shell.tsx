@@ -82,8 +82,13 @@ export function StageShell({ locale }: { locale: AppLocale }) {
         locale={locale}
         listening={listening}
         onListen={async () => {
-          await guide.startListening();
           setListening(true);
+          try {
+            await guide.startListening(() => setListening(false));
+          } catch (error) {
+            setListening(false);
+            throw error;
+          }
         }}
         onStop={() => {
           guide.stopListening();

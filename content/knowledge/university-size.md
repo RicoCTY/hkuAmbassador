@@ -12,4 +12,4 @@ Non-local students in 2025/26, excluding exchange-in students, number 25,051. Of
 
 The 2026-27 Undergraduate Handbook, in its past-and-present note for 2025-26, says the professoriate staff population was over 1,210 headcounts. Use that figure for staff. Do not invent a more precise staff count.
 
-The same handbook lists ten faculties, each with a faculty office: Architecture, Arts, Business and Economics, Dentistry, Education, Engineering, Law, Medicine, Science, and Social Sciences.
+The same handbook lists these faculties, each with a faculty office: Architecture, Arts, Business and Economics, Dentistry, Education, Engineering, Law, and Medicine.

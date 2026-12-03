@@ -85,6 +85,16 @@
       "点样去百周年校园",
       "怎樣去百周年校園",
       "怎么去百周年校园",
+      "點去百周年",
+      "点去百周年",
+      "百周年點去",
+      "百周年点去",
+      "百周年點樣去",
+      "百周年点样去",
+      "怎樣去百周年",
+      "怎么去百周年",
+      "怎麼去百周年",
+      "how to get to centennial",
       "百周年校園喺邊",
       "百周年校园在哪",
       "智華館",
@@ -97,9 +107,9 @@
     "question_en": "Where is the Centennial Campus and what is there?",
     "question_zh_hk": "百周年校園喺邊度？入面有啲咩？",
     "question_zh_cn": "百周年校园在哪里？里面有什么设施？",
-    "answer_en": "The red wall is at Centennial Campus, just through HKU Station Exit C1 on the west side. You'll find Run Run Shaw Tower, Jockey Club Tower, Cheng Yu Tung Tower, and Chi Wah Learning Commons right there.",
-    "answer_zh_hk": "紅牆就喺百周年校園呀！香港大學站 C1 出口對面，本部校園西面。入面有逸夫、賽馬會同鄭裕彤教學樓，仲有智華館可以溫書。",
-    "answer_zh_cn": "红墙就在百周年校园呀！香港大学站 C1 出口对面，本部校园西边。里面有逸夫、赛马会和郑裕彤教学楼，还有智华馆可以自习。",
+    "answer_en": "Take the Island Line to HKU Station and leave by Exit C1. That is Centennial Campus, just west of the Main Campus. The red wall, Run Run Shaw Tower, Jockey Club Tower, Cheng Yu Tung Tower, and Chi Wah Learning Commons are right there.",
+    "answer_zh_hk": "去百周年校園，搭港島線到香港大學站，行 C1 出口就到，喺本部校園西面。紅牆、逸夫、賽馬會同鄭裕彤教學樓，仲有智華館都喺度。",
+    "answer_zh_cn": "去百周年校园，坐港岛线到香港大学站，走 C1 出口就到，在本部校园西边。红墙、逸夫、赛马会和郑裕彤教学楼，还有智华馆都在那里。",
     "links": [
       {
         "label": "Interactive Campus Map",
@@ -356,9 +366,9 @@
     "question_en": "What faculties does HKU have?",
     "question_zh_hk": "港大有邊啲學院？",
     "question_zh_cn": "港大有哪些学院？",
-    "answer_en": "HKU lists ten faculties: Architecture, Arts, HKU Business School, Dentistry, Education, Engineering, Law, Li Ka Shing Faculty of Medicine, Science, and Social Sciences. Architecture, Business, Education, Engineering, and Science are on the Main Campus. Arts, Law, and Social Sciences are on Centennial Campus. Medicine is on Sassoon Road, and Dentistry teaches at the Prince Philip Dental Hospital in Sai Ying Pun.",
-    "answer_zh_hk": "港大學院頁列出十個學院：建築學院、文學院、港大經管學院、牙醫學院、教育學院、工程學院、法律學院、港大醫學院、理學院同社會科學學院。建築、經管、教育、工程同理學喺本部校園。文學、法律同社會科學喺百周年校園。醫學喺沙宣道，牙醫喺西營盤嘅 Prince Philip Dental Hospital。",
-    "answer_zh_cn": "港大学院页列出十个学院：建筑学院、文学院、港大经管学院、牙医学院、教育学院、工程学院、法律学院、港大医学院、理学院和社会科学学院。建筑、经管、教育、工程和理学在本部校园。文学、法律和社会科学在百周年校园。医学在沙宣道，牙医在西营盘的 Prince Philip Dental Hospital。",
+    "answer_en": "The faculties in these notes are Architecture, Arts, HKU Business School, Dentistry, Education, Engineering, Law, and Li Ka Shing Faculty of Medicine. Architecture, Business, Education, and Engineering are on the Main Campus. Arts and Law are on Centennial Campus. Medicine is on Sassoon Road, and Dentistry teaches at the Prince Philip Dental Hospital in Sai Ying Pun.",
+    "answer_zh_hk": "呢啲筆記講到嘅學院有建築學院、文學院、港大經管學院、牙醫學院、教育學院、工程學院、法律學院同港大醫學院。建築、經管、教育同工程喺本部校園。文學同法律喺百周年校園。醫學喺沙宣道，牙醫喺西營盤嘅 Prince Philip Dental Hospital。",
+    "answer_zh_cn": "这些笔记讲到的学院有建筑学院、文学院、港大经管学院、牙医学院、教育学院、工程学院、法律学院和港大医学院。建筑、经管、教育和工程在本部校园。文学和法律在百周年校园。医学在沙宣道，牙医在西营盘的 Prince Philip Dental Hospital。",
     "links": [
       {
         "label": "HKU Faculties",
@@ -585,58 +595,6 @@
     "motion": "nod"
   },
   {
-    "slug": "faculty-science",
-    "category": "faq",
-    "aliases": [
-      "faculty of science",
-      "science faculty",
-      "理學院",
-      "理学院",
-      "港大理學院",
-      "港大理学院"
-    ],
-    "question_en": "What is the HKU Faculty of Science?",
-    "question_zh_hk": "港大理學院係咩？",
-    "question_zh_cn": "港大理学院是什么？",
-    "answer_en": "The Faculty of Science aims to lead in Hong Kong and Asia, and to compete globally, in research, teaching, and knowledge exchange. It is on the Main Campus.",
-    "answer_zh_hk": "理學院想喺香港同亞洲領先，並且喺科研、教學同知識交流上面同世界競爭。佢喺本部校園。",
-    "answer_zh_cn": "理学院想在香港和亚洲领先，并且在科研、教学和知识交流上与世界竞争。它在本部校园。",
-    "links": [
-      {
-        "label": "Faculty of Science",
-        "url": "https://www.hku.hk/en/academics/faculties/science"
-      }
-    ],
-    "emotion": "happy",
-    "motion": "nod"
-  },
-  {
-    "slug": "faculty-social-sciences",
-    "category": "faq",
-    "aliases": [
-      "faculty of social sciences",
-      "social sciences",
-      "社會科學學院",
-      "社会科学学院",
-      "港大社會科學",
-      "港大社会科学"
-    ],
-    "question_en": "What is the HKU Faculty of Social Sciences?",
-    "question_zh_hk": "港大社會科學學院係咩？",
-    "question_zh_cn": "港大社会科学学院是什么？",
-    "answer_en": "The Faculty of Social Sciences describes its work as international, innovative, and interdisciplinary. It is on Centennial Campus, by HKU Station Exit C1.",
-    "answer_zh_hk": "社會科學學院話自己靠國際化、創新同跨學科嚟發揮影響力。學院喺百周年校園，香港大學站 C1 出口就到。",
-    "answer_zh_cn": "社会科学学院说自己靠国际化、创新和跨学科来发挥影响力。学院在百周年校园，香港大学站 C1 出口就到。",
-    "links": [
-      {
-        "label": "Faculty of Social Sciences",
-        "url": "https://www.hku.hk/en/academics/faculties/social-science"
-      }
-    ],
-    "emotion": "happy",
-    "motion": "nod"
-  },
-  {
     "slug": "school-biomedical-engineering",
     "category": "faq",
     "aliases": [
@@ -649,9 +607,9 @@
     "question_en": "What is the HKU School of Biomedical Engineering?",
     "question_zh_hk": "港大生物醫學工程學院係咩？",
     "question_zh_cn": "港大生物医学工程学院是什么？",
-    "answer_en": "The School of Biomedical Engineering was founded in March 2025. It is a collaboration of the Faculties of Medicine, Engineering, Dentistry, and Science.",
-    "answer_zh_hk": "生物醫學工程學院喺2025年3月成立，係醫學院、工程學院、牙醫學院同理學院一齊合作。",
-    "answer_zh_cn": "生物医学工程学院在2025年3月成立，是医学院、工程学院、牙医学院和理学院一起合作。",
+    "answer_en": "The School of Biomedical Engineering was founded in March 2025. It is a collaboration of the Faculties of Medicine, Engineering, and Dentistry.",
+    "answer_zh_hk": "生物醫學工程學院喺2025年3月成立，係醫學院、工程學院同牙醫學院一齊合作。",
+    "answer_zh_cn": "生物医学工程学院在2025年3月成立，是医学院、工程学院和牙医学院一起合作。",
     "links": [
       {
         "label": "School of Biomedical Engineering",
@@ -1411,9 +1369,9 @@
     "question_en": "How many campuses does HKU have, and which faculty is where?",
     "question_zh_hk": "港大有幾多個校園？學院喺邊？",
     "question_zh_cn": "港大有几个校园？学院在哪里？",
-    "answer_en": "The Main Campus, in Bonham Road and Pokfulam, has Architecture, HKU Business School, Education, Engineering, Science, and the Main Library. Centennial Campus, just west of it, has Arts, Law, and Social Sciences. Sassoon Road Campus, about three kilometres southwest, has the medical faculty, with clinical teaching at Queen Mary Hospital. Dentistry is at the Prince Philip Dental Hospital in Sai Ying Pun.",
-    "answer_zh_hk": "本部校園喺般咸道同薄扶林，有建築、經管、教育、工程、理學同總圖書館。百周年校園喺佢西面，有文學、法律同社會科學。沙宣道校園向西南大約三公里，係醫學院，臨床教學喺 Queen Mary Hospital。牙醫喺西營盤嘅 Prince Philip Dental Hospital。",
-    "answer_zh_cn": "本部校园在般咸道和薄扶林，有建筑、经管、教育、工程、理学和总图书馆。百周年校园在它西面，有文学、法律和社会科学。沙宣道校园向西南大约三公里，是医学院，临床教学在 Queen Mary Hospital。牙医在西营盘的 Prince Philip Dental Hospital。",
+    "answer_en": "The Main Campus, in Bonham Road and Pokfulam, has Architecture, HKU Business School, Education, Engineering, and the Main Library. Centennial Campus, just west of it, has Arts and Law. Sassoon Road Campus, about three kilometres southwest, has the medical faculty, with clinical teaching at Queen Mary Hospital. Dentistry is at the Prince Philip Dental Hospital in Sai Ying Pun.",
+    "answer_zh_hk": "本部校園喺般咸道同薄扶林，有建築、經管、教育、工程同總圖書館。百周年校園喺佢西面，有文學同法律。沙宣道校園向西南大約三公里，係醫學院，臨床教學喺 Queen Mary Hospital。牙醫喺西營盤嘅 Prince Philip Dental Hospital。",
+    "answer_zh_cn": "本部校园在般咸道和薄扶林，有建筑、经管、教育、工程和总图书馆。百周年校园在它西面，有文学和法律。沙宣道校园向西南大约三公里，是医学院，临床教学在 Queen Mary Hospital。牙医在西营盘的 Prince Philip Dental Hospital。",
     "links": [
       {
         "label": "HKU campuses",
