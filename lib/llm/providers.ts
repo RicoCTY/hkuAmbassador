@@ -18,6 +18,20 @@ export function chatModel(): LanguageModel | null {
   return createOpenAI({
     apiKey,
     baseURL: config.baseURL,
+    fetch: async (input, init) => {
+      if (init?.body && typeof init.body === "string") {
+        try {
+          const payload = JSON.parse(init.body) as Record<string, unknown>;
+          if (payload && typeof payload === "object" && "messages" in payload) {
+            payload.thinking = { type: "disabled" };
+            init = { ...init, body: JSON.stringify(payload) };
+          }
+        } catch {
+          // Leave non-JSON requests unchanged.
+        }
+      }
+      return fetch(input, init);
+    },
   })(config.model);
 }
 

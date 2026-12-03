@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, extractiveAnswer, parseMoodCue, stripSourceCitations } from "@/lib/prompt";
+import { buildSystemPrompt, containsInventedPlace, extractiveAnswer, parseMoodCue, stripSourceCitations } from "@/lib/prompt";
 
 const passage = {
   title: "HKU Libraries",
@@ -12,6 +12,7 @@ describe("prompts", () => {
     const prompt = buildSystemPrompt({ language: "en", passages: [passage] });
     expect(prompt).toContain("Answer from the passages");
     expect(prompt).toContain("Run Run Shaw Tower");
+    expect(prompt).toContain("Never invent or translate a building name");
     expect(prompt).toContain("English");
     expect(prompt).not.toContain("Cite the source");
   });
@@ -26,6 +27,11 @@ describe("prompts", () => {
     expect(extractiveAnswer("en", [passage])).toContain("Run Run Shaw Tower");
     expect(extractiveAnswer("en", [passage])).not.toMatch(/Source|來源/);
     expect(extractiveAnswer("zh-HK", [])).toContain("未有");
+  });
+
+  it("rejects a building name that is not on campus", () => {
+    expect(containsInventedPlace("你可以去潤鱗樓呀。")).toBe(true);
+    expect(containsInventedPlace("去總圖書館就行 A2 出口。")).toBe(false);
   });
 
   it("removes source lines before the reply is spoken", () => {

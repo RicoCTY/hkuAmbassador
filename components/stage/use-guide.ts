@@ -7,7 +7,7 @@ import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
 import { detectLanguage, normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
-import { parseMoodCue, stripSourceCitations } from "@/lib/prompt";
+import { containsInventedPlace, parseMoodCue, safePlaceReply, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
@@ -191,7 +191,7 @@ export function useGuide(locale: ReplyLanguage) {
           const { sentences, remainder } = extractSpeakableSentences(stripSourceCitations(speakBuffer), false);
           speakBuffer = remainder;
           for (const sentence of sentences) {
-            queue.enqueue(sentence);
+            if (!containsInventedPlace(sentence)) queue.enqueue(sentence);
           }
         }
       }
@@ -199,7 +199,16 @@ export function useGuide(locale: ReplyLanguage) {
 
     const finalParsed = moodParsed ? { mood: null, text: rawReply } : parseMoodCue(rawReply);
     if (finalParsed.mood) useStage.getState().setExpression(finalParsed.mood);
-    const cleanReply = stripSourceCitations(finalParsed.text) || (language === "zh-HK" ? "我聽唔清楚，可唔可以再講一次呀？" : language === "zh-CN" ? "我没听清，可以再说一次吗？" : "I didn't catch that. Could you say it once more?");
+    const parsedReply = stripSourceCitations(finalParsed.text);
+    const cleanReply = !parsedReply
+      ? language === "zh-HK"
+        ? "我一時答唔到呀，你可唔可以再問一次？"
+        : language === "zh-CN"
+          ? "我一时没答上来，可以再问一次吗？"
+          : "I couldn't answer that just now. Could you ask once more?"
+      : containsInventedPlace(parsedReply)
+        ? safePlaceReply(language)
+        : parsedReply;
 
     if (presetSlug) {
       queue.enqueuePreset(presetSlug, cleanReply, presetVersion);
@@ -209,8 +218,9 @@ export function useGuide(locale: ReplyLanguage) {
       }
       const flushed = extractSpeakableSentences(stripSourceCitations(speakBuffer), true);
       for (const sentence of flushed.sentences) {
-        queue.enqueue(sentence);
+        if (!containsInventedPlace(sentence)) queue.enqueue(sentence);
       }
+      if (containsInventedPlace(parsedReply)) queue.enqueue(cleanReply);
     }
 
     const assistant: TranscriptTurn = {

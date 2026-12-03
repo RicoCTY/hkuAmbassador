@@ -3,6 +3,7 @@ import {
   selectTtsCacheDeletions,
   startOfTodayHongKong,
   TTS_CACHE_BUCKET,
+  TTS_CACHE_CAP,
   TTS_CACHE_GRACE_MS,
   type TtsCacheEntry,
 } from "@/lib/speech/tts-cache";

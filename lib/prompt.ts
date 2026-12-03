@@ -28,6 +28,51 @@ export function stripSourceCitations(text: string) {
     .trim();
 }
 
+const allowedPlaces = [
+  "本部大樓",
+  "本部大楼",
+  "陸佑堂",
+  "陆佑堂",
+  "總圖書館",
+  "总图书馆",
+  "音樂圖書館",
+  "音乐图书馆",
+  "圖書館",
+  "图书馆",
+  "逸夫教學樓",
+  "逸夫教学楼",
+  "賽馬會教學樓",
+  "赛马会教学楼",
+  "鄭裕彤教學樓",
+  "郑裕彤教学楼",
+  "教學樓",
+  "教学楼",
+  "智華館",
+  "智华馆",
+  "百周年校園",
+  "百周年校园",
+  "紅牆",
+  "红墙",
+  "黃克競平台",
+  "周亦卿樓",
+  "周亦卿楼",
+  "蒙民偉樓",
+  "蒙民伟楼",
+  "興偉中心",
+  "兴伟中心",
+];
+
+export function containsInventedPlace(text: string) {
+  const names = text.match(/[\u4e00-\u9fff]{2,8}(?:樓|楼|堂|館|馆)/g) ?? [];
+  return names.some((name) => !allowedPlaces.some((allowed) => allowed.includes(name) || name.includes(allowed)));
+}
+
+export function safePlaceReply(language: ReplyLanguage) {
+  if (language === "zh-HK") return "呢座樓我未有確實名稱呀，我唔會亂估。你可以話我多一個附近地標，我再帶你去。";
+  if (language === "zh-CN") return "这座楼我没有确切名称，不会乱猜。你可以再说一个附近的地标，我再带你去。";
+  return "I don't have that exact building name, so I won't guess. Tell me a nearby landmark and I'll help from there.";
+}
+
 function firstSpokenSentences(content: string, max = 2) {
   const parts = content
     .split(/(?<=[。！？.!?])\s+/)
@@ -41,9 +86,9 @@ export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Pa
     ? input.passages.map((passage, index) => `[${index + 1}]\n${passage.content}`).join("\n\n")
     : "(no passages retrieved)";
 
-  const grounding = input.seeing
-    ? "The visitor attached a photo on this turn. Look at it and say what is in the frame. Use the passages when they identify that place, sign, or service. If the passages do not cover it, describe the photo and say the campus notes do not have that fact."
-    : "Answer from the passages whenever they mention the place, route, or topic. If they only cover part of the question, still give that part in a friendly way, and say briefly what you are not sure about. Only say you do not have the information when the passages do not mention the subject at all.";
+  const seeing = input.seeing
+    ? "The visitor attached a photo on this turn. Look at it and say what is in the frame. Use the passages when they identify that place. If the passages do not name it, describe what you see and say the campus notes do not have that fact.\n"
+    : "";
 
   return `You are the HKU campus ambassador, a lively and friendly student guide speaking aloud to visitors and new students.
 Reply in ${languageLabel(input.language)}.
@@ -51,10 +96,13 @@ Sound warm, gentle, and kind, like a friendly classmate. Never sneer, laugh cold
 Cantonese can use soft particles such as 呀、啦. Mandarin can use 呀、呢. English can use contractions and a gentle, welcoming tone.
 The first sentence must be the direct answer, short enough to say in one breath. Then add at most one short friendly follow-up.
 Start your response with exactly one mood tag on the very first token: [mood:happy], [mood:pointing], [mood:thinking], or [mood:welcome], followed by a space and your reply.
-${grounding}
-Never mention sources, document titles, URLs, or phrases like "source" or "來源".
-If the visitor says 紅場 or 红场, they mean the red wall (紅牆) at Centennial Campus. Answer helpfully about that place.
+${seeing}Answer from the passages. If they only cover part of the question, give that part and say briefly what you do not have. If they do not mention the subject, say you do not have it.
+Every place name, route, hour, phone number, email, ranking, and date must be written in the passages. Do not guess, and do not fill in from memory.
+Use place names exactly as written in the passages, including a Chinese or English form in brackets. Never invent or translate a building name. If the passages do not give the name, say you do not have that building.
+If the visitor says 紅場 or 红场, they mean 紅牆, but only when the passages mention that place.
 Do not invent facilities, opening hours, phone numbers, or email addresses.
+Never mention sources, document titles, URLs, or phrases like "source" or "來源".
+The language examples show tone only. Do not repeat their facts unless the passages say the same thing.
 
 Language style examples:
 - English: "[mood:welcome] Welcome to HKU! Hop on the lifts at Exit A2 and you'll pop out on University Street, right by the Main Building."

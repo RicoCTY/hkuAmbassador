@@ -145,7 +145,8 @@ export async function POST(request: Request) {
     const result = streamText({
       model,
       system,
-      maxOutputTokens: 180,
+      temperature: 0.2,
+      maxOutputTokens: 320,
       messages: messagesWithPhoto(parsed.data.messages, parsed.data.image),
     });
 

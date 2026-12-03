@@ -219,9 +219,9 @@
     "question_en": "Where is the Music Library?",
     "question_zh_hk": "音樂圖書館喺邊度？",
     "question_zh_cn": "音乐图书馆在哪里？",
-    "answer_en": "Take HKU Station Exit C1 into Centennial Campus, then go up to the 11th floor of Run Run Shaw Tower. That's the Music Library, with scores, recordings, and quiet listening rooms.",
-    "answer_zh_hk": "去音樂圖書館就行香港大學站 C1 出口，入百周年校園，上逸夫教學樓 11 樓就到啦。入面有好多樂譜同錄音，可以安靜噉聽歌。",
-    "answer_zh_cn": "去音乐图书馆就走香港大学站 C1 出口，进百周年校园，上逸夫教学楼 11 楼就到啦。里面有很多乐谱和录音，可以安静地听。",
+    "answer_en": "Take HKU Station Exit C1 into Centennial Campus, then go up to the 11th floor of Run Run Shaw Tower. That's the Music Library, with scores, recordings, and space for quiet study.",
+    "answer_zh_hk": "去音樂圖書館就行香港大學站 C1 出口，入百周年校園，上逸夫教學樓 11 樓就到啦。入面有樂譜同錄音，亦都適合安靜溫書。",
+    "answer_zh_cn": "去音乐图书馆就走香港大学站 C1 出口，进百周年校园，上逸夫教学楼 11 楼就到啦。里面有乐谱和录音，也适合安静温习。",
     "links": [
       { "label": "Music Library Info", "url": "https://lib.hku.hk/muslib/" }
     ],
@@ -261,9 +261,9 @@
     "question_en": "How do I apply to HKU undergraduate or postgraduate programmes?",
     "question_zh_hk": "點樣申請香港大學本科或研究生課程？",
     "question_zh_cn": "如何申请香港大学本科或研究生课程？",
-    "answer_en": "If you're a local HKDSE student, apply through JUPAS. Everyone else can apply straight on the HKU admissions site. For master's or research degrees, start with the Graduate School or the faculty you like.",
-    "answer_zh_hk": "本地 DSE 同學經 JUPAS 報就得啦。其他同學可以直接喺港大入學網申請。想讀碩士或者做研究，就去研究院或者你心水嗰個學院睇下。",
-    "answer_zh_cn": "本地 DSE 同学走 JUPAS 就好啦。其他同学可以直接在港大招生网申请。想读硕士或者做研究，就去研究生院或者你喜欢的学院看看。",
+    "answer_en": "Local HKDSE students apply through JUPAS. Mainland Gao Kao and international qualifications have their own routes on the HKU admissions site. For a taught master's, start with taught postgraduate admissions. For a research degree, start with the Graduate School. Deadlines change, so use the official page.",
+    "answer_zh_hk": "本地 DSE 同學經 JUPAS 報就得啦。內地高考同國際學歷，招生網有各自嘅途徑。修課式碩士睇教學式研究生入學，研究式學位就去研究院。截止日期會變，以官方招生網為準。",
+    "answer_zh_cn": "本地 DSE 同学走 JUPAS 就好啦。内地高考和国际学历，招生网有各自的途径。授课型硕士看授课型研究生入学，研究型学位去研究生院。截止日期会变，以官方招生网为准。",
     "links": [
       { "label": "HKU Undergraduate Admissions", "url": "https://admissions.hku.hk/" },
       { "label": "HKU Graduate School", "url": "https://gradsch.hku.hk/" }
