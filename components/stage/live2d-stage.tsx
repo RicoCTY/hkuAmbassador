@@ -81,10 +81,12 @@ export function Live2DStage({ model }: { model: ArrayBuffer | string | null }) {
       view.stage.addChild(live);
       const fit = () => {
         const bounds = live.getLocalBounds();
-        const scale = Math.min(element.clientWidth / bounds.width, element.clientHeight / bounds.height) * 0.86;
+        const baseScale = Math.min(element.clientWidth / bounds.width, element.clientHeight / bounds.height);
+        const scale = baseScale * 1.5;
         live.scale.set(scale);
         live.anchor.set(0.5, 0.5);
-        live.position.set(element.clientWidth / 2, element.clientHeight * 0.5);
+        const drawnHeight = bounds.height * scale;
+        live.position.set(element.clientWidth / 2, drawnHeight * 0.44);
       };
       fit();
       observer = new ResizeObserver(() => fit());

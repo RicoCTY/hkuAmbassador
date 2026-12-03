@@ -1,18 +1,21 @@
 {
   "meta": {
-    "title": "港大校園嚮導",
+    "title": "HKU 導遊",
     "description": "為香港大學訪客與新生而設的語音校園角色。"
   },
   "stage": {
-    "name": "港大嚮導",
+    "name": "HKU 導遊",
     "tagline": "可以用英語、粵語或普通話問我關於港大嘅事。",
     "listen": "聆聽",
+    "inputMode": "輸入模式",
+    "voiceMode": "語音",
+    "keyboardMode": "鍵盤",
     "stop": "停止",
     "callLive": "通話中",
     "callHint": "聽緊你講，隨時可以開口。",
     "endCall": "結束通話",
     "you": "你",
-    "guide": "嚮導",
+    "guide": "HKU 導遊",
     "send": "送出",
     "placeholder": "問問圖書館、港鐵出口或入學資訊",
     "settings": "設定",

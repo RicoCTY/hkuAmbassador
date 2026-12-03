@@ -1,20 +1,12 @@
 "use client";
 
-import { ExternalLink, MessageSquare, Mic, PhoneOff, Send, Settings } from "lucide-react";
+import { ExternalLink, Keyboard, Mic, PhoneOff, Send, Settings } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -37,6 +29,94 @@ const starterChips: Record<AppLocale, string[]> = {
 };
 
 const WAVE_BARS = 23;
+
+type InputMode = "voice" | "keyboard";
+
+const INPUT_MODE_KEY = "hku-input-mode";
+let rememberedInputMode: InputMode = "voice";
+
+function storedInputMode(): InputMode {
+  if (typeof window === "undefined") return rememberedInputMode;
+  const stored = window.sessionStorage.getItem(INPUT_MODE_KEY);
+  if (stored === "voice" || stored === "keyboard") return stored;
+  return rememberedInputMode;
+}
+
+function InputModeSwitch({ mode, onChange }: { mode: InputMode; onChange: (mode: InputMode) => void }) {
+  const t = useTranslations("stage");
+  const voice = mode === "voice";
+
+  return (
+    <div className="relative grid h-11 w-[5.5rem] grid-cols-2 rounded-full bg-[#e7f0eb] p-1" aria-label={t("inputMode")}>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ transform: `translateX(${voice ? 0 : 100}%)` }}
+      />
+      <button
+        type="button"
+        className={cn(
+          "relative z-10 grid cursor-pointer place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          voice ? "text-white" : "text-[#143028]",
+        )}
+        aria-pressed={voice}
+        aria-label={t("voiceMode")}
+        onClick={() => onChange("voice")}
+      >
+        <Mic className="size-4" />
+      </button>
+      <button
+        type="button"
+        className={cn(
+          "relative z-10 grid cursor-pointer place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          voice ? "text-[#143028]" : "text-white",
+        )}
+        aria-pressed={!voice}
+        aria-label={t("keyboardMode")}
+        data-testid="keyboard-mode"
+        onClick={() => onChange("keyboard")}
+      >
+        <Keyboard className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+function MicButton({
+  listening,
+  onListen,
+  onStop,
+  large = false,
+}: {
+  listening: boolean;
+  onListen: () => Promise<void>;
+  onStop: () => void;
+  large?: boolean;
+}) {
+  const t = useTranslations("stage");
+  return (
+    <button
+      type="button"
+      className={cn(
+        "grid shrink-0 cursor-pointer place-items-center rounded-full text-white shadow-[0_8px_18px_rgba(14,61,44,0.22)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        large ? "size-14" : "size-9",
+        listening ? "bg-[#9f2d2d]" : "bg-primary",
+      )}
+      aria-pressed={listening}
+      aria-label={listening ? t("endCall") : t("listen")}
+      data-testid="mic"
+      onClick={() => {
+        if (listening) onStop();
+        else
+          void onListen().catch((error: unknown) =>
+            toast.error(error instanceof Error ? error.message : "Microphone failed."),
+          );
+      }}
+    >
+      {listening ? <PhoneOff className={large ? "size-6" : "size-4"} /> : <Mic className={large ? "size-6" : "size-4"} />}
+    </button>
+  );
+}
 
 function LocaleSwitch({ locale, pathname }: { locale: AppLocale; pathname: string }) {
   const router = useRouter();
@@ -126,6 +206,20 @@ export function StageChrome({
   const asrProgress = useStage((state) => state.asrProgress);
   const asrStage = useStage((state) => state.asrStage);
   const [draft, setDraft] = useState("");
+  const [inputMode, setInputMode] = useState<InputMode>(rememberedInputMode);
+
+  useLayoutEffect(() => {
+    const mode = storedInputMode();
+    rememberedInputMode = mode;
+    setInputMode(mode);
+  }, []);
+
+  const chooseMode = (mode: InputMode) => {
+    rememberedInputMode = mode;
+    window.sessionStorage.setItem(INPUT_MODE_KEY, mode);
+    if (mode === "keyboard" && listening) onStop();
+    setInputMode(mode);
+  };
 
   const phaseLabel =
     phase === "hearing" ? t("hearing") : phase === "thinking" ? t("thinking") : phase === "speaking" ? t("speaking") : null;
@@ -146,6 +240,7 @@ export function StageChrome({
         </h1>
 
         <div className="flex w-full items-center justify-end gap-2 sm:col-start-3 sm:w-auto">
+          <InputModeSwitch mode={inputMode} onChange={chooseMode} />
           <LocaleSwitch locale={locale} pathname={pathname} />
 
           <Tooltip>
@@ -167,169 +262,93 @@ export function StageChrome({
         </div>
       </header>
 
-      <div className="stage-bg relative min-h-32 flex-1">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-[14%] bottom-[8%] h-24 rounded-[100%] bg-[radial-gradient(closest-side,rgba(14,61,44,0.1),transparent)]"
-        />
+      <div className="stage-bg relative min-h-0 flex-1 overflow-hidden">
         {children}
-      </div>
 
-      <footer className="z-20 shrink-0 rounded-t-[28px] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-14px_40px_rgba(16,32,24,0.06)]">
-        <div className="mx-auto grid w-full max-w-2xl gap-2.5">
-          <p className="sr-only" aria-live="polite">
-            {listening ? (phaseLabel ?? t("callLive")) : ""}
-          </p>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto mx-auto grid w-full max-w-2xl gap-2.5">
+            <p className="sr-only" aria-live="polite">
+              {listening ? (phaseLabel ?? t("callLive")) : ""}
+            </p>
 
-          {asrProgress !== null ? (
-            <div className="grid gap-1.5 rounded-2xl border border-black/[0.06] bg-[#f7faf8] px-4 py-3">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {t("asrLoading")} ({asrStage ?? "wasm"})
-                </span>
-                <span>{asrProgress}%</span>
-              </div>
-              <Progress value={asrProgress} className="h-1.5" />
-            </div>
-          ) : null}
-
-          <section className="overflow-hidden rounded-2xl border border-black/[0.07] bg-white shadow-[0_8px_28px_rgba(16,32,24,0.05)]">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/[0.06] px-3.5 py-2">
-              <p className="truncate text-sm font-semibold text-[#14211b]">{t("name")}</p>
-              <HistoryDialog />
-            </div>
-
-            {turns.length === 0 ? (
-              <div className="grid shrink-0 gap-2.5 px-3.5 py-3">
-                <p className="text-sm leading-6 text-muted-foreground">{t("tagline")}</p>
-                <div className="flex flex-wrap gap-2">
-                  {starterChips[locale].map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      className="min-h-11 cursor-pointer rounded-full border border-primary/15 bg-[#f7faf8] px-3.5 text-xs font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      onClick={() => void onAsk(chip)}
-                    >
-                      {chip}
-                    </button>
-                  ))}
+            {asrProgress !== null ? (
+              <div className="grid gap-1.5 rounded-2xl border border-white/70 bg-white/70 px-4 py-3 backdrop-blur-md">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>
+                    {t("asrLoading")} ({asrStage ?? "wasm"})
+                  </span>
+                  <span>{asrProgress}%</span>
                 </div>
+                <Progress value={asrProgress} className="h-1.5" />
               </div>
+            ) : null}
+
+            <section className="h-44 overflow-hidden rounded-2xl border border-white/65 bg-white/45 shadow-[0_8px_32px_rgba(16,32,24,0.08)] backdrop-blur-sm">
+              {turns.length === 0 && !partial ? (
+                <div className="flex h-full flex-col justify-end gap-2 px-3.5 py-3">
+                  <p className="text-sm leading-5 text-[#1f2e27]">{t("tagline")}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {starterChips[locale].map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        className="min-h-9 cursor-pointer rounded-full border border-white/70 bg-white/55 px-3 text-xs font-medium text-primary backdrop-blur-sm transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        onClick={() => void onAsk(chip)}
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <ChatThread partial={partial} showCaption className="h-full px-3 py-2.5" />
+              )}
+            </section>
+
+            <div className="h-14">
+            {inputMode === "voice" ? (
+              listening ? (
+                <div className="call-rise flex h-full items-center gap-2 rounded-full border border-white/75 bg-white/75 px-1.5 shadow-[0_4px_18px_rgba(16,32,24,0.06)] backdrop-blur-md">
+                  <MicButton listening={listening} onListen={onListen} onStop={onStop} />
+                  <div className="flex min-w-0 flex-1 items-center justify-center gap-3 pr-2">
+                    <CallWave active={listening && phase === "hearing"} />
+                    <span className="shrink-0 text-xs font-semibold text-primary">{phaseLabel ?? t("callLive")}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex h-full items-center justify-center">
+                  <MicButton listening={listening} onListen={onListen} onStop={onStop} large />
+                </div>
+              )
             ) : (
-              <ChatThread
-                partial={partial}
-                showCaption
-                className="px-3 py-3"
-                style={{
-                  maxHeight: listening
-                    ? "max(4.5rem, min(9rem, calc(100dvh - 36rem)))"
-                    : "min(13.5rem, calc(100dvh - 32rem))",
+              <form
+                className="flex h-full items-center gap-1.5 rounded-full border border-white/75 bg-white/75 pr-1.5 pl-4 shadow-[0_4px_18px_rgba(16,32,24,0.06)] backdrop-blur-md"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const text = draft.trim();
+                  if (!text) return;
+                  setDraft("");
+                  void onAsk(text);
                 }}
-              />
-            )}
-          </section>
-
-          <form
-            className="flex shrink-0 items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const text = draft.trim();
-              if (!text) return;
-              setDraft("");
-              void onAsk(text);
-            }}
-          >
-            <Input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={t("placeholder")}
-              aria-label={t("placeholder")}
-              data-testid="composer"
-              className="h-12 flex-1 rounded-full border-black/10 bg-[#f7f8f7] px-4 text-base shadow-none md:text-base"
-            />
-            <Button type="submit" className="h-12 shrink-0 rounded-full px-4" aria-label={t("send")}>
-              <Send className="size-4" />
-              {t("send")}
-            </Button>
-          </form>
-
-          {listening ? (
-            <div className="call-rise flex shrink-0 flex-col items-center gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-                <span className="size-1.5 rounded-full bg-primary motion-safe:animate-pulse" />
-                {phaseLabel ?? t("callLive")}
-              </div>
-              <CallWave active={listening} speaking={phase === "speaking"} />
-              {phase === "hearing" || phase === "idle" ? (
-                <p className="max-w-xs text-center text-[11px] leading-4 text-muted-foreground">{t("callHint")}</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="flex shrink-0 justify-center pb-0.5">
-            <button
-              type="button"
-              className="flex cursor-pointer flex-col items-center gap-1.5 focus-visible:outline-none"
-              aria-pressed={listening}
-              aria-label={listening ? t("endCall") : t("listen")}
-              data-testid="mic"
-              onClick={() => {
-                if (listening) onStop();
-                else
-                  void onListen().catch((error: unknown) =>
-                    toast.error(error instanceof Error ? error.message : "Microphone failed."),
-                  );
-              }}
-            >
-              <span
-                className={cn(
-                  "relative grid size-[72px] place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_12px_28px_rgba(14,61,44,0.28)] transition-transform active:scale-95",
-                  listening && "ring-4 ring-primary/20",
-                )}
               >
-                {listening ? (
-                  <span className="absolute inset-[-7px] animate-ping rounded-full bg-primary/15 motion-reduce:hidden" />
-                ) : null}
-                {listening ? <PhoneOff className="relative size-7" /> : <Mic className="size-7" />}
-              </span>
-              <span className="text-[11px] font-semibold tracking-wide text-primary">
-                {listening ? t("endCall") : t("listen")}
-              </span>
-            </button>
+                <Input
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder={t("placeholder")}
+                  aria-label={t("placeholder")}
+                  data-testid="composer"
+                  className="h-10 min-w-0 flex-1 border-0 bg-transparent pr-2 pl-3 text-base shadow-none focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none md:text-base"
+                />
+                <Button type="submit" size="icon" className="size-9 shrink-0 rounded-full" aria-label={t("send")}>
+                  <Send className="size-4" />
+                </Button>
+              </form>
+            )}
+            </div>
           </div>
         </div>
-      </footer>
+      </div>
     </>
-  );
-}
-
-function HistoryDialog() {
-  const t = useTranslations("stage");
-  const count = useStage((state) => state.turns.length);
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-11 shrink-0 rounded-full border-black/10 bg-white px-3 text-xs"
-          data-testid="history"
-        >
-          <MessageSquare className="size-3.5" />
-          {t("transcript")}
-          {count > 0 ? <span className="tabular-nums text-muted-foreground">{count}</span> : null}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="flex max-h-[min(720px,86dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
-        <DialogHeader className="border-b border-black/[0.06] px-5 py-4 pr-12">
-          <DialogTitle>{t("transcript")}</DialogTitle>
-          <DialogDescription>{t("tagline")}</DialogDescription>
-        </DialogHeader>
-        <ChatThread className="max-h-[min(60dvh,520px)] px-4 py-4" />
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -376,8 +395,7 @@ function ChatThread({
         ))}
         {partial ? (
           <li className="flex justify-start">
-            <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[#f3f6f4] px-3.5 py-2.5 text-foreground">
-              <p className="mb-1 text-[10px] font-semibold tracking-wide text-primary">{t("guide")}</p>
+            <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-black/[0.05] bg-white/80 px-3.5 py-2.5 text-foreground backdrop-blur-sm">
               <div className="text-sm leading-6 whitespace-pre-wrap" data-testid={showCaption ? "caption" : undefined}>
                 {partial}
               </div>
@@ -386,8 +404,7 @@ function ChatThread({
         ) : null}
         {phase === "thinking" && !partial && turns[turns.length - 1]?.role === "user" ? (
           <li className="flex justify-start">
-            <div className="rounded-2xl rounded-bl-md bg-[#f3f6f4] px-3.5 py-2.5">
-              <p className="mb-1 text-[10px] font-semibold tracking-wide text-primary">{t("guide")}</p>
+            <div className="rounded-2xl rounded-bl-md border border-black/[0.05] bg-white/80 px-3.5 py-2.5 backdrop-blur-sm">
               <span className="inline-flex h-6 items-center gap-1" aria-label={t("thinking")}>
                 <span className="hku-dot size-1.5 rounded-full bg-primary" />
                 <span className="hku-dot size-1.5 rounded-full bg-primary [animation-delay:150ms]" />
@@ -402,7 +419,6 @@ function ChatThread({
 }
 
 function TurnBubble({ turn, caption }: { turn: TranscriptTurn; caption: boolean }) {
-  const t = useTranslations("stage");
   const mine = turn.role === "user";
 
   return (
@@ -410,12 +426,11 @@ function TurnBubble({ turn, caption }: { turn: TranscriptTurn; caption: boolean 
       <div
         className={cn(
           "max-w-[85%] rounded-2xl px-3.5 py-2.5",
-          mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-[#f3f6f4] text-foreground",
+          mine
+            ? "rounded-br-md bg-primary/90 text-primary-foreground"
+            : "rounded-bl-md border border-black/[0.05] bg-white/80 text-foreground backdrop-blur-sm",
         )}
       >
-        <p className={cn("mb-1 text-[10px] font-semibold tracking-wide", mine ? "text-white/75" : "text-primary")}>
-          {mine ? t("you") : t("guide")}
-        </p>
         {mine ? (
           <p className="text-sm leading-6 whitespace-pre-wrap">{turn.text}</p>
         ) : (
@@ -446,38 +461,76 @@ function TurnBubble({ turn, caption }: { turn: TranscriptTurn; caption: boolean 
   );
 }
 
-function CallWave({ active, speaking }: { active: boolean; speaking: boolean }) {
+const FLAT_WAVE_SCALE = 0.08;
+
+function CallWave({ active }: { active: boolean }) {
   const level = useStage((state) => state.voiceLevel);
-  const mouthOpen = useStage((state) => state.mouthOpen);
-  const [tick, setTick] = useState(0);
+  const target = active && level > 0.05 ? Math.min(1, level) : 0;
+  const targetRef = useRef(target);
+  const smoothRef = useRef(0);
+  const frameRef = useRef<number | null>(null);
+  const [motion, setMotion] = useState({ energy: 0, tick: 0 });
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    if (!active) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let frame = 0;
-    const loop = (now: number) => {
-      setTick(now);
-      frame = window.requestAnimationFrame(loop);
-    };
-    frame = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(frame);
-  }, [active]);
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
-  const energy = speaking ? Math.min(1, 0.35 + mouthOpen * 0.9) : 0.22 + Math.min(1, level) * 0.78;
+  useEffect(() => {
+    targetRef.current = target;
+    if (reducedMotion) return;
+    if (target <= 0 && smoothRef.current <= 0.008) return;
+    if (frameRef.current !== null) return;
+
+    const loop = (now: number) => {
+      const nextTarget = targetRef.current;
+      const current = smoothRef.current;
+      const factor = nextTarget > current ? 0.34 : 0.16;
+      const next = current + (nextTarget - current) * factor;
+
+      if (nextTarget === 0 && next < 0.008) {
+        smoothRef.current = 0;
+        frameRef.current = null;
+        setMotion({ energy: 0, tick: 0 });
+        return;
+      }
+
+      smoothRef.current = next;
+      setMotion({ energy: next, tick: now });
+      frameRef.current = window.requestAnimationFrame(loop);
+    };
+
+    frameRef.current = window.requestAnimationFrame(loop);
+  }, [target, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    };
+  }, []);
+
+  const energy = reducedMotion ? target : motion.energy;
+  const tick = reducedMotion ? 0 : motion.tick;
 
   return (
-    <div
-      className="flex h-12 w-[min(100%,280px)] items-end justify-center gap-[3px] rounded-full bg-[#e7f3ec] px-4"
-      aria-hidden
-    >
+    <div className="flex h-8 min-w-0 flex-1 items-center justify-center gap-[3px]" aria-hidden>
       {Array.from({ length: WAVE_BARS }, (_, index) => {
-        const wave = (Math.sin(tick / 170 + index * 0.55) + 1) / 2;
-        const center = Math.sin((index / (WAVE_BARS - 1)) * Math.PI);
-        const scale = 0.18 + center * (0.25 + energy * (0.35 + wave * 0.7));
+        const wave = reducedMotion
+          ? 0.75
+          : 0.55 + 0.3 * Math.sin(tick / 140 + index * 0.55) + 0.15 * Math.cos(tick / 95 - index * 0.85);
+        const center = Math.pow(Math.sin((index / (WAVE_BARS - 1)) * Math.PI), 0.75);
+        const scale = energy > 0 ? FLAT_WAVE_SCALE + center * energy * (0.92 * wave) : FLAT_WAVE_SCALE;
         return (
           <span
             key={index}
-            className="w-[3px] origin-bottom rounded-full bg-primary"
+            className="w-[3px] origin-center rounded-full bg-primary"
             style={{ height: 32, transform: `scaleY(${Math.min(1, scale)})` }}
           />
         );
