@@ -1,9 +1,10 @@
 import { streamText, type ModelMessage } from "ai";
 import { after, NextResponse } from "next/server";
+import { normalizeVisitorText } from "@/lib/language";
 import { chatModel } from "@/lib/llm/providers";
 import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
 import { retrieve } from "@/lib/rag/retrieve";
-import { recordUsageLog } from "@/lib/rag/store";
+import { getFaqAudioVersion, recordUsageLog } from "@/lib/rag/store";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { routeQuery } from "@/lib/router";
 import { chatRequestSchema } from "@/lib/settings/schema";
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
         .filter((message: { content?: unknown }) => typeof message?.content === "string" && message.content.trim().length > 0)
         .map((message: { role?: unknown; content: string }) => ({
           role: message.role,
-          content: message.content.trim().slice(0, 8000),
+          content: normalizeVisitorText(message.content.trim().slice(0, 8000)),
         }));
     }
     const parsed = chatRequestSchema.safeParse(json);
@@ -85,12 +86,15 @@ export async function POST(request: Request) {
           matchedFaqId: route.faqId,
         }),
       );
+      const presetVersion = await getFaqAudioVersion(route.slug);
       return new Response(route.reply, {
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
           "Cache-Control": "no-store",
           "X-Route-Tier": "db_faq",
           "X-Generation-Mode": "faq",
+          "X-Preset-Slug": route.slug,
+          ...(presetVersion ? { "X-Preset-Version": presetVersion } : {}),
           "X-Avatar-Cue": encodeHeaderJson({ mood: route.mood, motion: route.motion }),
           "X-Quick-Links": encodeHeaderJson(route.links),
           "X-Sources": encodeHeaderJson([]),

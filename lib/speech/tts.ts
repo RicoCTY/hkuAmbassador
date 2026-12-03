@@ -20,8 +20,8 @@ export type FishSpeechInput = {
   cacheKey?: string;
 };
 
-/** Drama 3 reads these bracket cues as delivery, not as words to speak. */
-export const FRIENDLY_DELIVERY = "[happy][friendly]";
+/** Drama 3 reads this as a gentle delivery, not as words to speak. */
+export const FRIENDLY_DELIVERY = "[gentle, warm, and kind, with a soft smile, never laughing]";
 
 export function withFriendlyDelivery(text: string) {
   const spoken = text.replace(/^(?:\s*\[[^\]]+\])+\s*/, "").trim();
@@ -37,7 +37,7 @@ export function buildFishRequest(input: FishSpeechInput) {
     latency: "low",
     chunk_length: 100,
     language: fishNormalizationLocale(input.language),
-    prosody: { speed: input.speed && input.speed !== 1 ? input.speed : 1.05 },
+    prosody: { speed: input.speed && input.speed !== 1 ? input.speed : 1 },
   };
   if (input.format === "mp3") body.mp3_bitrate = 64;
   if (referenceId) body.reference_id = referenceId;

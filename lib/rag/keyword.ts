@@ -141,9 +141,9 @@ export function matchFaqClient(query: string, faqs: CampusFaq[]): ClientFaqMatch
       if (normalized === candidate) {
         bestAlias = Math.max(bestAlias, 1.0);
       } else if (normalized.includes(candidate) && candidate.length >= 2) {
-        const coverage = Math.min(1, candidate.length / Math.max(normalized.length, 6));
-        const multiWordBonus = /\s/.test(candidate) || candidate.length >= 4 ? 0.08 : 0;
-        const score = Math.min(0.96, 0.68 + coverage * 0.24 + multiWordBonus);
+        const coverage = Math.min(1, candidate.length / Math.max(normalized.length, 4));
+        const specificity = Math.min(0.12, candidate.length * 0.02);
+        const score = Math.min(0.97, 0.8 + coverage * 0.12 + specificity);
         bestAlias = Math.max(bestAlias, score);
       }
     }

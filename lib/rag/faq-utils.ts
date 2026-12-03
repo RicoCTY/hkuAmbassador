@@ -21,6 +21,7 @@ export type CampusFaq = {
   links: QuickLink[];
   emotion: AvatarMood;
   motion?: string | null;
+  audioVersion?: string | null;
 };
 
 export function faqAnswerForLanguage(faq: CampusFaq, language: ReplyLanguage): string {

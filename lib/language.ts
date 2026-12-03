@@ -29,6 +29,10 @@ const traditionalOnly =
 const simplifiedOnly =
   "国学门车马鱼页风会这来对书体广东湾与为发后台里么开时个图馆楼园铁站应请导设语资万亿区医药经术业选报课历";
 
+export function normalizeVisitorText(text: string) {
+  return text.replace(/紅場/g, "紅牆").replace(/红场/g, "紅牆");
+}
+
 export function detectLanguage(text: string, fallback: ReplyLanguage = "en"): ReplyLanguage {
   const han = text.match(/\p{Script=Han}/gu);
   if (!han || han.length === 0) {

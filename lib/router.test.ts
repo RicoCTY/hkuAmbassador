@@ -12,6 +12,18 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("Where is the Music Library?", faqs)?.faq.slug).toBe("music-library");
     expect(matchFaqClient("百周年校園喺邊度？", faqs)?.faq.slug).toBe("centennial-campus");
     expect(matchFaqClient("香港大学地铁站哪个出口", faqs)?.faq.slug).toBe("mtr-hku-station");
+    expect(matchFaqClient("點樣去圖書館", faqs)?.faq.slug).toBe("main-library-hours");
+    expect(matchFaqClient("how do I get to the library", faqs)?.faq.slug).toBe("main-library-hours");
+    expect(matchFaqClient("點樣去港大", faqs)?.faq.slug).toBe("mtr-hku-station");
+    expect(matchFaqClient("邊個出口", faqs)?.faq.slug).toBe("mtr-hku-station");
+    expect(matchFaqClient("點樣去百周年校園", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("百周年喺邊度", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("紅牆喺邊度", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("紅場喺邊度", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("本部喺邊度", faqs)?.faq.slug).toBe("main-building");
+    expect(matchFaqClient("怎么去本部大楼", faqs)?.faq.slug).toBe("main-building");
+    expect(matchFaqClient("點樣去音樂圖書館", faqs)?.faq.slug).toBe("music-library");
+    expect(matchFaqClient("點樣申請入學", faqs)?.faq.slug).toBe("admissions-overview");
   });
 
   it("returns null for complex or unrelated queries so they route to LLM + RAG", () => {

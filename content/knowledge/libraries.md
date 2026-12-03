@@ -4,6 +4,8 @@ source_url: https://lib.hku.hk/
 locale: en
 ---
 
+To reach the Main Library, leave HKU MTR Station by Exit A2, take the lifts up to University Street, and walk a short distance along the street. The Main Library is on University Street.
+
 HKU Libraries lists these locations on its homepage:
 
 - Lui Che Woo Law Library, 1-2/F, Cheng Yu Tung Tower.

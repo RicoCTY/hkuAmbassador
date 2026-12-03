@@ -36,8 +36,8 @@ describe("Fish Audio TTS", () => {
     expect(req.headers.model).toBe("drama-3");
     expect(req.headers.Authorization).toBe("Bearer fish-secret");
     expect(req.body.reference_id).toBe("voice-hk-123");
-    expect(req.body.text).toBe("[happy][friendly] 歡迎嚟到香港大學！");
-    expect(req.body.prosody).toEqual({ speed: 1.05 });
+    expect(req.body.text).toBe("[gentle, warm, and kind, with a soft smile, never laughing] 歡迎嚟到香港大學！");
+    expect(req.body.prosody).toEqual({ speed: 1 });
     expect(req.body.mp3_bitrate).toBe(64);
     expect(req.body.latency).toBe("low");
     expect(req.body.chunk_length).toBe(100);

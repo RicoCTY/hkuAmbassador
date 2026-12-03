@@ -3,6 +3,7 @@ import { createLive2DLipSync } from "@/lib/audio/lipsync";
 import profileJson from "@/lib/audio/wlipsync-profile.json";
 import type { ReplyLanguage } from "@/lib/language";
 import { stripSourceCitations } from "@/lib/prompt";
+import { faqAudioUrl } from "@/lib/speech/faq-audio";
 
 const profile = profileJson as Profile;
 const lipSyncOptions = { mouthUpdateIntervalMs: 50, mouthLerpWindowMs: 50 } as const;
@@ -183,6 +184,25 @@ export function createSpeechQueue(language: ReplyLanguage, callbacks: SpeechQueu
     draining ??= drain();
   }
 
+  function enqueuePreset(slug: string, fallbackText: string, version?: string | null) {
+    if (cancelled) return;
+    const audioPromise = fetch(faqAudioUrl(slug, language, version), { cache: "no-store" })
+      .then(async (response) => {
+        if (response.ok) return response.arrayBuffer();
+        const cleaned = stripSourceCitations(fallbackText).slice(0, 600);
+        if (!cleaned) return null;
+        const live = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: cleaned, language, format: "mp3" }),
+        });
+        return live.ok ? live.arrayBuffer() : null;
+      })
+      .catch(() => null);
+    queue.push(audioPromise);
+    draining ??= drain();
+  }
+
   function enqueueReply(text: string, cachePrefix?: string) {
     const { sentences } = extractSpeakableSentences(stripSourceCitations(text), true);
     const parts = sentences.length > 0 ? sentences : [text];
@@ -209,5 +229,5 @@ export function createSpeechQueue(language: ReplyLanguage, callbacks: SpeechQueu
     }
   }
 
-  return { enqueue, enqueueReply, waitUntilDone, stop };
+  return { enqueue, enqueueReply, enqueuePreset, waitUntilDone, stop };
 }

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
-import { detectLanguage, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
+import { detectLanguage, normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
 import { parseMoodCue, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
@@ -84,7 +84,8 @@ export function useGuide(locale: ReplyLanguage) {
   }, []);
 
   async function answer(text: string, image?: string, detectedLang?: ReplyLanguage) {
-    const language = detectedLang ?? detectLanguage(text, locale);
+    const heard = normalizeVisitorText(text.trim());
+    const language = detectedLang ?? detectLanguage(heard, locale);
     const stage = useStage.getState();
     speechQueue.current?.stop();
 
@@ -93,13 +94,13 @@ export function useGuide(locale: ReplyLanguage) {
     stage.setExpression("thinking");
     stage.setPartial("");
 
-    const userTurn: TranscriptTurn = { id: crypto.randomUUID(), role: "user", text };
+    const userTurn: TranscriptTurn = { id: crypto.randomUUID(), role: "user", text: heard };
     stage.addTurn(userTurn);
 
     // Tier 0: Client-side BM25 + alias FAQ fast-path (0ms, $0, offline-capable)
     const turnsNow = useStage.getState().turns;
     if (!image && turnsNow.length <= 3 && cachedFaqs.current.length > 0) {
-      const clientHit = matchFaqClient(text, cachedFaqs.current);
+      const clientHit = matchFaqClient(heard, cachedFaqs.current);
       if (clientHit) {
         const reply = faqAnswerForLanguage(clientHit.faq, language);
         const assistant: TranscriptTurn = {
@@ -120,7 +121,7 @@ export function useGuide(locale: ReplyLanguage) {
           onFinish: () => useStage.getState().resetPerformance(),
         });
         speechQueue.current = queue;
-        queue.enqueueReply(reply, `faq:${clientHit.faq.slug}:${language}`);
+        queue.enqueuePreset(clientHit.faq.slug, reply, clientHit.faq.audioVersion);
         await queue.waitUntilDone();
         return;
       }
@@ -142,6 +143,8 @@ export function useGuide(locale: ReplyLanguage) {
     }
 
     const routeTier = response.headers.get("X-Route-Tier") ?? "llm_rag";
+    const presetSlug = response.headers.get("X-Preset-Slug");
+    const presetVersion = response.headers.get("X-Preset-Version");
     const links = decodeHeaderJson<QuickLink[]>(response.headers.get("X-Quick-Links"), []);
     const cue = decodeHeaderJson<{ mood?: AvatarMood; motion?: string | null } | null>(
       response.headers.get("X-Avatar-Cue"),
@@ -184,10 +187,12 @@ export function useGuide(locale: ReplyLanguage) {
       if (moodParsed) {
         const visible = stripSourceCitations(rawReply);
         useStage.getState().setPartial(visible);
-        const { sentences, remainder } = extractSpeakableSentences(stripSourceCitations(speakBuffer), false);
-        speakBuffer = remainder;
-        for (const sentence of sentences) {
-          queue.enqueue(sentence);
+        if (!presetSlug) {
+          const { sentences, remainder } = extractSpeakableSentences(stripSourceCitations(speakBuffer), false);
+          speakBuffer = remainder;
+          for (const sentence of sentences) {
+            queue.enqueue(sentence);
+          }
         }
       }
     }
@@ -196,12 +201,16 @@ export function useGuide(locale: ReplyLanguage) {
     if (finalParsed.mood) useStage.getState().setExpression(finalParsed.mood);
     const cleanReply = stripSourceCitations(finalParsed.text) || (language === "zh-HK" ? "我聽唔清楚，可唔可以再講一次呀？" : language === "zh-CN" ? "我没听清，可以再说一次吗？" : "I didn't catch that. Could you say it once more?");
 
-    if (!moodParsed) {
-      speakBuffer = cleanReply;
-    }
-    const flushed = extractSpeakableSentences(stripSourceCitations(speakBuffer), true);
-    for (const sentence of flushed.sentences) {
-      queue.enqueue(sentence);
+    if (presetSlug) {
+      queue.enqueuePreset(presetSlug, cleanReply, presetVersion);
+    } else {
+      if (!moodParsed) {
+        speakBuffer = cleanReply;
+      }
+      const flushed = extractSpeakableSentences(stripSourceCitations(speakBuffer), true);
+      for (const sentence of flushed.sentences) {
+        queue.enqueue(sentence);
+      }
     }
 
     const assistant: TranscriptTurn = {

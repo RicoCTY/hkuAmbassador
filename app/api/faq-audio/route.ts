@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import type { ReplyLanguage } from "@/lib/language";
+import { FAQ_AUDIO_BUCKET, faqAudioPath } from "@/lib/speech/faq-audio";
+import { getSupabaseAdmin } from "@/lib/rag/store";
+
+export const runtime = "nodejs";
+
+const languages = new Set<ReplyLanguage>(["en", "zh-HK", "zh-CN"]);
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const slug = url.searchParams.get("slug") ?? "";
+  const language = url.searchParams.get("language") ?? "";
+  if (!/^[a-z0-9-]+$/.test(slug) || !languages.has(language as ReplyLanguage)) {
+    return NextResponse.json({ error: "Unknown preset." }, { status: 400 });
+  }
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
+
+  const { data, error } = await admin.storage.from(FAQ_AUDIO_BUCKET).download(faqAudioPath(slug, language as ReplyLanguage));
+  if (error || !data) {
+    return NextResponse.json({ error: "Preset voice is not ready." }, { status: 404 });
+  }
+
+  return new Response(await data.arrayBuffer(), {
+    headers: {
+      "Content-Type": "audio/mpeg",
+      "Cache-Control": "public, max-age=86400, s-maxage=86400",
+      "X-Preset-Voice": slug,
+    },
+  });
+}

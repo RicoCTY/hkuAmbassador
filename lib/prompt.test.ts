@@ -10,7 +10,7 @@ const passage = {
 describe("prompts", () => {
   it("tells the model to stay inside the passages", () => {
     const prompt = buildSystemPrompt({ language: "en", passages: [passage] });
-    expect(prompt).toContain("Answer only from the passages");
+    expect(prompt).toContain("Answer from the passages");
     expect(prompt).toContain("Run Run Shaw Tower");
     expect(prompt).toContain("English");
     expect(prompt).not.toContain("Cite the source");

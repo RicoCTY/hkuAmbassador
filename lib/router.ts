@@ -54,7 +54,7 @@ export async function routeQuery(input: {
   turnCount: number;
   hasImage: boolean;
 }): Promise<RouteDecision> {
-  const complex = input.hasImage || input.turnCount > 3 || input.query.trim().length > 160;
+  const complex = input.hasImage || input.query.trim().length > 160;
   const store = activeVectorStore();
 
   // Clear keyword hits skip the local embedding model so speech can start sooner.

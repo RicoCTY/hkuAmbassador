@@ -83,6 +83,12 @@ function group(rows: { source_url: string; title: string }[]): DocumentSummary[]
   return [...map.values()];
 }
 
+function audioVersionFrom(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const version = (value as { version?: unknown }).version;
+  return typeof version === "string" && version ? version : null;
+}
+
 function normalizeFaqRow(row: Record<string, unknown>): FaqMatchRow {
   return {
     id: String(row.id ?? ""),
@@ -98,6 +104,7 @@ function normalizeFaqRow(row: Record<string, unknown>): FaqMatchRow {
     links: Array.isArray(row.links) ? (row.links as QuickLink[]) : [],
     emotion: (row.emotion as AvatarMood) ?? "happy",
     motion: row.motion ? String(row.motion) : null,
+    audioVersion: audioVersionFrom(row.audio),
     vector_score: Number(row.vector_score ?? 0),
     lexical_score: Number(row.lexical_score ?? 0),
     hybrid_score: Number(row.hybrid_score ?? 0),
@@ -178,13 +185,20 @@ export function activeVectorStore() {
   return supabaseStore();
 }
 
+export async function getFaqAudioVersion(slug: string) {
+  const client = getSupabaseAdmin();
+  if (!client) return null;
+  const { data } = await client.from("campus_faqs").select("audio").eq("slug", slug).maybeSingle();
+  return audioVersionFrom(data?.audio);
+}
+
 export async function listRemoteFaqs(): Promise<CampusFaq[]> {
   const client = getSupabaseAdmin();
   if (!client) return [];
   const { data, error } = await client
     .from("campus_faqs")
     .select(
-      "id,slug,category,aliases,question_en,question_zh_hk,question_zh_cn,answer_en,answer_zh_hk,answer_zh_cn,links,emotion,motion",
+      "id,slug,category,aliases,question_en,question_zh_hk,question_zh_cn,answer_en,answer_zh_hk,answer_zh_cn,links,emotion,motion,audio",
     )
     .order("updated_at", { ascending: false });
   if (error) return [];

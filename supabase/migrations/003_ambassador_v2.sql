@@ -48,8 +48,11 @@ create table if not exists public.campus_faqs (
   emotion text not null default 'happy',
   motion text,
   embedding vector(1024),
+  audio jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+alter table public.campus_faqs add column if not exists audio jsonb not null default '{}'::jsonb;
 
 create index if not exists campus_faqs_embedding_hnsw_idx
   on public.campus_faqs using hnsw (embedding vector_cosine_ops);
