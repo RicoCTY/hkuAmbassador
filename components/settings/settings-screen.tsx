@@ -3,9 +3,17 @@
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { del } from "idb-keyval";
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerContent,
@@ -15,6 +23,22 @@ import { Link } from "@/i18n/navigation";
 import { clearBrowserFiles } from "@/lib/models/browser-store";
 import { useStage } from "@/stores/stage";
 
+const desktopQuery = "(min-width: 640px)";
+
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia(desktopQuery);
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return isDesktop;
+}
+
 export function SettingsDialog({
   open,
   onOpenChange,
@@ -23,6 +47,7 @@ export function SettingsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("settings");
+  const isDesktop = useIsDesktop();
 
   async function clearCaches() {
     await clearBrowserFiles();
@@ -33,15 +58,33 @@ export function SettingsDialog({
     onOpenChange(false);
   }
 
+  const clearButton = (
+    <Button type="button" variant="outline" className="w-fit gap-1.5" onClick={() => void clearCaches()}>
+      <Trash2 className="size-4" />
+      {t("clearCache")}
+    </Button>
+  );
+
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="rounded-2xl border-black/[0.06] bg-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("storageTitle")}</DialogTitle>
+            <DialogDescription className="leading-6">{t("storageBody")}</DialogDescription>
+          </DialogHeader>
+          {clearButton}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="rounded-t-3xl border-black/[0.06] bg-white px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <DrawerTitle className="px-1 pt-2 text-base">{t("storageTitle")}</DrawerTitle>
         <p className="px-1 pt-2 text-sm leading-6 text-muted-foreground">{t("storageBody")}</p>
-        <Button type="button" variant="outline" className="mt-4 mb-2 w-fit gap-1.5" onClick={() => void clearCaches()}>
-          <Trash2 className="size-4" />
-          {t("clearCache")}
-        </Button>
+        <div className="mt-4 mb-2">{clearButton}</div>
       </DrawerContent>
     </Drawer>
   );
