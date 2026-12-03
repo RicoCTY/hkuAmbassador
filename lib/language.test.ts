@@ -30,5 +30,9 @@ describe("parseSenseVoiceOutput", () => {
       emotion: "happy",
       text: "Where is the library?",
     });
+    expect(parseSenseVoiceOutput("我好肚饿可唔可以推荐啲餐厅", "zh-HK", { lang: "yue" })).toMatchObject({
+      language: "zh-HK",
+      text: "我好肚餓可唔可以推薦啲餐廳",
+    });
   });
 });

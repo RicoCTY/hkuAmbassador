@@ -1,3 +1,4 @@
+import { foldToSimplified } from "@/lib/chinese-script";
 import type { Passage } from "@/lib/prompt";
 import type { QuickLink } from "@/lib/rag/faq-utils";
 
@@ -5,15 +6,17 @@ const EATERIES = "https://catering.hku.hk/en/eateries/";
 const MAP = "https://www.maps.hku.hk/";
 const CYM_ROUTE = "https://www.cedars.hku.hk/CYMCC/plan-your-visit/getting-there";
 
-const cymQuery = /cym|香江冰室|hong kong daily|chong yuet ming/i;
-const foodQuery = /canteen|eatery|restaurant|食堂|飯堂|饭堂|餐廳|餐厅|食飯|冰室|starbucks|subway|譚仔|聚英|kebab|bijas|咖啡/i;
-const routeAsk = /點去|点去|點樣去|点样去|怎樣去|怎样去|怎麼去|怎么去|如何去|喺邊|喺边|在哪|which floor|how (?:do i |to )?get|where is/i;
+const cymQuery = /cym|香江冰室|hong kong daily|chong yuet ming|庄月明/i;
+const foodQuery =
+  /canteen|eatery|eateries|restaurant|dining|hungry|food|lunch|dinner|breakfast|cafe|coffee|食堂|饭堂|餐厅|食饭|吃饭|肚饿|饿|揾食|找吃|嘢食|食嘢|冰室|starbucks|subway|谭仔|聚英|kebab|bijas|咖啡|素食|三文治/i;
+const routeAsk = /点去|点样去|怎样去|怎么去|如何去|喺边|在哪|which floor|how (?:do i |to )?get|where is/i;
 const foodMenuAsk =
-  /有咩食|有什麼吃|有什么吃|有啲咩|有哪些|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|邊度食|哪里吃|哪里吃饭/i;
+  /有咩食|有什么吃|有啲咩|有哪些|可以食|可以吃|推荐|推介|肚饿|好饿|想食|想吃|hungry|recommend|suggest|where (?:can i |to )?eat|what (?:to |can i )?eat|边度食|哪里吃|哪里吃饭/i;
 
 export function linkInsteadOfGuess(query: string) {
-  if (foodMenuAsk.test(query)) return false;
-  return (cymQuery.test(query) || foodQuery.test(query)) && routeAsk.test(query);
+  const folded = foldToSimplified(query);
+  if (foodMenuAsk.test(folded)) return false;
+  return (cymQuery.test(folded) || foodQuery.test(folded)) && routeAsk.test(folded);
 }
 
 export function linkReply(language: "en" | "zh-HK" | "zh-CN") {
@@ -39,10 +42,11 @@ export function guideLinks(query: string, passages: Passage[]): QuickLink[] {
     if (passage.sourceUrl) add(passage.title || passage.sourceUrl, passage.sourceUrl);
   }
 
-  if (cymQuery.test(query)) {
+  const folded = foldToSimplified(query);
+  if (cymQuery.test(folded)) {
     add("CYM Canteen route", CYM_ROUTE);
     add("All campus eateries", EATERIES);
-  } else if (foodQuery.test(query)) {
+  } else if (foodQuery.test(folded)) {
     add("All campus eateries", EATERIES);
     add("Campus map", MAP);
   }

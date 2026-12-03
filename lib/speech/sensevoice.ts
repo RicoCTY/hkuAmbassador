@@ -1,3 +1,4 @@
+import { cantoneseToTraditional } from "@/lib/chinese-script";
 import { detectLanguage, languageFromSenseVoiceTag, type ReplyLanguage } from "@/lib/language";
 
 export type SenseVoiceResult = {
@@ -25,9 +26,12 @@ export function parseSenseVoiceOutput(
     languageFromSenseVoiceTag(model?.lang) ?? languageFromSenseVoiceTag(langTag) ?? detectLanguage(cleanText, fallback);
 
   const modelEmotion = model?.emotion?.replace(/[<|!>]/g, "").trim().toLowerCase();
+  // SenseVoice Small's token vocabulary is Simplified Chinese even when recognizing Cantonese (yue).
+  // Convert Cantonese transcripts back to HK Traditional Chinese for display and consistent prompting.
+  const text = language === "zh-HK" ? cantoneseToTraditional(cleanText) : cleanText;
 
   return {
-    text: cleanText,
+    text,
     language,
     emotion: modelEmotion || (emotionTag ? emotionTag.toLowerCase() : null),
   };

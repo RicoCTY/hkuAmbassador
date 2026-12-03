@@ -1,19 +1,21 @@
+import { foldToSimplified } from "@/lib/chinese-script";
+
 const anaphora =
-  /嗰|那里|那裡|那儿|那兒|\bthere\b|\bthat\b|佢|呢度|呢個|這個|这个|同一個|同一个/;
+  /嗰|那里|那儿|\bthere\b|\bthat\b|\bwhich one\b|\bwhat else\b|\bany other|佢|呢度|呢个|这个|同一个|仲有冇|仲有咩|还有吗|其他呢|边间好|哪家好|近唔近|近不近/i;
 
 const namedPlace =
-  /圖書館|图书馆|博物館|博物馆|餐廳|餐厅|飯堂|饭堂|本部|紅牆|红墙|百周|港鐵|港铁|地鐵|地铁|學院|学院|mtr|library|museum|canteen|centennial|main building|exit\s*[ac]/i;
+  /图书馆|博物馆|餐厅|饭堂|本部|红墙|百周|港铁|地铁|学院|mtr|library|museum|canteen|centennial|main building|exit\s*[ac]/i;
 
 /**
  * A short question that only makes sense together with the previous place.
  * "總圖書館幾點開" names the place, so it is a new question.
  */
 export function isFollowUp(text: string) {
-  const query = text.trim();
+  const query = foldToSimplified(text.trim());
   if (!query || query.length > 40) return false;
   if (anaphora.test(query)) return true;
   if (namedPlace.test(query)) return false;
-  return /幾點|几点|開唔開|开不开|what time|opening hours|何時|何时|\bwhen\b|\bhours\b|營業|营业|點樣去|点样去|點去|点去|怎樣去|怎样去|怎麼去|怎么去|how (?:do i |to )?get there/.test(
+  return /几点|开不开|开唔开|what time|opening hours|何时|\bwhen\b|\bhours\b|营业|点样去|点去|怎样去|怎么去|how (?:do i |to )?get there/i.test(
     query,
   );
 }

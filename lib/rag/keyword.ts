@@ -1,3 +1,4 @@
+import { foldToSimplified } from "@/lib/chinese-script";
 import type { Passage } from "@/lib/prompt";
 import type { CampusFaq } from "@/lib/rag/faq-utils";
 
@@ -32,7 +33,7 @@ const stopwords = new Set([
  * CJK-bigram + Latin word tokenizer suitable for English, Traditional/Simplified Chinese, and Cantonese.
  */
 export function tokenize(input: string): string[] {
-  const lower = input.toLowerCase();
+  const lower = foldToSimplified(input).toLowerCase();
   const words = lower
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 1 && !stopwords.has(word) && !/^\p{Script=Han}+$/u.test(word));
@@ -108,10 +109,131 @@ export function bm25Rank<T>(
     .slice(0, limit);
 }
 
+const topicExpansions: { pattern: RegExp; terms: string }[] = [
+  {
+    pattern:
+      /肚餓|肚饿|好餓|好饿|餓咗|饿了|食飯|吃饭|搵食|找吃|嘢食|野食|食嘢|吃东西|餐廳|餐厅|飯堂|饭堂|食堂|美食|下午茶|早餐|午餐|晚餐|宵夜|茶餐廳|茶餐厅|冰室|食啲咩|吃什么|想食|想吃|hungry|starving|food|eat|dining|lunch|dinner|breakfast|snack|restaurant|canteen|eatery|eateries/i,
+    terms:
+      "Campus eateries dining restaurant canteen TamJai SamGor Subway Starbucks CYM Canteen Hong Kong Daily Union Restaurant JuYing Tai 27 Kebab House BIJAS Vegetarian Asian Gourmet Urban Coffee Roaster so330 Composite Building Centennial Campus Main Campus Sassoon Road",
+  },
+  {
+    pattern: /咖啡|飲嘢|喝咖啡|奶茶|飲茶|starbucks|星巴克|cafe|coffee|latte|espresso|drink/i,
+    terms:
+      "Campus eateries Starbucks Coffee Urban Coffee Roaster so330 Composite Building Library Building Old Wing William M.W. Mong Block",
+  },
+  {
+    pattern: /素食|食素|吃素|齋|斋|vegetarian|vegan|salad|healthy/i,
+    terms: "Campus eateries BIJAS Vegetarian Run Run Shaw Tower Centennial Campus Wholesome Hub",
+  },
+  {
+    pattern: /譚仔|谭仔|米線|米线|noodle|asian/i,
+    terms: "Campus eateries TamJai SamGor Asian Gourmet Jockey Club Tower Run Run Shaw Tower Centennial Campus Exit C1",
+  },
+  {
+    pattern: /香江|冰室|cym|莊月明|庄月明/i,
+    terms: "CYM Canteen Hong Kong Daily Chong Yuet Ming Cultural Centre Amenities Centre Exit A2 footbridge",
+  },
+  {
+    pattern: /聚英|太古|方樹泉|方树泉|kebab|清真|halal/i,
+    terms: "Campus eateries JuYing Tai 27 Kebab House Fong Shu Chuen Amenities Centre Swire Building Ebeneezer",
+  },
+  {
+    pattern: /三文治|三明治|subway|sandwich|快餐|輕食|轻食/i,
+    terms: "Campus eateries Subway Kiosk Sandwich Club Run Run Shaw Podium Laboratory Block alfafa bistro",
+  },
+  {
+    pattern: /學生會|学生会|union|黃克競|黄克竞/i,
+    terms: "Campus eateries Union Restaurant Haking Wong Building podium",
+  },
+  {
+    pattern: /韓|韩|korean|台式|台灣|台湾|tai/i,
+    terms: "Campus eateries OORI HANSIK TAI TAI FOODTOPIA Composite Building",
+  },
+  {
+    pattern: /圖書館|图书馆|溫書|温书|自修|自習|自习|借書|借书|睇書|看书|靜|安静|library|libraries|study|reading/i,
+    terms:
+      "HKU Libraries Main Library Chi Wah Learning Commons Music Library Dental Library Law Library Yu Chun Keung Medical Library Run Run Shaw Tower",
+  },
+  {
+    pattern: /智華|智华|學習共享|学习共享|learning commons|cwlc/i,
+    terms: "Chi Wah Learning Commons Centennial Campus study space",
+  },
+  {
+    pattern:
+      /博物館|博物馆|展覽|展览|藝術|艺术|參觀|参观|打卡|影相|拍照|行下|逛逛|景點|景点|好睇|好玩|睇乜|看什么|落雨|下雨|室內|室内|第一次|tour|visit|museum|gallery|art|exhibition|sightseeing|walk|rain|indoor/i,
+    terms:
+      "Visiting HKU Campus places Main Building Loke Yew Hall Red Wall Centennial Campus University Museum and Art Gallery Fung Ping Shan Building Stephen Hui Geological Museum Hong Kong Biodiversity Museum",
+  },
+  {
+    pattern: /紅牆|红墙|紅場|红场|red wall|百周年|百週年/i,
+    terms: "Centennial Campus Red Wall Exit C1 Jockey Club Tower Run Run Shaw Tower Chi Wah Learning Commons",
+  },
+  {
+    pattern: /本部|陸佑堂|陆佑堂|鐘樓|钟楼|main building|loke yew/i,
+    terms: "Main Building Loke Yew Hall Exit A2 University Street Pokfulam Road",
+  },
+  {
+    pattern: /地質|地质|化石|礦石|矿石|石頭|石头|geolog/i,
+    terms: "HKU museums Stephen Hui Geological Museum James Hsioung Lee Science Building",
+  },
+  {
+    pattern: /生物|標本|标本|動物|动物|昆蟲|昆虫|biodivers/i,
+    terms: "HKU museums Hong Kong Biodiversity Museum Kadoorie Biological Sciences Building",
+  },
+  {
+    pattern: /美術|美术|文物|陶瓷|書畫|书画|umag|馮平山|冯平山/i,
+    terms: "University Museum and Art Gallery UMAG Fung Ping Shan Building Bonham Road",
+  },
+  {
+    pattern: /港鐵|港铁|地鐵|地铁|出口|點去|点去|點樣去|点样去|怎麼去|怎么去|邊度|哪里|在哪|地址|位置|交通|巴士|的士|mtr|exit|station|bus|taxi|direction|address|location|campus/i,
+    terms:
+      "Where HKU is HKU campuses Pokfulam Road HKU Station Exit A2 Exit C1 Main Campus Centennial Campus Sassoon Road",
+  },
+  {
+    pattern: /沙宣道|瑪麗|玛丽|醫學院|医学院|sassoon|medical|醫院|医院/i,
+    terms: "HKU campuses Sassoon Road Campus William M.W. Mong Block Laboratory Block",
+  },
+  {
+    pattern:
+      /學院|学院|學系|学系|專業|专业|科目|讀咩|读什么|課程|课程|文學院|理學院|工學院|工程|商學院|經管|法學院|法律|醫學院|醫學|牙醫|牙科|建築|教育|社會科學|計算機|電腦|數據|人工智能|faculty|faculties|school|department|major|programme|program|subject|arts|science|engineering|business|law|medicine|dentistry|architecture|education|computing/i,
+    terms:
+      "HKU faculties and schools Architecture Arts Business Economics Computing Data Science Dentistry Education Engineering Law Medicine Science Social Sciences",
+  },
+  {
+    pattern:
+      /入學|入学|申請|申请|報讀|报读|招生|收生|聯招|联招|成績|成绩|分數|分数|學費|学费|獎學金|奖学金|研究生|碩士|硕士|本科|admiss|apply|application|jupas|non-jupas|dse|ib|tuition|scholarship|undergraduate|postgraduate/i,
+    terms: "Undergraduate admissions HKU apply JUPAS Non-JUPAS international",
+  },
+  {
+    pattern:
+      /歷史|历史|創校|创校|年份|幾時|什么时候|幾大|多大|幾多學生|多少学生|人數|人数|排名|簡介|简介|咩大學|什么大学|特色|history|founded|size|students|staff|ranking|about|comprehensive|research/i,
+    terms: "About HKU HKU history How large HKU is research-led comprehensive university 1911 students",
+  },
+  {
+    pattern:
+      /宿舍|舍堂|社團|社团|學會|学会|課外活動|课外活动|運動|运动|輔導|辅导|支援|生活|聯絡|联络|聯繫|联系|電話|电话|電郵|电邮|查詢|查询|hall|dorm|club|society|sport|student life|cedars|contact|phone|email|enquiry/i,
+    terms: "CEDARS student life HKU contact halls clubs counselling enquiries",
+  },
+];
+
+/**
+ * Bridges Cantonese / Mandarin / casual English queries to the English campus knowledge corpus
+ * so BM25 retrieval finds the right passages even when the query shares zero words with the note.
+ */
+export function expandQueryForRetrieval(query: string): string {
+  const folded = foldToSimplified(query);
+  const extras: string[] = [];
+  for (const rule of topicExpansions) {
+    if (rule.pattern.test(query) || rule.pattern.test(folded)) extras.push(rule.terms);
+  }
+  return extras.length > 0 ? `${query}\n${extras.join(" ")}` : query;
+}
+
 export function keywordRetrieve(query: string, passages: Passage[], limit = 4): Passage[] {
-  return bm25Rank(query, passages, (passage) => `${passage.title}\n${passage.content}`, { limit }).map(
-    (entry) => entry.item,
-  );
+  const expanded = expandQueryForRetrieval(query);
+  return bm25Rank(expanded, passages, (passage) => `${passage.title}\n${passage.title}\n${passage.content}`, {
+    limit,
+  }).map((entry) => entry.item);
 }
 
 export type ClientFaqMatch = {
@@ -250,9 +372,9 @@ const gluePhrases = [
 ].sort((a, b) => b.length - a.length);
 
 function leftoverTopic(query: string, alias: string) {
-  let rest = query.toLowerCase().replace(alias.toLowerCase(), " ");
+  let rest = foldToSimplified(query).toLowerCase().replace(foldToSimplified(alias).toLowerCase(), " ");
   for (const phrase of gluePhrases) {
-    const bit = phrase.toLowerCase();
+    const bit = foldToSimplified(phrase).toLowerCase();
     if (/\p{Script=Han}/u.test(bit)) rest = rest.replaceAll(bit, " ");
     else rest = rest.replace(new RegExp(`\\b${bit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), " ");
   }
@@ -264,18 +386,21 @@ function asksOnlyWhere(query: string, alias: string) {
 }
 
 function bestAliasScore(query: string, faq: CampusFaq) {
-  const questions = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn].map((item) => item.toLowerCase());
-  if (questions.some((item) => item === query)) return 1;
+  const foldedQuery = foldToSimplified(query);
+  const questions = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn].map((item) =>
+    foldToSimplified(item).toLowerCase(),
+  );
+  if (questions.some((item) => item === foldedQuery)) return 1;
   let best = 0;
   for (const alias of faq.aliases) {
-    const candidate = alias.trim().toLowerCase();
+    const candidate = foldToSimplified(alias.trim()).toLowerCase();
     if (!candidate) continue;
-    if (query === candidate) return 1;
-    if (candidate.length < 2 || !query.includes(candidate)) continue;
-    const coverage = candidate.length / Math.max(query.length, 1);
-    const score = genericAliases.has(candidate) ? coverage * 0.45 : Math.min(0.97, 0.42 + coverage * 0.55);
-    const located =
-      !genericAliases.has(candidate) && candidate.length >= 2 && asksOnlyWhere(query, candidate) ? 0.93 : 0;
+    if (foldedQuery === candidate) return 1;
+    if (candidate.length < 2 || !foldedQuery.includes(candidate)) continue;
+    const coverage = candidate.length / Math.max(foldedQuery.length, 1);
+    const isGeneric = genericAliases.has(alias.trim().toLowerCase()) || genericAliases.has(candidate);
+    const score = isGeneric ? coverage * 0.45 : Math.min(0.97, 0.42 + coverage * 0.55);
+    const located = !isGeneric && candidate.length >= 2 && asksOnlyWhere(foldedQuery, candidate) ? 0.93 : 0;
     best = Math.max(best, score, located);
   }
   return best;
@@ -286,11 +411,11 @@ function bestAliasScore(query: string, faq: CampusFaq) {
  * A generic alias such as "圖書館" or "幾點開" cannot carry a question that also names something else.
  */
 export function scoreFaqCandidate(query: string, faq: CampusFaq) {
-  const normalized = query.trim().toLowerCase();
+  const normalized = foldToSimplified(query.trim()).toLowerCase();
   if (!normalized || normalized.length > 160) return 0;
 
   const alias = bestAliasScore(normalized, faq);
-  const faqText = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n");
+  const faqText = foldToSimplified([faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n"));
   const queryTokens = contentTokens(normalized);
   const faqTokens = new Set(contentTokens(faqText));
   const faqPlain = faqText.toLowerCase();
@@ -313,14 +438,15 @@ export function scoreFaqCandidate(query: string, faq: CampusFaq) {
  * Tier 0 matcher. Returns a match only when one FAQ clearly covers the question.
  */
 const generalFoodList =
-  /有咩食|有什麼吃|有什么吃|有啲咩餐廳|有什麼餐廳|有什么餐厅|有哪些餐廳|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|what restaurants|邊度食|哪里吃|哪里吃饭/i;
+  /有咩食|有什么吃|有啲咩餐厅|有什么餐厅|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|what restaurants|边度食|哪里吃|哪里吃饭/i;
 const specificFoodOutlet =
-  /譚仔|聚英|starbucks|subway|cym|香江|grove|kebab|bijas|urban coffee|union restaurant|wholesome|sandwich club|1887|so330|vending|ebeneezer|ebeneezers/i;
+  /谭仔|聚英|starbucks|subway|cym|香江|grove|kebab|bijas|urban coffee|union restaurant|wholesome|sandwich club|1887|so330|vending|ebeneezer|ebeneezers/i;
 
 export function matchFaqClient(query: string, faqs: CampusFaq[]): ClientFaqMatch | null {
   if (!query.trim() || faqs.length === 0) return null;
 
-  if (generalFoodList.test(query) && !specificFoodOutlet.test(query)) {
+  const folded = foldToSimplified(query);
+  if (generalFoodList.test(folded) && !specificFoodOutlet.test(folded)) {
     const menu = faqs.find((faq) => faq.slug === "campus-eateries");
     if (menu) return { faq: menu, confidence: 0.95 };
   }

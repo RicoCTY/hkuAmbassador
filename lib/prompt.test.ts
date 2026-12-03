@@ -42,6 +42,8 @@ describe("prompts", () => {
     expect(containsInventedPlace("可以去許士芬地質博物館。")).toBe(false);
     expect(containsInventedPlace("去黃克競平台影相。")).toBe(true);
     expect(containsInventedPlace("由馮平山樓地下入。")).toBe(false);
+    expect(containsInventedPlace("肚餓可以去飯堂或者香江冰室食嘢。")).toBe(false);
+    expect(containsInventedPlace("校園入面有唔少食堂同博物館。")).toBe(false);
   });
 
   it("drops only the sentence that invents a building", () => {

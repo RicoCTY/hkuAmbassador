@@ -61,6 +61,13 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("What is the faculty of law?", faqs)?.faq.slug).toBe("faculty-law");
     expect(linkInsteadOfGuess("港大入面有啲咩餐廳可以食")).toBe(false);
     expect(linkInsteadOfGuess("點樣去譚仔")).toBe(true);
+    // Simplified-script Cantonese output from SenseVoice Small must match identically
+    expect(matchFaqClient("点样去谭仔", faqs)?.faq.slug).toBe("jockey-club-tower-food");
+    expect(matchFaqClient("红墙喺边度", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("港大入面有啲咩餐厅可以食", faqs)?.faq.slug).toBe("campus-eateries");
+    expect(matchFaqClient("点样去聚英台", faqs)?.faq.slug).toBe("fong-shu-chuen-food");
+    expect(matchFaqClient("美术博物馆几点开", faqs)?.faq.slug).toBe("umag");
+    expect(linkInsteadOfGuess("我好肚饿可唔可以推荐啲餐厅")).toBe(false);
   });
 
   it("returns null for complex or unrelated queries so they route to LLM + RAG", () => {

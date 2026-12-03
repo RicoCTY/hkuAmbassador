@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     }
 
     // Tier 2: Hybrid RAG + DeepSeek. Follow-ups retrieve with the previous place attached.
-    const passages = await retrieve(route.retrievalText, 3, route.queryEmbedding);
+    const passages = await retrieve(route.retrievalText, 6, route.queryEmbedding);
     const links = guideLinks(query, passages);
 
     const headers: Record<string, string> = {
@@ -134,8 +134,8 @@ export async function POST(request: Request) {
     const result = streamText({
       model,
       system,
-      temperature: 0.2,
-      maxOutputTokens: 320,
+      temperature: 0.3,
+      maxOutputTokens: 420,
       messages: parsed.data.messages,
     });
 
