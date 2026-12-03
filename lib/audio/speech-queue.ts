@@ -2,6 +2,7 @@ import type { Profile } from "wlipsync";
 import { createLive2DLipSync } from "@/lib/audio/lipsync";
 import profileJson from "@/lib/audio/wlipsync-profile.json";
 import type { ReplyLanguage } from "@/lib/language";
+import { stripSourceCitations } from "@/lib/prompt";
 
 const profile = profileJson as Profile;
 const lipSyncOptions = { mouthUpdateIntervalMs: 50, mouthLerpWindowMs: 50 } as const;
@@ -12,7 +13,7 @@ const lipSyncOptions = { mouthUpdateIntervalMs: 50, mouthLerpWindowMs: 50 } as c
 export function extractSpeakableSentences(buffer: string, flush = false): { sentences: string[]; remainder: string } {
   const sentences: string[] = [];
   let cursor = 0;
-  const matcher = /[。！？!?\n]+|(?<=\S)\.(?:\s+|$)/g;
+  const matcher = /[。！？!?\n]+|(?<=\S)\.(?:\s+|$)|[，、；,;]/g;
   let match: RegExpExecArray | null;
 
   while ((match = matcher.exec(buffer)) !== null) {
@@ -163,11 +164,11 @@ export function createSpeechQueue(language: ReplyLanguage, callbacks: SpeechQueu
 
   function enqueue(sentence: string, cacheKey?: string) {
     if (cancelled) return;
-    const cleaned = sentence
-      .replace(/\[mood:[^\]]+\]/gi, "")
-      .replace(/[*_`#]/g, "")
-      .trim()
-      .slice(0, 600);
+    const cleaned = stripSourceCitations(
+      sentence
+        .replace(/\[mood:[^\]]+\]/gi, "")
+        .replace(/[*_`#]/g, ""),
+    ).slice(0, 280);
     if (!cleaned) return;
 
     const audioPromise = fetch("/api/tts", {
@@ -180,6 +181,12 @@ export function createSpeechQueue(language: ReplyLanguage, callbacks: SpeechQueu
 
     queue.push(audioPromise);
     draining ??= drain();
+  }
+
+  function enqueueReply(text: string, cachePrefix?: string) {
+    const { sentences } = extractSpeakableSentences(stripSourceCitations(text), true);
+    const parts = sentences.length > 0 ? sentences : [text];
+    parts.forEach((part, index) => enqueue(part, cachePrefix ? `${cachePrefix}:${index}` : undefined));
   }
 
   async function waitUntilDone() {
@@ -202,5 +209,5 @@ export function createSpeechQueue(language: ReplyLanguage, callbacks: SpeechQueu
     }
   }
 
-  return { enqueue, waitUntilDone, stop };
+  return { enqueue, enqueueReply, waitUntilDone, stop };
 }

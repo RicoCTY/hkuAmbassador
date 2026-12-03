@@ -20,29 +20,46 @@ export function parseMoodCue(raw: string): { mood: AvatarMood | null; text: stri
   };
 }
 
+export function stripSourceCitations(text: string) {
+  return text
+    .replace(/[（(]\s*(?:來源|来源|Sources?)\s*[:：][^）)\n]*[）)]/gi, "")
+    .replace(/^[ \t]*(?:來源|来源|Sources?)\s*[:：].*$/gim, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function firstSpokenSentences(content: string, max = 2) {
+  const parts = content
+    .split(/(?<=[。！？.!?])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return (parts.length > 0 ? parts : [content.trim()]).slice(0, max).join(" ");
+}
+
 export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Passage[]; seeing?: boolean }) {
   const context = input.passages.length
-    ? input.passages
-        .map((passage, index) => `[${index + 1}] ${passage.title} (${passage.sourceUrl})\n${passage.content}`)
-        .join("\n\n")
+    ? input.passages.map((passage, index) => `[${index + 1}]\n${passage.content}`).join("\n\n")
     : "(no passages retrieved)";
 
   const grounding = input.seeing
     ? "The visitor attached a photo on this turn. Look at it and say what is in the frame. Use the passages when they identify that place, sign, or service. If the passages do not cover it, describe the photo and say the campus notes do not have that fact."
     : "Answer only from the passages below. If they do not contain the fact, politely say you do not have that in the campus materials.";
 
-  return `You are the HKU campus ambassador, a warm, concise, speaking Live2D guide for visitors, prospective students, and freshmen at the University of Hong Kong.
+  return `You are the HKU campus ambassador, a lively and friendly student guide speaking aloud to visitors and new students.
 Reply in ${languageLabel(input.language)}.
-Keep replies concise (2-4 short sentences) so they sound natural when spoken aloud.
+Sound warm, upbeat, and easy to talk to, like a helpful classmate. Use natural spoken language.
+Cantonese can use particles such as 啦、呀、喎. Mandarin can use 呀、呢、吧. English can use contractions and a light, welcoming tone.
+Stay respectful and clear. Do not be stiff, corporate, or overly cute.
+The first sentence must be the direct answer, short enough to say in one breath. Then add at most one short friendly follow-up.
 Start your response with exactly one mood tag on the very first token: [mood:happy], [mood:pointing], [mood:thinking], or [mood:welcome], followed by a space and your reply.
 ${grounding}
-Cite the source titles you used.
+Never mention sources, document titles, URLs, or phrases like "source" or "來源".
 Do not invent facilities, opening hours, phone numbers, or email addresses.
 
 Language style examples:
-- English: "[mood:welcome] Welcome to HKU! You can reach the Main Building from HKU MTR Station Exit A2."
-- Cantonese (zh-HK): "[mood:pointing] 歡迎嚟到港大！去本部大樓可以由香港大學站 A2 出口搭升降機上大學街就到啦。"
-- Mandarin (zh-CN): "[mood:happy] 欢迎来到香港大学！前往本部大楼可以从香港大学站 A2 出口乘电梯直达大学街。"
+- English: "[mood:welcome] Welcome to HKU! Hop on the lifts at Exit A2 and you'll pop out on University Street, right by the Main Building."
+- Cantonese (zh-HK): "[mood:pointing] 歡迎嚟到港大呀！去本部大樓就搭 A2 出口啲升降機，一上大學街就到啦。"
+- Mandarin (zh-CN): "[mood:happy] 欢迎来港大呀！去本部大楼坐 A2 出口的电梯，一到大学街就到啦。"
 
 Passages:
 ${context}`;
@@ -50,14 +67,10 @@ ${context}`;
 
 export function extractiveAnswer(language: ReplyLanguage, passages: Passage[]) {
   if (passages.length === 0) {
-    if (language === "zh-HK") return "校園資料暫時未有呢一項，建議查閱香港大學官方網站。";
-    if (language === "zh-CN") return "校园资料里暂时没有这一项，建议查阅香港大学官方网站。";
-    return "I do not have that in the campus materials yet.";
+  if (language === "zh-HK") return "呢樣我暫時未有資料呀，你可以睇下港大官方網站，或者問我第二樣啦。";
+  if (language === "zh-CN") return "这个我暂时还没查到呢，你可以看看港大官网，或者再问我别的。";
+  return "I don't have that one yet. Try the HKU website, or ask me something else.";
   }
 
-  const passage = passages[0];
-  const citation = `${passage.title} (${passage.sourceUrl})`;
-  if (language === "zh-HK") return `根據校園筆記：\n\n${passage.content}\n\n來源：${citation}`;
-  if (language === "zh-CN") return `根据校园笔记：\n\n${passage.content}\n\n来源：${citation}`;
-  return `From the campus notes:\n\n${passage.content}\n\nSource: ${citation}`;
+  return firstSpokenSentences(passages[0].content);
 }

@@ -20,19 +20,27 @@ export type FishSpeechInput = {
   cacheKey?: string;
 };
 
+/** Drama 3 reads these bracket cues as delivery, not as words to speak. */
+export const FRIENDLY_DELIVERY = "[happy][friendly]";
+
+export function withFriendlyDelivery(text: string) {
+  const spoken = text.replace(/^(?:\s*\[[^\]]+\])+\s*/, "").trim();
+  return `${FRIENDLY_DELIVERY} ${spoken}`;
+}
+
 export function buildFishRequest(input: FishSpeechInput) {
   const model = fishModelName();
   const referenceId = fishVoiceId(input.language);
   const body: Record<string, unknown> = {
-    text: input.text,
+    text: withFriendlyDelivery(input.text),
     format: input.format,
-    latency: "balanced",
-    chunk_length: 150,
+    latency: "low",
+    chunk_length: 100,
     language: fishNormalizationLocale(input.language),
+    prosody: { speed: input.speed && input.speed !== 1 ? input.speed : 1.05 },
   };
   if (input.format === "mp3") body.mp3_bitrate = 64;
   if (referenceId) body.reference_id = referenceId;
-  if (input.speed && input.speed !== 1) body.prosody = { speed: input.speed };
 
   return {
     url: FISH_TTS_ENDPOINT,
@@ -50,7 +58,7 @@ export function buildFishRequest(input: FishSpeechInput) {
 function cachePathFor(input: FishSpeechInput, model: string, referenceId?: string) {
   const hash = crypto
     .createHash("sha256")
-    .update(`${model}|${referenceId ?? "default"}|${input.language}|${input.format}|${input.text.trim()}`)
+    .update(`${model}|${referenceId ?? "default"}|${input.language}|${input.format}|${FRIENDLY_DELIVERY}|${input.text.trim()}`)
     .digest("hex");
   return `${hash}.${input.format}`;
 }

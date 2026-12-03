@@ -7,7 +7,7 @@ import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
 import { detectLanguage, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
-import { parseMoodCue, type Passage } from "@/lib/prompt";
+import { parseMoodCue, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
@@ -120,13 +120,16 @@ export function useGuide(locale: ReplyLanguage) {
           onFinish: () => useStage.getState().resetPerformance(),
         });
         speechQueue.current = queue;
-        queue.enqueue(reply, `faq:${clientHit.faq.slug}:${language}`);
+        queue.enqueueReply(reply, `faq:${clientHit.faq.slug}:${language}`);
         await queue.waitUntilDone();
         return;
       }
     }
 
-    const history = turnsNow.slice(-8).map((turn) => ({ role: turn.role, content: turn.text }));
+    const history = turnsNow
+      .slice(-8)
+      .map((turn) => ({ role: turn.role, content: turn.text.trim() }))
+      .filter((turn) => turn.content.length > 0);
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -139,7 +142,6 @@ export function useGuide(locale: ReplyLanguage) {
     }
 
     const routeTier = response.headers.get("X-Route-Tier") ?? "llm_rag";
-    const sources = decodeHeaderJson<Passage[]>(response.headers.get("X-Sources"), []);
     const links = decodeHeaderJson<QuickLink[]>(response.headers.get("X-Quick-Links"), []);
     const cue = decodeHeaderJson<{ mood?: AvatarMood; motion?: string | null } | null>(
       response.headers.get("X-Avatar-Cue"),
@@ -180,8 +182,9 @@ export function useGuide(locale: ReplyLanguage) {
       }
 
       if (moodParsed) {
-        useStage.getState().setPartial(rawReply);
-        const { sentences, remainder } = extractSpeakableSentences(speakBuffer, false);
+        const visible = stripSourceCitations(rawReply);
+        useStage.getState().setPartial(visible);
+        const { sentences, remainder } = extractSpeakableSentences(stripSourceCitations(speakBuffer), false);
         speakBuffer = remainder;
         for (const sentence of sentences) {
           queue.enqueue(sentence);
@@ -191,12 +194,12 @@ export function useGuide(locale: ReplyLanguage) {
 
     const finalParsed = moodParsed ? { mood: null, text: rawReply } : parseMoodCue(rawReply);
     if (finalParsed.mood) useStage.getState().setExpression(finalParsed.mood);
-    const cleanReply = finalParsed.text.trim();
+    const cleanReply = stripSourceCitations(finalParsed.text) || (language === "zh-HK" ? "我聽唔清楚，可唔可以再講一次呀？" : language === "zh-CN" ? "我没听清，可以再说一次吗？" : "I didn't catch that. Could you say it once more?");
 
     if (!moodParsed) {
       speakBuffer = cleanReply;
     }
-    const flushed = extractSpeakableSentences(speakBuffer, true);
+    const flushed = extractSpeakableSentences(stripSourceCitations(speakBuffer), true);
     for (const sentence of flushed.sentences) {
       queue.enqueue(sentence);
     }
@@ -205,7 +208,6 @@ export function useGuide(locale: ReplyLanguage) {
       id: crypto.randomUUID(),
       role: "assistant",
       text: cleanReply,
-      sources,
       links,
       routeTier,
     };

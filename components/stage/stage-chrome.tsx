@@ -353,11 +353,6 @@ export function TranscriptList() {
               ))}
             </div>
           ) : null}
-          {turn.sources?.length ? (
-            <p className="text-xs text-muted-foreground">
-              {t("sources")}: {turn.sources.map((source) => source.title).join(", ")}
-            </p>
-          ) : null}
         </li>
       ))}
     </ol>

@@ -52,6 +52,14 @@ export async function POST(request: Request) {
 
   try {
     const json = await request.json();
+    if (json && typeof json === "object" && Array.isArray(json.messages)) {
+      json.messages = json.messages
+        .filter((message: { content?: unknown }) => typeof message?.content === "string" && message.content.trim().length > 0)
+        .map((message: { role?: unknown; content: string }) => ({
+          role: message.role,
+          content: message.content.trim().slice(0, 8000),
+        }));
+    }
     const parsed = chatRequestSchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid chat request." }, { status: 400 });
@@ -91,7 +99,7 @@ export async function POST(request: Request) {
     }
 
     // Tier 2: Hybrid RAG + DeepSeek
-    const passages = await retrieve(query, 4, route.queryEmbedding);
+    const passages = await retrieve(query, 3, route.queryEmbedding);
     const model = chatModel();
     if (parsed.data.image && !model) {
       return NextResponse.json(
@@ -100,9 +108,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const cited = model ? passages : passages.slice(0, 1);
     const headers: Record<string, string> = {
-      "X-Sources": encodeHeaderJson(cited),
       "X-Quick-Links": encodeHeaderJson([]),
       "Cache-Control": "no-store",
     };
@@ -135,6 +141,7 @@ export async function POST(request: Request) {
     const result = streamText({
       model,
       system,
+      maxOutputTokens: 180,
       messages: messagesWithPhoto(parsed.data.messages, parsed.data.image),
     });
 

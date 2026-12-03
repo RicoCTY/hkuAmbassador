@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, extractiveAnswer, parseMoodCue } from "@/lib/prompt";
+import { buildSystemPrompt, extractiveAnswer, parseMoodCue, stripSourceCitations } from "@/lib/prompt";
 
 const passage = {
   title: "HKU Libraries",
@@ -13,6 +13,7 @@ describe("prompts", () => {
     expect(prompt).toContain("Answer only from the passages");
     expect(prompt).toContain("Run Run Shaw Tower");
     expect(prompt).toContain("English");
+    expect(prompt).not.toContain("Cite the source");
   });
 
   it("lets the model look at a photo and still cite the notes", () => {
@@ -23,7 +24,12 @@ describe("prompts", () => {
 
   it("quotes the passage when no chat model is configured", () => {
     expect(extractiveAnswer("en", [passage])).toContain("Run Run Shaw Tower");
+    expect(extractiveAnswer("en", [passage])).not.toMatch(/Source|來源/);
     expect(extractiveAnswer("zh-HK", [])).toContain("未有");
+  });
+
+  it("removes source lines before the reply is spoken", () => {
+    expect(stripSourceCitations("本部大樓喺大學街。（來源：About HKU）")).toBe("本部大樓喺大學街。");
   });
 
   it("parses and strips leading mood cues", () => {
