@@ -3,35 +3,15 @@
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { del } from "idb-keyval";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Slider } from "@/components/ui/slider";
+import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { clearBrowserFiles } from "@/lib/models/browser-store";
-import type { GuideSettings } from "@/lib/settings/schema";
-import { useSettings } from "@/stores/settings";
 import { useStage } from "@/stores/stage";
 
 export function SettingsScreen() {
   const t = useTranslations("settings");
-  const tips = useTranslations("tips");
-  const settings = useSettings();
-
-  useEffect(() => {
-    void useSettings.getState().hydrate();
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty("--hue", String(settings.hue));
-  }, [settings.hue]);
-
-  function patch(partial: Partial<GuideSettings>) {
-    void settings.update(partial);
-  }
 
   async function clearCaches() {
     await clearBrowserFiles();
@@ -56,46 +36,15 @@ export function SettingsScreen() {
       </header>
 
       <Card>
-        <CardHeader>
-          <CardTitle>{t("tips")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="grid gap-2 text-sm leading-6 text-muted-foreground">
-            <li>{tips("one")}</li>
-            <li>{tips("two")}</li>
-            <li>{tips("three")}</li>
-          </ul>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("appearance")}</CardTitle>
-          <CardDescription>{t("hue")}: {settings.hue}°</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="grid gap-3">
-            <Label htmlFor="theme-hue">{t("hue")}</Label>
-            <Slider
-              id="theme-hue"
-              min={0}
-              max={360}
-              step={1}
-              value={[settings.hue]}
-              onValueChange={([value]) => patch({ hue: value ?? 152 })}
-            />
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium">{t("storageTitle")}</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{t("storageBody")}</p>
           </div>
-          <Separator />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium">{t("storageTitle")}</p>
-              <p className="text-xs text-muted-foreground">{t("storageBody")}</p>
-            </div>
-            <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => void clearCaches()}>
-              <Trash2 className="size-4" />
-              {t("clearCache")}
-            </Button>
-          </div>
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => void clearCaches()}>
+            <Trash2 className="size-4" />
+            {t("clearCache")}
+          </Button>
         </CardContent>
       </Card>
     </main>

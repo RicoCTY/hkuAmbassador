@@ -285,8 +285,12 @@ export function StageChrome({
 
             <section className="h-44 overflow-hidden rounded-2xl border border-white/65 bg-white/45 shadow-[0_8px_32px_rgba(16,32,24,0.08)] backdrop-blur-sm">
               {turns.length === 0 && !partial ? (
-                <div className="flex h-full flex-col justify-end gap-2 px-3.5 py-3">
-                  <p className="text-sm leading-5 text-[#1f2e27]">{t("tagline")}</p>
+                <div className="flex h-full flex-col justify-between px-3 py-3">
+                  <div className="flex justify-start">
+                    <p className="max-w-[85%] rounded-2xl rounded-bl-md border border-black/[0.05] bg-white/80 px-3.5 py-2.5 text-sm leading-6 text-foreground backdrop-blur-sm">
+                      {t("tagline")}
+                    </p>
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {starterChips[locale].map((chip) => (
                       <button
