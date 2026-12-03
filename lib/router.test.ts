@@ -32,6 +32,9 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("what to see on campus", faqs)?.faq.slug).toBe("places-to-walk");
     expect(matchFaqClient("港大喺邊度", faqs)?.faq.slug).toBe("where-is-hku");
     expect(matchFaqClient("Where is HKU?", faqs)?.faq.slug).toBe("where-is-hku");
+    expect(matchFaqClient("港大係一間咩大學", faqs)?.faq.slug).toBe("what-kind-of-university");
+    expect(matchFaqClient("港大是一所什么大学", faqs)?.faq.slug).toBe("what-kind-of-university");
+    expect(matchFaqClient("What kind of university is HKU?", faqs)?.faq.slug).toBe("what-kind-of-university");
     expect(matchFaqClient("港大幾時創校", faqs)?.faq.slug).toBe("hku-founded");
     expect(matchFaqClient("美術博物館幾點開", faqs)?.faq.slug).toBe("umag");
     expect(matchFaqClient("港大有幾多個校園", faqs)?.faq.slug).toBe("hku-campuses");
@@ -44,6 +47,12 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("where is starbucks", faqs)?.faq.slug).toBe("which-starbucks");
     expect(matchFaqClient("邊度食飯", faqs)?.faq.slug).toBe("campus-eateries");
     expect(matchFaqClient("港大入面有啲咩餐廳可以食", faqs)?.faq.slug).toBe("campus-eateries");
+    expect(matchFaqClient("How can I get to the centennial campus?", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("百周年校园怎么走", faqs)?.faq.slug).toBe("centennial-campus");
+    expect(matchFaqClient("港大有什么餐厅可以吃", faqs)?.faq.slug).toBe("campus-eateries");
+    expect(matchFaqClient("What restaurants can I eat at HKU?", faqs)?.faq.slug).toBe("campus-eateries");
+    expect(matchFaqClient("文学院在哪里", faqs)?.faq.slug).toBe("faculty-arts");
+    expect(matchFaqClient("What is the faculty of law?", faqs)?.faq.slug).toBe("faculty-law");
     expect(linkInsteadOfGuess("港大入面有啲咩餐廳可以食")).toBe(false);
     expect(linkInsteadOfGuess("點樣去譚仔")).toBe(true);
   });

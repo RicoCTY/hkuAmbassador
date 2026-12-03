@@ -144,12 +144,108 @@ function contentTokens(input: string) {
   return tokenize(input).filter((token) => token.length >= 2);
 }
 
-const locationGlue =
-  /^(?:喺邊度|喺边度|喺邊|喺边|在哪裡|在哪里|在哪兒|在哪儿|在哪|點樣去|点样去|點去|点去|怎樣去|怎样去|怎麼去|怎么去|如何去|點行|点行|whereis|howtoget|howdoiget)*$/iu;
+const gluePhrases = [
+  "where can i find",
+  "where can i",
+  "where is the",
+  "where is",
+  "where are",
+  "how's",
+  "how do i get to the",
+  "how do i get to",
+  "how can i get to the",
+  "how can i get to",
+  "how to get to the",
+  "how to get to",
+  "how do i go to",
+  "which way to the",
+  "which way to",
+  "what is the",
+  "what is",
+  "what's the",
+  "tell me about the",
+  "tell me about",
+  "can you tell me",
+  "香港大學入面",
+  "香港大学里面",
+  "港大入面",
+  "港大里面",
+  "港大裡面",
+  "喺邊度",
+  "喺边度",
+  "喺邊",
+  "喺边",
+  "在哪裡",
+  "在哪里",
+  "在哪兒",
+  "在哪儿",
+  "在什麼地方",
+  "在什么地方",
+  "在哪",
+  "點樣去",
+  "点样去",
+  "怎樣去",
+  "怎样去",
+  "怎麼走",
+  "怎么走",
+  "怎麼去",
+  "怎么去",
+  "如何去",
+  "點去",
+  "点去",
+  "點行",
+  "点行",
+  "係咩",
+  "是什么",
+  "是什麼",
+  "有什麼吃",
+  "有什么吃",
+  "有咩食",
+  "可以食",
+  "可以吃",
+  "幾點開",
+  "几点开",
+  "開放時間",
+  "开放时间",
+  "香港大學",
+  "香港大学",
+  "university of hong kong",
+  "港大",
+  "hku",
+  "please",
+  "there",
+  "about",
+  "the",
+  "can",
+  "are",
+  "for",
+  "and",
+  "to",
+  "at",
+  "in",
+  "on",
+  "of",
+  "me",
+  "my",
+  "do",
+  "is",
+  "a",
+  "an",
+  "i",
+].sort((a, b) => b.length - a.length);
+
+function leftoverTopic(query: string, alias: string) {
+  let rest = query.toLowerCase().replace(alias.toLowerCase(), " ");
+  for (const phrase of gluePhrases) {
+    const bit = phrase.toLowerCase();
+    if (/\p{Script=Han}/u.test(bit)) rest = rest.replaceAll(bit, " ");
+    else rest = rest.replace(new RegExp(`\\b${bit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), " ");
+  }
+  return rest.replace(/[^\p{L}\p{N}]+/gu, "");
+}
 
 function asksOnlyWhere(query: string, alias: string) {
-  const remainder = query.replace(alias, "").replace(/[\s?？！!。，,]/g, "");
-  return locationGlue.test(remainder);
+  return leftoverTopic(query, alias).length === 0;
 }
 
 function bestAliasScore(query: string, faq: CampusFaq) {
@@ -202,7 +298,7 @@ export function scoreFaqCandidate(query: string, faq: CampusFaq) {
  * Tier 0 matcher. Returns a match only when one FAQ clearly covers the question.
  */
 const generalFoodList =
-  /有咩食|有什麼吃|有什么吃|有啲咩餐廳|有什麼餐廳|有什么餐厅|有哪些餐廳|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|邊度食|哪里吃|哪里吃饭/i;
+  /有咩食|有什麼吃|有什么吃|有啲咩餐廳|有什麼餐廳|有什么餐厅|有哪些餐廳|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|what restaurants|邊度食|哪里吃|哪里吃饭/i;
 const specificFoodOutlet =
   /譚仔|聚英|starbucks|subway|cym|香江|grove|kebab|bijas|urban coffee|union restaurant|wholesome|sandwich club|1887|so330|vending|ebeneezer|ebeneezers/i;
 
@@ -218,10 +314,15 @@ export function matchFaqClient(query: string, faqs: CampusFaq[]): ClientFaqMatch
     .map((faq) => ({ faq, confidence: scoreFaqCandidate(query, faq) }))
     .sort((a, bItem) => bItem.confidence - a.confidence);
 
-  const top = combined[0];
-  const second = combined[1];
-  if (!top || top.confidence < 0.78) return null;
-  if (second && top.confidence - second.confidence < 0.08 && top.confidence < 0.92) return null;
+  return pickConfidentMatch(combined);
+}
 
-  return top;
+export function pickConfidentMatch<T extends { confidence: number }>(ranked: T[]): T | null {
+  const top = ranked[0];
+  const second = ranked[1];
+  if (!top) return null;
+  const gap = second ? top.confidence - second.confidence : 1;
+  if (top.confidence >= 0.9) return top;
+  if (top.confidence >= 0.72 && gap >= 0.12) return top;
+  return null;
 }

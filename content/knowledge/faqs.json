@@ -475,9 +475,9 @@
     "question_en": "What is the HKU Faculty of Dentistry?",
     "question_zh_hk": "港大牙醫學院係咩？",
     "question_zh_cn": "港大牙医学院是什么？",
-    "answer_en": "The Faculty of Dentistry is the only institution in Hong Kong that provides undergraduate and postgraduate dental degrees. Clinical teaching is at the Prince Philip Dental Hospital in Sai Ying Pun, a walk north of the Main Campus. The Dental Library is on 5/F and 6/F there.",
-    "answer_zh_hk": "牙醫學院係香港唯一提供本科同研究生牙科學位嘅院校。臨床教學喺西營盤嘅 Prince Philip Dental Hospital，由本部校園向北行就到。牙醫圖書館喺嗰度 5 樓同 6 樓。",
-    "answer_zh_cn": "牙医学院是香港唯一提供本科和研究生牙科学位的院校。临床教学在西营盘的 Prince Philip Dental Hospital，从本部校园向北走就到。牙医图书馆在那里的 5 楼和 6 楼。",
+    "answer_en": "The Faculty of Dentistry teaches undergraduate and postgraduate dental degrees. Clinical teaching is at the Prince Philip Dental Hospital in Sai Ying Pun, a walk north of the Main Campus. The Dental Library is on 5/F and 6/F there.",
+    "answer_zh_hk": "牙醫學院教本科同研究生牙科學位。臨床教學喺西營盤嘅 Prince Philip Dental Hospital，由本部校園向北行就到。牙醫圖書館喺嗰度 5 樓同 6 樓。",
+    "answer_zh_cn": "牙医学院教本科和研究生牙科学位。临床教学在西营盘的 Prince Philip Dental Hospital，从本部校园向北走就到。牙医图书馆在那里的 5 楼和 6 楼。",
     "links": [
       {
         "label": "Faculty of Dentistry",
@@ -1313,6 +1313,46 @@
     "motion": "point"
   },
   {
+    "slug": "what-kind-of-university",
+    "category": "faq",
+    "aliases": [
+      "what kind of university is hku",
+      "what type of university is hku",
+      "what sort of university is hku",
+      "research-led university",
+      "comprehensive university",
+      "港大係一間咩大學",
+      "港大係點樣嘅大學",
+      "港大係一間點樣嘅大學",
+      "一間咩大學",
+      "港大是一所什么大学",
+      "港大是什么样的大学",
+      "一所什么大学",
+      "研究型綜合大學",
+      "研究型综合大学",
+      "以研究為主導",
+      "以研究为主导"
+    ],
+    "question_en": "What kind of university is HKU?",
+    "question_zh_hk": "港大係一間咩大學？",
+    "question_zh_cn": "港大是一所什么大学？",
+    "answer_en": "HKU is a research-led comprehensive university in Hong Kong. It offers programmes in architecture, arts, business, dentistry, education, engineering, law, and medicine.",
+    "answer_zh_hk": "港大係香港一間以研究為主導嘅綜合大學。佢開辦建築、文學、經管、牙醫、教育、工程、法律同醫學等科目。",
+    "answer_zh_cn": "港大是香港一所研究型综合大学。它开办建筑、文学、经管、牙医、教育、工程、法律和医学等科目。",
+    "links": [
+      {
+        "label": "About HKU",
+        "url": "https://www.hku.hk/about/"
+      },
+      {
+        "label": "HKU Faculties",
+        "url": "https://www.hku.hk/en/academics/faculties"
+      }
+    ],
+    "emotion": "welcome",
+    "motion": "nod"
+  },
+  {
     "slug": "where-is-hku",
     "category": "directions",
     "aliases": [
@@ -1336,9 +1376,9 @@
     "question_en": "Where is the University of Hong Kong?",
     "question_zh_hk": "香港大學喺邊度？",
     "question_zh_cn": "香港大学在哪里？",
-    "answer_en": "HKU's address is The University of Hong Kong, Pokfulam, Hong Kong. The main campuses are on the north-western slopes of Hong Kong Island, along Bonham Road and in Pokfulam. Take the Island Line to HKU Station: Exit A2 for the Main Building, Exit C1 for Centennial Campus.",
-    "answer_zh_hk": "地址係香港薄扶林，香港大學。本部校園同百周年校園喺香港島西北面，般咸道同薄扶林一帶。搭港島線到香港大學站，A2 出口去本部大樓，C1 出口去百周年校園。",
-    "answer_zh_cn": "地址是香港薄扶林，香港大学。本部校园和百周年校园在香港岛西北面，般咸道和薄扶林一带。坐港岛线到香港大学站，A2 出口去本部大楼，C1 出口去百周年校园。",
+    "answer_en": "HKU is a university in Hong Kong. The address is The University of Hong Kong, Pokfulam, Hong Kong. The main campuses are on the north-western slopes of Hong Kong Island, along Bonham Road and in Pokfulam. Take the Island Line to HKU Station: Exit A2 for the Main Building, Exit C1 for Centennial Campus.",
+    "answer_zh_hk": "港大係香港一間大學。地址係香港薄扶林，香港大學。本部校園同百周年校園喺香港島西北面，般咸道同薄扶林一帶。搭港島線到香港大學站，A2 出口去本部大樓，C1 出口去百周年校園。",
+    "answer_zh_cn": "港大是香港的一所大学。地址是香港薄扶林，香港大学。本部校园和百周年校园在香港岛西北面，般咸道和薄扶林一带。坐港岛线到香港大学站，A2 出口去本部大楼，C1 出口去百周年校园。",
     "links": [
       {
         "label": "Contact HKU",

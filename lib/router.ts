@@ -3,7 +3,7 @@ import type { ReplyLanguage } from "@/lib/language";
 import { readBundledFaqs } from "@/lib/rag/corpus";
 import { embedQuery } from "@/lib/rag/embed";
 import { faqAnswerForLanguage, faqQuestionForLanguage, type AvatarMood, type QuickLink } from "@/lib/rag/faq-utils";
-import { matchFaqClient, scoreFaqCandidate } from "@/lib/rag/keyword";
+import { matchFaqClient, pickConfidentMatch, scoreFaqCandidate } from "@/lib/rag/keyword";
 import { activeVectorStore, type FaqMatchRow } from "@/lib/rag/store";
 
 export { faqAnswerForLanguage, faqQuestionForLanguage };
@@ -34,11 +34,7 @@ function chooseFaq(query: string, matches: FaqMatchRow[]): FaqMatchRow | null {
   const ranked = matches
     .map((match) => ({ match, confidence: scoreFaqCandidate(query, match) }))
     .sort((a, b) => b.confidence - a.confidence);
-  const top = ranked[0];
-  const second = ranked[1];
-  if (!top || top.confidence < 0.78) return null;
-  if (second && top.confidence - second.confidence < 0.08 && top.confidence < 0.92) return null;
-  return top.match;
+  return pickConfidentMatch(ranked)?.match ?? null;
 }
 
 function faqDecision(match: FaqMatchRow, language: ReplyLanguage, query: string): RouteDecision {

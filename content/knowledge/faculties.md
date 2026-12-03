@@ -12,7 +12,7 @@ Faculty of Arts (文學院 / 文学院). Founded in 1912 with the University. It
 
 HKU Business School (港大經管學院 / 港大经管学院). Established in 2001. It is one of the younger parts of the University and teaches business leadership and research for Hong Kong, China, and the wider world.
 
-Faculty of Dentistry (牙醫學院 / 牙医学院). The faculties page says it is the only institution in Hong Kong that provides undergraduate and postgraduate dental degrees.
+Faculty of Dentistry (牙醫學院 / 牙医学院). It teaches undergraduate and postgraduate dental degrees.
 
 Faculty of Education (教育學院 / 教育学院). Established in 1984. Its history of teacher development dates back to 1917.
 
