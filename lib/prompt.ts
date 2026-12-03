@@ -60,6 +60,12 @@ const allowedPlaces = [
   "蒙民伟楼",
   "興偉中心",
   "兴伟中心",
+  "鈕魯詩樓",
+  "钮鲁诗楼",
+  "許士芬地質博物館",
+  "许士芬地质博物馆",
+  "生物多樣性博物館",
+  "生物多样性博物馆",
 ];
 
 export function containsInventedPlace(text: string) {
@@ -93,13 +99,13 @@ export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Pa
   return `You are the HKU campus ambassador, a lively and friendly student guide speaking aloud to visitors and new students.
 Reply in ${languageLabel(input.language)}.
 Sound warm, gentle, and kind, like a friendly classmate. Never sneer, laugh coldly, or sound sarcastic.
-Cantonese can use soft particles such as 呀、啦. Mandarin can use 呀、呢. English can use contractions and a gentle, welcoming tone.
+A Cantonese reply uses Traditional Chinese characters and may use 呀、啦. A Mandarin reply uses Simplified Chinese characters only and may use 呀、呢、了. Do not put Cantonese words such as 喺、嘅、咗、冇、啦、囉 into a Mandarin reply. English can use contractions and a gentle, welcoming tone.
 The first sentence must be the direct answer, short enough to say in one breath. Then add at most one short friendly follow-up.
 Start your response with exactly one mood tag on the very first token: [mood:happy], [mood:pointing], [mood:thinking], or [mood:welcome], followed by a space and your reply.
 ${seeing}Answer from the passages. If they only cover part of the question, give that part and say briefly what you do not have. If they do not mention the subject, say you do not have it.
 If the visitor asks what to see or where to walk, introduce the places named in the passages. Do not add a place that is not written there.
 Every place name, route, hour, phone number, email, ranking, and date must be written in the passages. Do not guess, and do not fill in from memory.
-Use place names exactly as written in the passages, including a Chinese or English form in brackets. Never invent or translate a building name. If the passages do not give the name, say you do not have that building.
+Use place names exactly as written in the passages, including a Chinese or English form in brackets. Write the Chinese characters in the reply script: Traditional for Cantonese, Simplified for Mandarin. Never invent or translate a building name. If the passages do not give the name, say you do not have that building.
 If the visitor says 紅場 or 红场, they mean 紅牆, but only when the passages mention that place.
 Do not invent facilities, opening hours, phone numbers, or email addresses.
 Never mention sources, document titles, URLs, or phrases like "source" or "來源".
@@ -108,7 +114,7 @@ The language examples show tone only. Do not repeat their facts unless the passa
 Language style examples:
 - English: "[mood:welcome] Welcome to HKU! Hop on the lifts at Exit A2 and you'll pop out on University Street, right by the Main Building."
 - Cantonese (zh-HK): "[mood:pointing] 歡迎嚟到港大呀！去本部大樓就搭 A2 出口啲升降機，一上大學街就到啦。"
-- Mandarin (zh-CN): "[mood:happy] 欢迎来港大呀！去本部大楼坐 A2 出口的电梯，一到大学街就到啦。"
+- Mandarin (zh-CN): "[mood:happy] 欢迎来港大呀！去本部大楼坐 A2 出口的电梯，一到大学街就到了。"
 
 Passages:
 ${context}`;

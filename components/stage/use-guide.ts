@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
-import { detectLanguage, normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
+import { normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
 import { containsInventedPlace, parseMoodCue, safePlaceReply, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
@@ -83,9 +83,9 @@ export function useGuide(locale: ReplyLanguage) {
     };
   }, []);
 
-  async function answer(text: string, image?: string, detectedLang?: ReplyLanguage) {
+  async function answer(text: string, image?: string) {
     const heard = normalizeVisitorText(text.trim());
-    const language = detectedLang ?? detectLanguage(heard, locale);
+    const language = locale;
     const stage = useStage.getState();
     speechQueue.current?.stop();
 
@@ -237,12 +237,12 @@ export function useGuide(locale: ReplyLanguage) {
     await queue.waitUntilDone();
   }
 
-  async function ask(text: string, image?: string, detectedLang?: ReplyLanguage) {
+  async function ask(text: string, image?: string) {
     const trimmed = text.trim();
     if (!trimmed || busy.current) return;
     busy.current = true;
     try {
-      await answer(trimmed, image, detectedLang);
+      await answer(trimmed, image);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The guide could not answer.";
       useStage.getState().setError(message);
@@ -258,7 +258,7 @@ export function useGuide(locale: ReplyLanguage) {
     if (!Ctor) return false;
     let active = true;
     const recognition = new Ctor();
-    recognition.lang = webSpeechLocale(useStage.getState().language);
+    recognition.lang = webSpeechLocale(locale);
     recognition.continuous = true;
     recognition.interimResults = false;
 
@@ -395,7 +395,7 @@ export function useGuide(locale: ReplyLanguage) {
             useStage.getState().setPhase("idle");
             return;
           }
-          await ask(result.text, undefined, result.language);
+          await ask(result.text);
         })
         .catch((error: unknown) => {
           const message = error instanceof Error ? error.message : "Listening failed.";

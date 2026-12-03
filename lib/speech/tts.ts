@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { fishNormalizationLocale, fishVoiceId, type ReplyLanguage } from "@/lib/language";
+import { spokenTextForLanguage } from "@/lib/speech/script";
 import { readMemoryAudio, writeMemoryAudio } from "@/lib/speech/memory-audio";
 import { rememberTtsCacheEntry } from "@/lib/speech/tts-cache-sweep";
 import { getSupabaseAdmin } from "@/lib/rag/store";
@@ -33,8 +34,9 @@ export function withFriendlyDelivery(text: string) {
 export function buildFishRequest(input: FishSpeechInput) {
   const model = fishModelName();
   const referenceId = fishVoiceId(input.language);
+  const spoken = spokenTextForLanguage(input.text, input.language);
   const body: Record<string, unknown> = {
-    text: withFriendlyDelivery(input.text),
+    text: withFriendlyDelivery(spoken),
     format: input.format,
     latency: "low",
     chunk_length: 100,
@@ -60,7 +62,7 @@ export function buildFishRequest(input: FishSpeechInput) {
 function cachePathFor(input: FishSpeechInput, model: string, referenceId?: string) {
   const hash = crypto
     .createHash("sha256")
-    .update(`${model}|${referenceId ?? "default"}|${input.language}|${input.format}|${FRIENDLY_DELIVERY}|${input.text.trim()}`)
+    .update(`${model}|${referenceId ?? "default"}|${input.language}|${input.format}|${FRIENDLY_DELIVERY}|script-v2|${spokenTextForLanguage(input.text, input.language).trim()}`)
     .digest("hex");
   return `${hash}.${input.format}`;
 }

@@ -33,8 +33,14 @@
     "answer_zh_hk": "好易呀！香港大學站 A2 出口搭升降機上大學街，就到本部大樓同總圖書館。想去百周年校園就行 C1 出口，逸夫、賽馬會同鄭裕彤教學樓都喺附近啦。",
     "answer_zh_cn": "这个简单！香港大学站走 A2 出口，坐电梯上大学街，就是本部大楼和总图书馆。去百周年校园走 C1 出口，逸夫、赛马会和郑裕彤教学楼都在旁边呀。",
     "links": [
-      { "label": "HKU Campus Maps", "url": "https://www.maps.hku.hk/" },
-      { "label": "Visiting HKU", "url": "https://www.hku.hk/visit/" }
+      {
+        "label": "HKU Campus Maps",
+        "url": "https://www.maps.hku.hk/"
+      },
+      {
+        "label": "Visit HKU",
+        "url": "https://www.hku.hk/en/campus-life/visit-hku"
+      }
     ],
     "emotion": "pointing",
     "motion": "point"
@@ -95,8 +101,14 @@
     "answer_zh_hk": "紅牆就喺百周年校園呀！香港大學站 C1 出口對面，本部校園西面。入面有逸夫、賽馬會同鄭裕彤教學樓，仲有智華館可以溫書。",
     "answer_zh_cn": "红墙就在百周年校园呀！香港大学站 C1 出口对面，本部校园西边。里面有逸夫、赛马会和郑裕彤教学楼，还有智华馆可以自习。",
     "links": [
-      { "label": "Interactive Campus Map", "url": "https://www.maps.hku.hk/" },
-      { "label": "Chi Wah Learning Commons", "url": "https://www.les.hku.hk/teaching-learning/learning-commons" }
+      {
+        "label": "Interactive Campus Map",
+        "url": "https://www.maps.hku.hk/"
+      },
+      {
+        "label": "Chi Wah Learning Commons",
+        "url": "https://its.hku.hk/services/teaching-learning/learning-space/cwlc/"
+      }
     ],
     "emotion": "pointing",
     "motion": "point"
@@ -138,8 +150,14 @@
     "answer_zh_hk": "本部大樓係 1912 年嗰座靚古蹟，陸佑堂就喺入面呀。A2 出口搭升降機上大學街，不斷向左行到扶手電梯，然後落扶手電梯就見到。",
     "answer_zh_cn": "本部大楼就是 1912 年那座漂亮古迹，陆佑堂就在里面呀。从 A2 出口坐电梯上大学街，一直向左走到扶手电梯，然后下扶手电梯就看到啦。",
     "links": [
-      { "label": "Main Building Heritage", "url": "https://www.hku.hk/about/university-history.html" },
-      { "label": "Campus Map", "url": "https://www.maps.hku.hk/" }
+      {
+        "label": "Main Building",
+        "url": "https://www.estates.hku.hk/campus-information/hku-buildings-and-developments/1912-1979/main-building"
+      },
+      {
+        "label": "Campus Map",
+        "url": "https://www.maps.hku.hk/"
+      }
     ],
     "emotion": "happy",
     "motion": "wave"
@@ -189,8 +207,14 @@
     "answer_zh_hk": "去總圖書館好易呀！香港大學站行 A2 出口，搭升降機上大學街，行幾步就到啦。開放時間會跟學期同假期變，去之前可以睇下時間表。",
     "answer_zh_cn": "去总图书馆很简单呀！从香港大学站走 A2 出口，坐电梯上大学街，再走几步就到啦。开放时间会跟着学期和假期变，去之前可以看一下时间表。",
     "links": [
-      { "label": "HKU Libraries Opening Hours", "url": "https://lib.hku.hk/general/hours/index.html" },
-      { "label": "HKU Libraries Home", "url": "https://lib.hku.hk/" }
+      {
+        "label": "HKU Libraries Opening Hours",
+        "url": "https://lib.hku.hk/general/hours/index.html"
+      },
+      {
+        "label": "HKU Libraries Home",
+        "url": "https://lib.hku.hk/"
+      }
     ],
     "emotion": "happy",
     "motion": "nod"
@@ -223,7 +247,10 @@
     "answer_zh_hk": "去音樂圖書館就行香港大學站 C1 出口，入百周年校園，上逸夫教學樓 11 樓就到啦。入面有樂譜同錄音，亦都適合安靜溫書。",
     "answer_zh_cn": "去音乐图书馆就走香港大学站 C1 出口，进百周年校园，上逸夫教学楼 11 楼就到啦。里面有乐谱和录音，也适合安静温习。",
     "links": [
-      { "label": "Music Library Info", "url": "https://lib.hku.hk/muslib/" }
+      {
+        "label": "Music Library Info",
+        "url": "https://lib.hku.hk/muslib/"
+      }
     ],
     "emotion": "pointing",
     "motion": "point"
@@ -265,8 +292,14 @@
     "answer_zh_hk": "本地 DSE 同學經 JUPAS 報就得啦。內地高考同國際學歷，招生網有各自嘅途徑。修課式碩士睇教學式研究生入學，研究式學位就去研究院。截止日期會變，以官方招生網為準。",
     "answer_zh_cn": "本地 DSE 同学走 JUPAS 就好啦。内地高考和国际学历，招生网有各自的途径。授课型硕士看授课型研究生入学，研究型学位去研究生院。截止日期会变，以官方招生网为准。",
     "links": [
-      { "label": "HKU Undergraduate Admissions", "url": "https://admissions.hku.hk/" },
-      { "label": "HKU Graduate School", "url": "https://gradsch.hku.hk/" }
+      {
+        "label": "HKU Undergraduate Admissions",
+        "url": "https://admissions.hku.hk/"
+      },
+      {
+        "label": "HKU Graduate School",
+        "url": "https://gradsch.hku.hk/"
+      }
     ],
     "emotion": "welcome",
     "motion": "wave"
@@ -300,8 +333,504 @@
     "answer_zh_hk": "可以呀！香港大學站行 A2 出口，搭升降機上大學街，就係本部大樓同總圖書館。想影相就行 C1 出口去百周年校園，紅牆、逸夫教學樓同智華館都喺度。",
     "answer_zh_cn": "可以呀！从香港大学站走 A2 出口，坐电梯上大学街，就是本部大楼和总图书馆。想拍照就走 C1 出口去百周年校园，红墙、逸夫教学楼和智华馆都在那里。",
     "links": [
-      { "label": "HKU Campus Maps", "url": "https://www.maps.hku.hk/" },
-      { "label": "Visiting HKU", "url": "https://www.hku.hk/visit/" }
+      {
+        "label": "HKU Campus Maps",
+        "url": "https://www.maps.hku.hk/"
+      },
+      {
+        "label": "Visit HKU",
+        "url": "https://www.hku.hk/en/campus-life/visit-hku"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "faculties-overview",
+    "category": "faq",
+    "aliases": [
+      "what faculties",
+      "how many faculties",
+      "list of faculties",
+      "hku faculties",
+      "which faculties",
+      "港大有咩學院",
+      "港大有幾多個學院",
+      "港大有多少個學院",
+      "港大有什么学院",
+      "港大有几个学院",
+      "有邊啲學院",
+      "有哪些学院"
+    ],
+    "question_en": "What faculties does HKU have?",
+    "question_zh_hk": "港大有邊啲學院？",
+    "question_zh_cn": "港大有哪些学院？",
+    "answer_en": "HKU lists ten faculties: Architecture, Arts, HKU Business School, Dentistry, Education, Engineering, Law, Li Ka Shing Faculty of Medicine, Science, and Social Sciences.",
+    "answer_zh_hk": "港大學院頁列出十個學院：建築學院、文學院、港大經管學院、牙醫學院、教育學院、工程學院、法律學院、港大醫學院、理學院同社會科學學院。",
+    "answer_zh_cn": "港大学院页列出十个学院：建筑学院、文学院、港大经管学院、牙医学院、教育学院、工程学院、法律学院、港大医学院、理学院和社会科学学院。",
+    "links": [
+      {
+        "label": "HKU Faculties",
+        "url": "https://www.hku.hk/en/academics/faculties"
+      },
+      {
+        "label": "Undergraduate faculties",
+        "url": "https://admissions.hku.hk/our-faculties"
+      }
+    ],
+    "emotion": "welcome",
+    "motion": "wave"
+  },
+  {
+    "slug": "faculty-architecture",
+    "category": "faq",
+    "aliases": [
+      "faculty of architecture",
+      "architecture faculty",
+      "建築學院",
+      "建筑学院",
+      "港大建築",
+      "港大建筑"
+    ],
+    "question_en": "What is the HKU Faculty of Architecture?",
+    "question_zh_hk": "港大建築學院係咩？",
+    "question_zh_cn": "港大建筑学院是什么？",
+    "answer_en": "The Faculty of Architecture was founded in 1951. It teaches architectural design, urban planning, real estate, and construction.",
+    "answer_zh_hk": "建築學院創立於1951年，教建築設計、城市規劃、房地產同建設。",
+    "answer_zh_cn": "建筑学院创立于1951年，教建筑设计、城市规划、房地产和建设。",
+    "links": [
+      {
+        "label": "Faculty of Architecture",
+        "url": "https://www.hku.hk/en/academics/faculties/architecture"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-arts",
+    "category": "faq",
+    "aliases": [
+      "faculty of arts",
+      "arts faculty",
+      "文學院",
+      "文学院",
+      "港大文學院",
+      "港大文学院"
+    ],
+    "question_en": "What is the HKU Faculty of Arts?",
+    "question_zh_hk": "港大文學院係咩？",
+    "question_zh_cn": "港大文学院是什么？",
+    "answer_en": "The Faculty of Arts was founded in 1912, together with the University. It is one of HKU's flagship faculties for the humanities.",
+    "answer_zh_hk": "文學院喺1912年同大學一齊成立，係港大歷史最悠久嘅旗艦學院之一，主力係人文學。",
+    "answer_zh_cn": "文学院在1912年与大学一同成立，是港大历史最悠久的旗舰学院之一，主力是人文学。",
+    "links": [
+      {
+        "label": "Faculty of Arts",
+        "url": "https://www.hku.hk/en/academics/faculties/arts"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-business",
+    "category": "faq",
+    "aliases": [
+      "hku business school",
+      "business school",
+      "faculty of business",
+      "港大經管學院",
+      "港大经管学院",
+      "經管學院",
+      "经管学院"
+    ],
+    "question_en": "What is HKU Business School?",
+    "question_zh_hk": "港大經管學院係咩？",
+    "question_zh_cn": "港大经管学院是什么？",
+    "answer_en": "HKU Business School was established in 2001. It is one of the younger parts of the University, and it teaches business leadership and research.",
+    "answer_zh_hk": "港大經管學院喺2001年成立，係大學入面比較年輕嘅成員，主力培育商界人才同做研究。",
+    "answer_zh_cn": "港大经管学院在2001年成立，是大学里比较年轻的成员，主力培养商界人才和做研究。",
+    "links": [
+      {
+        "label": "HKU Business School",
+        "url": "https://www.hku.hk/en/academics/faculties/business"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-dentistry",
+    "category": "faq",
+    "aliases": [
+      "faculty of dentistry",
+      "dental school",
+      "牙醫學院",
+      "牙医学院",
+      "港大牙醫",
+      "港大牙医"
+    ],
+    "question_en": "What is the HKU Faculty of Dentistry?",
+    "question_zh_hk": "港大牙醫學院係咩？",
+    "question_zh_cn": "港大牙医学院是什么？",
+    "answer_en": "The Faculty of Dentistry is the only institution in Hong Kong that provides undergraduate and postgraduate dental degrees.",
+    "answer_zh_hk": "牙醫學院係香港唯一提供本科同研究生牙科學位嘅院校。",
+    "answer_zh_cn": "牙医学院是香港唯一提供本科和研究生牙科学位的院校。",
+    "links": [
+      {
+        "label": "Faculty of Dentistry",
+        "url": "https://www.hku.hk/en/academics/faculties/dentistry"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-education",
+    "category": "faq",
+    "aliases": [
+      "faculty of education",
+      "education faculty",
+      "教育學院",
+      "教育学院",
+      "港大教育學院",
+      "港大教育学院"
+    ],
+    "question_en": "What is the HKU Faculty of Education?",
+    "question_zh_hk": "港大教育學院係咩？",
+    "question_zh_cn": "港大教育学院是什么？",
+    "answer_en": "The Faculty of Education was established in 1984. Its history of teacher development goes back to 1917.",
+    "answer_zh_hk": "教育學院喺1984年成立，師資培訓嘅歷史可以追溯到1917年。",
+    "answer_zh_cn": "教育学院在1984年成立，师资培训的历史可以追溯到1917年。",
+    "links": [
+      {
+        "label": "Faculty of Education",
+        "url": "https://www.hku.hk/en/academics/faculties/education"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-engineering",
+    "category": "faq",
+    "aliases": [
+      "faculty of engineering",
+      "engineering faculty",
+      "工程學院",
+      "工程学院",
+      "港大工程",
+      "港大工程學院",
+      "港大工程学院"
+    ],
+    "question_en": "What is the HKU Faculty of Engineering?",
+    "question_zh_hk": "港大工程學院係咩？",
+    "question_zh_cn": "港大工程学院是什么？",
+    "answer_en": "The Faculty of Engineering works on engineering knowledge for sustainability, prosperity, and resilience.",
+    "answer_zh_hk": "工程學院嘅學者同研究團隊做工程科技，方向係可持續發展、經濟繁榮同更有韌性嘅未來。",
+    "answer_zh_cn": "工程学院的学者和研究团队做工程科技，方向是可持续发展、经济繁荣和更有韧性的未来。",
+    "links": [
+      {
+        "label": "Faculty of Engineering",
+        "url": "https://www.hku.hk/en/academics/faculties/engineering"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-law",
+    "category": "faq",
+    "aliases": [
+      "faculty of law",
+      "hku law",
+      "law school",
+      "法律學院",
+      "法律学院",
+      "港大法律學院",
+      "港大法律学院"
+    ],
+    "question_en": "What is the HKU Faculty of Law?",
+    "question_zh_hk": "港大法律學院係咩？",
+    "question_zh_cn": "港大法律学院是什么？",
+    "answer_en": "HKU Law says it is committed to the rule of law, legal education, legal research, and training leaders.",
+    "answer_zh_hk": "法律學院話自己要維護法治，提供法律教育同研究，並且為社會培育領袖。",
+    "answer_zh_cn": "法律学院说自己要维护法治，提供法律教育和研究，并且为社会培养领袖。",
+    "links": [
+      {
+        "label": "Faculty of Law",
+        "url": "https://www.hku.hk/en/academics/faculties/law"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-medicine",
+    "category": "faq",
+    "aliases": [
+      "li ka shing faculty of medicine",
+      "hkumed",
+      "faculty of medicine",
+      "港大醫學院",
+      "港大医学院",
+      "李嘉誠醫學院",
+      "李嘉诚医学院"
+    ],
+    "question_en": "What is HKU's medical faculty?",
+    "question_zh_hk": "港大醫學院係咩？",
+    "question_zh_cn": "港大医学院是什么？",
+    "answer_en": "Li Ka Shing Faculty of Medicine, also called HKUMed, is described as the oldest institution of higher education in Hong Kong. On Sassoon Road it is the Li Ka Shing Faculty of Medicine.",
+    "answer_zh_hk": "港大醫學院又叫李嘉誠醫學院，大學話佢係香港歷史最悠久嘅高等教育學府。沙宣道嗰邊就係李嘉誠醫學院。",
+    "answer_zh_cn": "港大医学院又称李嘉诚医学院，大学说它是香港历史最悠久的高等教育学府。沙宣道那边就是李嘉诚医学院。",
+    "links": [
+      {
+        "label": "Li Ka Shing Faculty of Medicine",
+        "url": "https://www.hku.hk/en/academics/faculties/medicine"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-science",
+    "category": "faq",
+    "aliases": [
+      "faculty of science",
+      "science faculty",
+      "理學院",
+      "理学院",
+      "港大理學院",
+      "港大理学院"
+    ],
+    "question_en": "What is the HKU Faculty of Science?",
+    "question_zh_hk": "港大理學院係咩？",
+    "question_zh_cn": "港大理学院是什么？",
+    "answer_en": "The Faculty of Science aims to lead in Hong Kong and Asia, and to compete globally, in research, teaching, and knowledge exchange.",
+    "answer_zh_hk": "理學院想喺香港同亞洲領先，並且喺科研、教學同知識交流上面同世界競爭。",
+    "answer_zh_cn": "理学院想在香港和亚洲领先，并且在科研、教学和知识交流上与世界竞争。",
+    "links": [
+      {
+        "label": "Faculty of Science",
+        "url": "https://www.hku.hk/en/academics/faculties/science"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "faculty-social-sciences",
+    "category": "faq",
+    "aliases": [
+      "faculty of social sciences",
+      "social sciences",
+      "社會科學學院",
+      "社会科学学院",
+      "港大社會科學",
+      "港大社会科学"
+    ],
+    "question_en": "What is the HKU Faculty of Social Sciences?",
+    "question_zh_hk": "港大社會科學學院係咩？",
+    "question_zh_cn": "港大社会科学学院是什么？",
+    "answer_en": "The Faculty of Social Sciences describes its work as international, innovative, and interdisciplinary.",
+    "answer_zh_hk": "社會科學學院話自己靠國際化、創新同跨學科嚟發揮影響力。",
+    "answer_zh_cn": "社会科学学院说自己靠国际化、创新和跨学科来发挥影响力。",
+    "links": [
+      {
+        "label": "Faculty of Social Sciences",
+        "url": "https://www.hku.hk/en/academics/faculties/social-science"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "school-biomedical-engineering",
+    "category": "faq",
+    "aliases": [
+      "school of biomedical engineering",
+      "biomedical engineering",
+      "生物醫學工程學院",
+      "生物医学工程学院",
+      "sbme"
+    ],
+    "question_en": "What is the HKU School of Biomedical Engineering?",
+    "question_zh_hk": "港大生物醫學工程學院係咩？",
+    "question_zh_cn": "港大生物医学工程学院是什么？",
+    "answer_en": "The School of Biomedical Engineering was founded in March 2025. It is a collaboration of the Faculties of Medicine, Engineering, Dentistry, and Science.",
+    "answer_zh_hk": "生物醫學工程學院喺2025年3月成立，係醫學院、工程學院、牙醫學院同理學院一齊合作。",
+    "answer_zh_cn": "生物医学工程学院在2025年3月成立，是医学院、工程学院、牙医学院和理学院一起合作。",
+    "links": [
+      {
+        "label": "School of Biomedical Engineering",
+        "url": "https://sbme.hku.hk/"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "school-computing-data-science",
+    "category": "faq",
+    "aliases": [
+      "school of computing and data science",
+      "computing and data science",
+      "計算與數據科學學院",
+      "计算与数据科学学院"
+    ],
+    "question_en": "What is the HKU School of Computing and Data Science?",
+    "question_zh_hk": "港大計算與數據科學學院係咩？",
+    "question_zh_cn": "港大计算与数据科学学院是什么？",
+    "answer_en": "The School of Computing and Data Science teaches and researches computing, data science, artificial intelligence, statistical decision sciences, fintech, and actuarial science.",
+    "answer_zh_hk": "計算與數據科學學院做計算機科學、數據科學、人工智能、統計決策科學、金融科技同精算。",
+    "answer_zh_cn": "计算与数据科学学院做计算机科学、数据科学、人工智能、统计决策科学、金融科技和精算。",
+    "links": [
+      {
+        "label": "School of Computing and Data Science",
+        "url": "https://www.cds.hku.hk/"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "school-innovation",
+    "category": "faq",
+    "aliases": [
+      "school of innovation",
+      "i-school",
+      "ischool",
+      "創新學院",
+      "创新学院",
+      "港大創新學院",
+      "港大创新学院"
+    ],
+    "question_en": "What is the HKU School of Innovation?",
+    "question_zh_hk": "港大創新學院係咩？",
+    "question_zh_cn": "港大创新学院是什么？",
+    "answer_en": "The School of Innovation, also called I-School, was established in 2024. Its learning is human-centred, project-led, and AI-enabled.",
+    "answer_zh_hk": "創新學院又叫 I-School，喺2024年成立。佢嘅學習係以人為本、項目導向，並且用到人工智能。",
+    "answer_zh_cn": "创新学院又称 I-School，在2024年成立。它的学习是以人为本、项目导向，并且用到人工智能。",
+    "links": [
+      {
+        "label": "HKU School of Innovation",
+        "url": "https://i-school.hku.hk/"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "campus-eateries",
+    "category": "poi",
+    "aliases": [
+      "where to eat",
+      "where can i eat",
+      "campus food",
+      "canteen",
+      "cafeteria",
+      "restaurant",
+      "eateries",
+      "dining",
+      "邊度食飯",
+      "邊度食",
+      "有咩食",
+      "餐廳",
+      "飯堂",
+      "食堂",
+      "哪里吃饭",
+      "哪里吃",
+      "有什么吃",
+      "餐厅",
+      "饭堂"
+    ],
+    "question_en": "Where can I eat on the HKU campus?",
+    "question_zh_hk": "港大校園邊度有得食？",
+    "question_zh_cn": "港大校园哪里可以吃饭？",
+    "answer_en": "On Centennial Campus, TamJai SamGor is on the ground floor of Jockey Club Tower, and Asian Gourmet and BIJAS Vegetarian are on the ground floor of Run Run Shaw Tower. On the main campus, JuYing Tai is in the Fong Shu Chuen Amenities Centre, and CYM Canteen and Hong Kong Daily are on 4/F of Chong Yuet Ming Cultural Centre. There are more outlets on Sassoon Road. Hours change, so check the catering list before you go.",
+    "answer_zh_hk": "百周年校園，TamJai SamGor 喺賽馬會教學樓地下，Asian Gourmet 同 BIJAS Vegetarian 喺逸夫教學樓地下。本部，聚英臺喺 Fong Shu Chuen Amenities Centre，CYM Canteen 同香江冰室喺 Chong Yuet Ming Cultural Centre 4 樓。沙宣道仲有其他選擇。開放時間會變，去之前睇餐飲名單。",
+    "answer_zh_cn": "百周年校园，TamJai SamGor 在赛马会教学楼地下，Asian Gourmet 和 BIJAS Vegetarian 在逸夫教学楼地下。本部，聚英台在 Fong Shu Chuen Amenities Centre，CYM Canteen 和香江冰室在 Chong Yuet Ming Cultural Centre 4 楼。沙宣道还有其他选择。开放时间会变，去之前看餐饮名单。",
+    "links": [
+      {
+        "label": "HKU campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "visit-hku",
+    "category": "directions",
+    "aliases": [
+      "visit hku",
+      "schedule a visit",
+      "tourist reservation",
+      "book a campus visit",
+      "visitor centre",
+      "visitor center",
+      "預約參觀",
+      "预约参观",
+      "參觀港大",
+      "参观港大",
+      "訪客登記",
+      "访客登记",
+      "點樣參觀",
+      "怎么参观"
+    ],
+    "question_en": "How do I visit the HKU campus?",
+    "question_zh_hk": "點樣參觀港大校園？",
+    "question_zh_cn": "怎么参观港大校园？",
+    "answer_en": "The most direct way is HKU MTR Station, Exit A or Exit C, then follow the signs. Tourists on campus from 8:00am to 6:30pm, Monday to Friday, need a reservation. Visits are two-hour sessions with limited places. A taxi from the airport can stop at Knowles Building.",
+    "answer_zh_hk": "最直接係香港大學站，行 A 或者 C 出口，跟指示就得。星期一至五，朝早8點到下晝6點半，遊客要先預約。每次時段兩個鐘，名額有限。機場搭的士可以到鈕魯詩樓。",
+    "answer_zh_cn": "最直接是香港大学站，走 A 或者 C 出口，跟着指示就行。周一到周五，早上8点到下午6点半，游客要先预约。每次时段两个小时，名额有限。机场打车可以到钮鲁诗楼。",
+    "links": [
+      {
+        "label": "Visit HKU",
+        "url": "https://www.hku.hk/en/campus-life/visit-hku"
+      },
+      {
+        "label": "Tourist registration",
+        "url": "https://tourist-registration-form.hku.hk/"
+      },
+      {
+        "label": "HKU Visitor Centre",
+        "url": "https://www.visitorcentre.hku.hk/"
+      }
+    ],
+    "emotion": "welcome",
+    "motion": "wave"
+  },
+  {
+    "slug": "campus-museums",
+    "category": "poi",
+    "aliases": [
+      "stephen hui",
+      "geological museum",
+      "許士芬地質博物館",
+      "许士芬地质博物馆",
+      "地質博物館",
+      "地质博物馆",
+      "生物多樣性博物館",
+      "生物多样性博物馆",
+      "hkbm"
+    ],
+    "question_en": "What museums are on the HKU campus?",
+    "question_zh_hk": "港大有咩博物館？",
+    "question_zh_cn": "港大有什么博物馆？",
+    "answer_en": "The Stephen Hui Geological Museum is the first and only geological museum in Hong Kong. It opened in 2009, and Dr Stephen Hui donated the mineral collection. The Hong Kong Biodiversity Museum is the first museum in Hong Kong dedicated to biodiversity. I don't have its address or opening hours here.",
+    "answer_zh_hk": "許士芬地質博物館喺2009年開放，係香港第一個同唯一做地質展覽嘅地方，礦物標本係許士芬博士捐出嚟。香港生物多樣性博物館係本港第一個以生物多樣性做主題嘅地方。地址同開放時間我呢度未有。",
+    "answer_zh_cn": "许士芬地质博物馆在2009年开放，是香港第一个也是唯一做地质展览的地方，矿物标本是许士芬博士捐出的。香港生物多样性博物馆是香港第一个以生物多样性做主题的地方。地址和开放时间我这里没有。",
+    "links": [
+      {
+        "label": "Stephen Hui Geological Museum",
+        "url": "https://shmuseum.hku.hk/"
+      },
+      {
+        "label": "HKU Faculties",
+        "url": "https://www.hku.hk/en/academics/faculties"
+      }
     ],
     "emotion": "pointing",
     "motion": "point"

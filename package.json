@@ -39,6 +39,7 @@
     "next": "15.5.27",
     "next-intl": "^4.14.9",
     "next-themes": "^0.4.6",
+    "opencc-js": "^1.4.2",
     "pixi-live2d-display": "0.4.0",
     "pixi.js": "6.5.10",
     "radix-ui": "^1.8.1",
@@ -71,7 +72,11 @@
     "vitest": "^5.0.3"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["onnxruntime-node", "protobufjs", "sharp"],
+    "onlyBuiltDependencies": [
+      "onnxruntime-node",
+      "protobufjs",
+      "sharp"
+    ],
     "overrides": {
       "pixi.js": "6.5.10",
       "@pixi/app": "6.5.10",

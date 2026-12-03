@@ -42,5 +42,26 @@ describe("Fish Audio TTS", () => {
     expect(req.body.latency).toBe("low");
     expect(req.body.chunk_length).toBe(100);
     expect(req.body.language).toBe("zh-TW");
+    expect(req.body.text).toContain("歡迎嚟到香港大學");
+  });
+
+  it("sends Traditional text for Cantonese and Simplified text for Mandarin", () => {
+    process.env.FISH_API_KEY = "fish-secret";
+
+    const cantonese = buildFishRequest({
+      text: "图书馆在大学街",
+      language: "zh-HK",
+      format: "mp3",
+    });
+    const mandarin = buildFishRequest({
+      text: "本部大樓在大學街啦",
+      language: "zh-CN",
+      format: "mp3",
+    });
+
+    expect(cantonese.body.text).toContain("圖書館在大學街");
+    expect(mandarin.body.text).toContain("本部大楼在大学街了");
+    expect(mandarin.body.text).not.toContain("啦");
+    expect(mandarin.body.language).toBe("zh-CN");
   });
 });

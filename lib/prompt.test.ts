@@ -32,6 +32,8 @@ describe("prompts", () => {
   it("rejects a building name that is not on campus", () => {
     expect(containsInventedPlace("你可以去潤鱗樓呀。")).toBe(true);
     expect(containsInventedPlace("去總圖書館就行 A2 出口。")).toBe(false);
+    expect(containsInventedPlace("的士可以到鈕魯詩樓。")).toBe(false);
+    expect(containsInventedPlace("可以去許士芬地質博物館。")).toBe(false);
   });
 
   it("removes source lines before the reply is spoken", () => {
