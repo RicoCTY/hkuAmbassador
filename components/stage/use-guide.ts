@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
-import { normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
-import { containsInventedPlace, parseMoodCue, safePlaceReply, stripSourceCitations } from "@/lib/prompt";
+import { isFollowUp } from "@/lib/follow-up";
+import { detectLanguage, normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
+import { containsInventedPlace, parseMoodCue, replyWithoutInventedPlaces, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
@@ -83,9 +84,9 @@ export function useGuide(locale: ReplyLanguage) {
     };
   }, []);
 
-  async function answer(text: string, image?: string) {
+  async function answer(text: string, replyLanguage?: ReplyLanguage) {
     const heard = normalizeVisitorText(text.trim());
-    const language = locale;
+    const language = replyLanguage ?? detectLanguage(heard, locale);
     const stage = useStage.getState();
     speechQueue.current?.stop();
 
@@ -97,9 +98,14 @@ export function useGuide(locale: ReplyLanguage) {
     const userTurn: TranscriptTurn = { id: crypto.randomUUID(), role: "user", text: heard };
     stage.addTurn(userTurn);
 
-    // Tier 0: Client-side BM25 + alias FAQ fast-path (0ms, $0, offline-capable)
+    // Tier 0: instant FAQ. Follow-ups skip it so "幾點開" stays attached to the previous place.
     const turnsNow = useStage.getState().turns;
-    if (!image && turnsNow.length <= 3 && cachedFaqs.current.length > 0) {
+    const earlierUser = turnsNow
+      .slice(0, -1)
+      .reverse()
+      .find((turn) => turn.role === "user");
+    const followUp = Boolean(earlierUser && isFollowUp(heard));
+    if (!followUp && cachedFaqs.current.length > 0) {
       const clientHit = matchFaqClient(heard, cachedFaqs.current);
       if (clientHit) {
         const reply = faqAnswerForLanguage(clientHit.faq, language);
@@ -134,7 +140,7 @@ export function useGuide(locale: ReplyLanguage) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history, language, image }),
+      body: JSON.stringify({ messages: history, language }),
     });
 
     if (!response.ok) {
@@ -166,6 +172,7 @@ export function useGuide(locale: ReplyLanguage) {
     let rawReply = "";
     let moodParsed = false;
     let speakBuffer = "";
+    let spoken = 0;
 
     while (reader) {
       const chunk = await reader.read();
@@ -191,7 +198,9 @@ export function useGuide(locale: ReplyLanguage) {
           const { sentences, remainder } = extractSpeakableSentences(stripSourceCitations(speakBuffer), false);
           speakBuffer = remainder;
           for (const sentence of sentences) {
-            if (!containsInventedPlace(sentence)) queue.enqueue(sentence);
+            if (containsInventedPlace(sentence)) continue;
+            queue.enqueue(sentence);
+            spoken += 1;
           }
         }
       }
@@ -206,9 +215,7 @@ export function useGuide(locale: ReplyLanguage) {
         : language === "zh-CN"
           ? "我一时没答上来，可以再问一次吗？"
           : "I couldn't answer that just now. Could you ask once more?"
-      : containsInventedPlace(parsedReply)
-        ? safePlaceReply(language)
-        : parsedReply;
+      : replyWithoutInventedPlaces(parsedReply, language);
 
     if (presetSlug) {
       queue.enqueuePreset(presetSlug, cleanReply, presetVersion);
@@ -218,9 +225,11 @@ export function useGuide(locale: ReplyLanguage) {
       }
       const flushed = extractSpeakableSentences(stripSourceCitations(speakBuffer), true);
       for (const sentence of flushed.sentences) {
-        if (!containsInventedPlace(sentence)) queue.enqueue(sentence);
+        if (containsInventedPlace(sentence)) continue;
+        queue.enqueue(sentence);
+        spoken += 1;
       }
-      if (containsInventedPlace(parsedReply)) queue.enqueue(cleanReply);
+      if (spoken === 0) queue.enqueue(cleanReply);
     }
 
     const assistant: TranscriptTurn = {
@@ -237,12 +246,12 @@ export function useGuide(locale: ReplyLanguage) {
     await queue.waitUntilDone();
   }
 
-  async function ask(text: string, image?: string) {
+  async function ask(text: string, replyLanguage?: ReplyLanguage) {
     const trimmed = text.trim();
     if (!trimmed || busy.current) return;
     busy.current = true;
     try {
-      await answer(trimmed, image);
+      await answer(trimmed, replyLanguage);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The guide could not answer.";
       useStage.getState().setError(message);
@@ -395,7 +404,7 @@ export function useGuide(locale: ReplyLanguage) {
             useStage.getState().setPhase("idle");
             return;
           }
-          await ask(result.text);
+          await ask(result.text, result.language);
         })
         .catch((error: unknown) => {
           const message = error instanceof Error ? error.message : "Listening failed.";

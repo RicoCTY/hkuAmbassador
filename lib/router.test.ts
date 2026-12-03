@@ -3,7 +3,7 @@ import { extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
 import { readBundledFaqs } from "@/lib/rag/corpus";
 import { matchFaqClient } from "@/lib/rag/keyword";
-import { routeQuery } from "@/lib/router";
+import { isFollowUp, retrievalTextFor, routeQuery } from "@/lib/router";
 
 describe("Tier 0 client BM25 FAQ matcher", () => {
   const faqs = readBundledFaqs();
@@ -30,6 +30,9 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
 
   it("returns null for complex or unrelated queries so they route to LLM + RAG", () => {
     expect(matchFaqClient("Can you compare the exchange opportunities for computer science and fintech?", faqs)).toBeNull();
+    expect(matchFaqClient("餐廳幾點開", faqs)).toBeNull();
+    expect(matchFaqClient("牙醫圖書館喺邊", faqs)).toBeNull();
+    expect(matchFaqClient("博物館開放時間", faqs)).toBeNull();
   });
 });
 
@@ -38,14 +41,27 @@ describe("Tier 1/2 routeQuery", () => {
     const decision = await routeQuery({
       query: "How do I get to the Main Building?",
       language: "en",
-      turnCount: 1,
-      hasImage: false,
     });
     expect(decision.tier).toBe("db_faq");
     if (decision.tier === "db_faq") {
       expect(decision.slug).toBe("main-building");
       expect(decision.links.length).toBeGreaterThan(0);
     }
+  });
+
+  it("keeps a short follow-up on the previous place instead of a canned FAQ", async () => {
+    expect(isFollowUp("幾點開")).toBe(true);
+    expect(isFollowUp("總圖書館幾點開")).toBe(false);
+    expect(isFollowUp("嗰度有冇飯堂")).toBe(true);
+    expect(retrievalTextFor("幾點開", "紅牆喺邊度")).toContain("紅牆");
+
+    const decision = await routeQuery({
+      query: "幾點開",
+      priorQuery: "紅牆喺邊度",
+      language: "zh-HK",
+    });
+    expect(decision.tier).toBe("llm_rag");
+    if (decision.tier === "llm_rag") expect(decision.retrievalText).toContain("紅牆喺邊度");
   });
 });
 

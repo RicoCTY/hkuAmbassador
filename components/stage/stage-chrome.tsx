@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ExternalLink, MessageSquare, Mic, MicOff, Send, Settings, Sparkles, UserRound } from "lucide-react";
+import { ExternalLink, MessageSquare, Mic, MicOff, Send, Settings, Sparkles, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -31,9 +31,9 @@ const localeShortLabel: Record<AppLocale, string> = {
 };
 
 const starterChips: Record<AppLocale, string[]> = {
-  en: ["HKU MTR Station exits", "Main Library hours", "Centennial Campus"],
-  "zh-HK": ["港鐵邊個出口去港大？", "總圖書館幾點開？", "百周年校園喺邊度？"],
-  "zh-CN": ["港大地铁站哪个出口？", "总图书馆几点开放？", "百周年校园在哪里？"],
+  en: ["Which MTR exit?", "Main Building", "Where to eat?", "How do I visit?"],
+  "zh-HK": ["邊個出口？", "點去本部大樓？", "邊度食飯？", "點樣參觀？"],
+  "zh-CN": ["哪个出口？", "怎么去本部大楼？", "哪里吃饭？", "怎么参观？"],
 };
 
 export function StageChrome({
@@ -48,7 +48,7 @@ export function StageChrome({
   listening: boolean;
   onListen: () => Promise<void>;
   onStop: () => void;
-  onAsk: (text: string, image?: string) => Promise<void>;
+  onAsk: (text: string) => Promise<void>;
   onImport: (file: File) => Promise<void>;
 }) {
   const t = useTranslations("stage");
@@ -59,19 +59,11 @@ export function StageChrome({
   const asrProgress = useStage((state) => state.asrProgress);
   const asrStage = useStage((state) => state.asrStage);
   const fileRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
 
   const latest = [...turns].reverse().find((turn) => turn.role === "assistant");
   const caption = partial || latest?.text || "";
   const latestLinks = !partial ? latest?.links ?? [] : [];
-
-  async function showCamera(file: File) {
-    const image = await photoDataUrl(file);
-    const question = draft.trim() || t("cameraAsk");
-    await onAsk(question, image);
-    setDraft("");
-  }
 
   const phaseLabel =
     phase === "hearing"
@@ -162,7 +154,9 @@ export function StageChrome({
                 ) : null}
               </CardContent>
             </Card>
-          ) : (
+          ) : null}
+
+          {!partial ? (
             <div className="flex flex-wrap gap-1.5">
               {starterChips[locale].map((chip) => (
                 <Button
@@ -177,7 +171,7 @@ export function StageChrome({
                 </Button>
               ))}
             </div>
-          )}
+          ) : null}
 
           <div className="flex items-center gap-2">
             <Tooltip>
@@ -200,22 +194,6 @@ export function StageChrome({
                 </Button>
               </TooltipTrigger>
               <TooltipContent>{listening ? t("stop") : t("listen")}</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="secondary"
-                  className="overlay-surface size-11 shrink-0 rounded-full"
-                  aria-label={t("camera")}
-                  data-testid="camera"
-                  onClick={() => cameraRef.current?.click()}
-                >
-                  <Camera className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("camera")}</TooltipContent>
             </Tooltip>
 
             <Tooltip>
@@ -287,41 +265,8 @@ export function StageChrome({
           event.target.value = "";
         }}
       />
-      <input
-        ref={cameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        data-testid="camera-input"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            void showCamera(file).catch((error: unknown) => {
-              toast.error(error instanceof Error ? error.message : "The camera could not be read.");
-            });
-          }
-          event.target.value = "";
-        }}
-      />
     </>
   );
-}
-
-async function photoDataUrl(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const longest = Math.max(bitmap.width, bitmap.height);
-  const scale = Math.min(1, 1280 / longest);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("The camera could not be read.");
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const url = canvas.toDataURL("image/jpeg", 0.82);
-  if (url.length > 1_800_000) throw new Error("That photo is too large. Move closer and try again.");
-  return url;
 }
 
 export function TranscriptList() {

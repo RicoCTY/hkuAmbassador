@@ -11,8 +11,6 @@
     "send": "Send",
     "placeholder": "Ask about libraries, MTR exits, or admissions",
     "settings": "Settings",
-    "camera": "Camera",
-    "cameraAsk": "What am I showing you?",
     "transcript": "Transcript",
     "sources": "Sources",
     "setupTitle": "Bring the guide on stage",
@@ -78,7 +76,7 @@
   },
   "tips": {
     "one": "Tap the mic or quick chips to ask in English, Cantonese, or Mandarin.",
-    "two": "Common questions like MTR exits and library hours answer instantly from the edge cache.",
-    "three": "Point the camera at a campus sign or building for visual help."
+    "two": "Questions about MTR exits, the Main Building, and where to eat answer straight away.",
+    "three": "Ask a short follow-up such as opening hours, and the guide keeps the place from your last question."
   }
 }

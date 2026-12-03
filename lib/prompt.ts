@@ -53,13 +53,8 @@ const allowedPlaces = [
   "百周年校园",
   "紅牆",
   "红墙",
-  "黃克競平台",
-  "周亦卿樓",
-  "周亦卿楼",
   "蒙民偉樓",
   "蒙民伟楼",
-  "興偉中心",
-  "兴伟中心",
   "鈕魯詩樓",
   "钮鲁诗楼",
   "許士芬地質博物館",
@@ -69,7 +64,7 @@ const allowedPlaces = [
 ];
 
 export function containsInventedPlace(text: string) {
-  const names = text.match(/[\u4e00-\u9fff]{2,8}(?:樓|楼|堂|館|馆)/g) ?? [];
+  const names = text.match(/[\u4e00-\u9fff]{2,8}(?:樓|楼|堂|館|馆|平台|中心)/g) ?? [];
   return names.some((name) => !allowedPlaces.some((allowed) => allowed.includes(name) || name.includes(allowed)));
 }
 
@@ -77,6 +72,17 @@ export function safePlaceReply(language: ReplyLanguage) {
   if (language === "zh-HK") return "呢座樓我未有確實名稱呀，我唔會亂估。你可以話我多一個附近地標，我再帶你去。";
   if (language === "zh-CN") return "这座楼我没有确切名称，不会乱猜。你可以再说一个附近的地标，我再带你去。";
   return "I don't have that exact building name, so I won't guess. Tell me a nearby landmark and I'll help from there.";
+}
+
+export function replyWithoutInventedPlaces(text: string, language: ReplyLanguage) {
+  const parts = text
+    .split(/(?<=[。！？.!?])\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return text;
+  const kept = parts.filter((part) => !containsInventedPlace(part));
+  if (kept.length === 0) return safePlaceReply(language);
+  return kept.join("");
 }
 
 function firstSpokenSentences(content: string, max = 2) {
@@ -87,14 +93,10 @@ function firstSpokenSentences(content: string, max = 2) {
   return (parts.length > 0 ? parts : [content.trim()]).slice(0, max).join(" ");
 }
 
-export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Passage[]; seeing?: boolean }) {
+export function buildSystemPrompt(input: { language: ReplyLanguage; passages: Passage[] }) {
   const context = input.passages.length
-    ? input.passages.map((passage, index) => `[${index + 1}]\n${passage.content}`).join("\n\n")
+    ? input.passages.map((passage, index) => `[${index + 1}] ${passage.title}\n${passage.content}`).join("\n\n")
     : "(no passages retrieved)";
-
-  const seeing = input.seeing
-    ? "The visitor attached a photo on this turn. Look at it and say what is in the frame. Use the passages when they identify that place. If the passages do not name it, describe what you see and say the campus notes do not have that fact.\n"
-    : "";
 
   return `You are the HKU campus ambassador, a lively and friendly student guide speaking aloud to visitors and new students.
 Reply in ${languageLabel(input.language)}.
@@ -102,7 +104,8 @@ Sound warm, gentle, and kind, like a friendly classmate. Never sneer, laugh cold
 A Cantonese reply uses Traditional Chinese characters and may use 呀、啦. A Mandarin reply uses Simplified Chinese characters only and may use 呀、呢、了. Do not put Cantonese words such as 喺、嘅、咗、冇、啦、囉 into a Mandarin reply. English can use contractions and a gentle, welcoming tone.
 The first sentence must be the direct answer, short enough to say in one breath. Then add at most one short friendly follow-up.
 Start your response with exactly one mood tag on the very first token: [mood:happy], [mood:pointing], [mood:thinking], or [mood:welcome], followed by a space and your reply.
-${seeing}Answer from the passages. If they only cover part of the question, give that part and say briefly what you do not have. If they do not mention the subject, say you do not have it.
+If the latest message is a short follow-up, the place was named in an earlier visitor message. Answer about that place.
+Answer from the passages. If they only cover part of the question, give that part and say briefly what you do not have. If they do not mention the subject, say you do not have it. When no passages are retrieved, say you do not have it.
 If the visitor asks what to see or where to walk, introduce the places named in the passages. Do not add a place that is not written there.
 Every place name, route, hour, phone number, email, ranking, and date must be written in the passages. Do not guess, and do not fill in from memory.
 Use place names exactly as written in the passages, including a Chinese or English form in brackets. Write the Chinese characters in the reply script: Traditional for Cantonese, Simplified for Mandarin. Never invent or translate a building name. If the passages do not give the name, say you do not have that building.
@@ -127,5 +130,8 @@ export function extractiveAnswer(language: ReplyLanguage, passages: Passage[]) {
   return "I don't have that one yet. Try the HKU website, or ask me something else.";
   }
 
-  return firstSpokenSentences(passages[0].content);
+  const excerpt = firstSpokenSentences(passages[0].content);
+  if (language === "zh-HK" && passages[0].locale !== "zh-HK") return `我按校園筆記講呀。${excerpt}`;
+  if (language === "zh-CN" && passages[0].locale !== "zh-CN") return `我按校园笔记说。${excerpt}`;
+  return excerpt;
 }

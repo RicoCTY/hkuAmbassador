@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, containsInventedPlace, extractiveAnswer, parseMoodCue, stripSourceCitations } from "@/lib/prompt";
+import {
+  buildSystemPrompt,
+  containsInventedPlace,
+  extractiveAnswer,
+  parseMoodCue,
+  replyWithoutInventedPlaces,
+  stripSourceCitations,
+} from "@/lib/prompt";
 
 const passage = {
   title: "HKU Libraries",
@@ -11,16 +18,13 @@ describe("prompts", () => {
   it("tells the model to stay inside the passages", () => {
     const prompt = buildSystemPrompt({ language: "en", passages: [passage] });
     expect(prompt).toContain("Answer from the passages");
+    expect(prompt).toContain("HKU Libraries");
     expect(prompt).toContain("Run Run Shaw Tower");
+    expect(prompt).toContain("short follow-up");
     expect(prompt).toContain("Never invent or translate a building name");
     expect(prompt).toContain("English");
     expect(prompt).not.toContain("Cite the source");
-  });
-
-  it("lets the model look at a photo and still cite the notes", () => {
-    const prompt = buildSystemPrompt({ language: "en", passages: [passage], seeing: true });
-    expect(prompt).toContain("Look at it");
-    expect(prompt).toContain("Run Run Shaw Tower");
+    expect(prompt).not.toContain("photo");
   });
 
   it("quotes the passage when no chat model is configured", () => {
@@ -34,6 +38,14 @@ describe("prompts", () => {
     expect(containsInventedPlace("去總圖書館就行 A2 出口。")).toBe(false);
     expect(containsInventedPlace("的士可以到鈕魯詩樓。")).toBe(false);
     expect(containsInventedPlace("可以去許士芬地質博物館。")).toBe(false);
+    expect(containsInventedPlace("去黃克競平台影相。")).toBe(true);
+  });
+
+  it("drops only the sentence that invents a building", () => {
+    expect(replyWithoutInventedPlaces("去總圖書館就行 A2 出口。你可以去潤鱗樓呀。", "zh-HK")).toBe(
+      "去總圖書館就行 A2 出口。",
+    );
+    expect(replyWithoutInventedPlaces("你可以去潤鱗樓呀。", "zh-HK")).toContain("未有確實名稱");
   });
 
   it("removes source lines before the reply is spoken", () => {

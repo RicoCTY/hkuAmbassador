@@ -140,8 +140,7 @@
       "陸佑堂",
       "陆佑堂",
       "點樣去陸佑堂",
-      "怎么去陆佑堂",
-      "打卡"
+      "怎么去陆佑堂"
     ],
     "question_en": "How do I get to the Main Building and Loke Yew Hall?",
     "question_zh_hk": "本部大樓同陸佑堂點去？",
@@ -166,12 +165,8 @@
     "slug": "main-library-hours",
     "category": "hours",
     "aliases": [
-      "library",
       "main library",
-      "opening hours",
-      "library hours",
-      "圖書館",
-      "图书馆",
+      "main library hours",
       "圖書館喺邊",
       "圖書館喺邊度",
       "图书馆在哪",
@@ -194,11 +189,7 @@
       "圖書館喺邊",
       "图书馆在哪",
       "總圖書館點去",
-      "总图书馆怎么去",
-      "幾點開",
-      "几点开",
-      "開放時間",
-      "开放时间"
+      "总图书馆怎么去"
     ],
     "question_en": "Where is the Main Library and what are its opening hours?",
     "question_zh_hk": "總圖書館喺邊度？幾點開放？",

@@ -139,14 +139,21 @@ export function supabaseStore(): VectorStore | null {
         match_count: limit,
       });
       if (error) throw new Error(error.message);
-      return ((data ?? []) as { title: string; source_url: string; content: string; locale: string | null }[]).map(
-        (row) => ({
-          title: row.title,
-          sourceUrl: row.source_url,
-          content: row.content,
-          locale: row.locale,
-        }),
-      );
+      const rows = (data ?? []) as {
+        title: string;
+        source_url: string;
+        content: string;
+        locale: string | null;
+        similarity: number;
+      }[];
+      // Hybrid score is 0.75 * cosine + 0.25 * trigram. Drop weak neighbours when a vector exists.
+      const relevant = embedding ? rows.filter((row) => row.similarity >= 0.4) : rows;
+      return relevant.map((row) => ({
+        title: row.title,
+        sourceUrl: row.source_url,
+        content: row.content,
+        locale: row.locale,
+      }));
     },
     async matchFaqsHybrid(queryText, embedding, limit) {
       const { data, error } = await client.rpc("match_faqs_hybrid", {

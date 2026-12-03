@@ -1,8 +1,9 @@
-import { streamText, type ModelMessage } from "ai";
+import { streamText } from "ai";
 import { after, NextResponse } from "next/server";
 import { normalizeVisitorText } from "@/lib/language";
 import { chatModel } from "@/lib/llm/providers";
-import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
+import { buildSystemPrompt, extractiveAnswer, type Passage } from "@/lib/prompt";
+import type { QuickLink } from "@/lib/rag/faq-utils";
 import { retrieve } from "@/lib/rag/retrieve";
 import { getFaqAudioVersion, recordUsageLog } from "@/lib/rag/store";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
@@ -16,29 +17,16 @@ function encodeHeaderJson(value: unknown) {
   return Buffer.from(JSON.stringify(value), "utf8").toString("base64");
 }
 
-function photoPart(dataUrl: string) {
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(dataUrl);
-  if (!match) return null;
-  return { mediaType: match[1], data: match[2].replace(/\s/g, "") };
-}
-
-function messagesWithPhoto(
-  messages: { role: "user" | "assistant"; content: string }[],
-  image: string | undefined,
-): ModelMessage[] {
-  if (!image) return messages;
-  const photo = photoPart(image);
-  if (!photo) throw new Error("The photo could not be read.");
-  return messages.map((message, index) => {
-    if (index !== messages.length - 1 || message.role !== "user") return message;
-    return {
-      role: "user",
-      content: [
-        { type: "text", text: message.content },
-        { type: "file", mediaType: photo.mediaType, data: photo.data },
-      ],
-    };
-  });
+function passageLinks(passages: Passage[]): QuickLink[] {
+  const seen = new Set<string>();
+  const links: QuickLink[] = [];
+  for (const passage of passages) {
+    if (!passage.sourceUrl || seen.has(passage.sourceUrl)) continue;
+    seen.add(passage.sourceUrl);
+    links.push({ label: passage.title || passage.sourceUrl, url: passage.sourceUrl });
+    if (links.length === 2) break;
+  }
+  return links;
 }
 
 export async function POST(request: Request) {
@@ -66,13 +54,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid chat request." }, { status: 400 });
     }
 
-    const latest = parsed.data.messages.at(-1);
-    const query = latest?.content ?? "";
+    const userTurns = parsed.data.messages.filter((message) => message.role === "user");
+    const query = userTurns.at(-1)?.content ?? "";
+    const priorQuery = userTurns.length >= 2 ? userTurns.at(-2)?.content : undefined;
     const route = await routeQuery({
       query,
       language: parsed.data.language,
-      turnCount: parsed.data.messages.length,
-      hasImage: Boolean(parsed.data.image),
+      priorQuery,
     });
 
     // Tier 1: Direct FAQ / POI hit ($0 LLM)
@@ -102,18 +90,13 @@ export async function POST(request: Request) {
       });
     }
 
-    // Tier 2: Hybrid RAG + DeepSeek
-    const passages = await retrieve(query, 3, route.queryEmbedding);
+    // Tier 2: Hybrid RAG + DeepSeek. Follow-ups retrieve with the previous place attached.
+    const passages = await retrieve(route.retrievalText, 3, route.queryEmbedding);
     const model = chatModel();
-    if (parsed.data.image && !model) {
-      return NextResponse.json(
-        { error: "Configure DEEPSEEK_API_KEY with a vision-capable model to inspect photos." },
-        { status: 503 },
-      );
-    }
+    const links = passageLinks(passages);
 
     const headers: Record<string, string> = {
-      "X-Quick-Links": encodeHeaderJson([]),
+      "X-Quick-Links": encodeHeaderJson(links),
       "Cache-Control": "no-store",
     };
 
@@ -139,7 +122,6 @@ export async function POST(request: Request) {
     const system = buildSystemPrompt({
       language: parsed.data.language,
       passages,
-      seeing: Boolean(parsed.data.image),
     });
 
     const result = streamText({
@@ -147,7 +129,7 @@ export async function POST(request: Request) {
       system,
       temperature: 0.2,
       maxOutputTokens: 320,
-      messages: messagesWithPhoto(parsed.data.messages, parsed.data.image),
+      messages: parsed.data.messages,
     });
 
     const latencyMs = Date.now() - startedAt;

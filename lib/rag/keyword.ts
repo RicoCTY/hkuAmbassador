@@ -119,53 +119,82 @@ export type ClientFaqMatch = {
   confidence: number;
 };
 
+/** Short labels that show up inside unrelated questions. They must not win on their own. */
+const genericAliases = new Set([
+  "library",
+  "libraries",
+  "opening hours",
+  "hours",
+  "mtr",
+  "exit",
+  "圖書館",
+  "图书馆",
+  "幾點開",
+  "几点开",
+  "開放時間",
+  "开放时间",
+  "餐廳",
+  "餐厅",
+  "飯堂",
+  "饭堂",
+  "出口",
+]);
+
+function contentTokens(input: string) {
+  return tokenize(input).filter((token) => token.length >= 2);
+}
+
+function bestAliasScore(query: string, faq: CampusFaq) {
+  const questions = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn].map((item) => item.toLowerCase());
+  if (questions.some((item) => item === query)) return 1;
+  let best = 0;
+  for (const alias of faq.aliases) {
+    const candidate = alias.trim().toLowerCase();
+    if (!candidate) continue;
+    if (query === candidate) return 1;
+    if (candidate.length < 2 || !query.includes(candidate)) continue;
+    const coverage = candidate.length / Math.max(query.length, 1);
+    const score = genericAliases.has(candidate) ? coverage * 0.45 : Math.min(0.97, 0.42 + coverage * 0.55);
+    best = Math.max(best, score);
+  }
+  return best;
+}
+
 /**
- * Tier 0 client-side matcher combining alias hits + CJK-aware BM25.
- * Returns a match only when confidence is high enough to bypass the LLM safely.
+ * How safely this one FAQ can answer the query.
+ * A generic alias such as "圖書館" or "幾點開" cannot carry a question that also names something else.
+ */
+export function scoreFaqCandidate(query: string, faq: CampusFaq) {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized || normalized.length > 160) return 0;
+
+  const alias = bestAliasScore(normalized, faq);
+  const faqText = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn, faq.aliases.join(" ")].join("\n");
+  const queryTokens = contentTokens(normalized);
+  const faqTokens = new Set(contentTokens(faqText));
+  const faqPlain = faqText.toLowerCase();
+  const extra = queryTokens.filter((token) => {
+    if (faqTokens.has(token)) return false;
+    // A Chinese bigram sitting between two known words is glue, not a new topic.
+    if (/^\p{Script=Han}{2}$/u.test(token)) {
+      return !faqPlain.includes(token[0]!) || !faqPlain.includes(token[1]!);
+    }
+    return true;
+  });
+  const overlap = queryTokens.length === 0 ? 0 : (queryTokens.length - extra.length) / queryTokens.length;
+  let score = Math.max(alias, Math.min(0.99, alias * 0.35 + overlap * 0.8));
+  if (extra.length > 0) score *= 0.5 ** extra.length;
+  return score;
+}
+
+/**
+ * Tier 0 matcher. Returns a match only when one FAQ clearly covers the question.
  */
 export function matchFaqClient(query: string, faqs: CampusFaq[]): ClientFaqMatch | null {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized || normalized.length > 140 || faqs.length === 0) return null;
-
-  // Score alias & question specificity directly so multi-word aliases beat generic substrings
-  const aliasScores = new Map<string, number>();
-  for (const faq of faqs) {
-    let bestAlias = 0;
-    const questions = [faq.question_en, faq.question_zh_hk, faq.question_zh_cn].map((q) => q.toLowerCase());
-    if (questions.some((q) => q === normalized)) {
-      bestAlias = 1.0;
-    }
-    for (const alias of faq.aliases) {
-      const candidate = alias.trim().toLowerCase();
-      if (!candidate) continue;
-      if (normalized === candidate) {
-        bestAlias = Math.max(bestAlias, 1.0);
-      } else if (normalized.includes(candidate) && candidate.length >= 2) {
-        const coverage = Math.min(1, candidate.length / Math.max(normalized.length, 4));
-        const specificity = Math.min(0.12, candidate.length * 0.02);
-        const score = Math.min(0.97, 0.8 + coverage * 0.12 + specificity);
-        bestAlias = Math.max(bestAlias, score);
-      }
-    }
-    aliasScores.set(faq.slug, bestAlias);
-  }
-
-  const ranked = bm25Rank(
-    normalized,
-    faqs,
-    (faq) =>
-      `${faq.question_en} ${faq.question_zh_hk} ${faq.question_zh_cn} ${faq.aliases.join(" ")}`,
-    { limit: 3 },
-  );
+  if (!query.trim() || faqs.length === 0) return null;
 
   const combined = faqs
-    .map((faq) => {
-      const bm25Entry = ranked.find((entry) => entry.item.slug === faq.slug);
-      const bm25Norm = bm25Entry ? Math.min(1, bm25Entry.score / 8) : 0;
-      const aliasScore = aliasScores.get(faq.slug) ?? 0;
-      const confidence = Math.max(aliasScore, 0.55 * aliasScore + 0.65 * bm25Norm);
-      return { faq, confidence };
-    })
+    .map((faq) => ({ faq, confidence: scoreFaqCandidate(query, faq) }))
     .sort((a, bItem) => bItem.confidence - a.confidence);
 
   const top = combined[0];
