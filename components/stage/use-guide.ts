@@ -8,12 +8,12 @@ import { createCallSilence, CALL_SILENCE_MS, type CallSilence } from "@/lib/audi
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
-import { detectLanguage, normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
+import { detectLanguage, normalizeVisitorText, type ReplyLanguage } from "@/lib/language";
 import { containsInventedPlace, parseMoodCue, replyWithoutInventedPlaces, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
-import { createSenseVoiceWasm, senseVoiceBaseUrl, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
+import { createSenseVoiceWasm, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
 const TRANSCRIPT_KEY = "hku-guide-transcript-v2";
@@ -29,28 +29,6 @@ function decodeHeaderJson<T>(header: string | null, fallback: T): T {
   }
 }
 
-type SpeechRecognitionResultRow = {
-  isFinal: boolean;
-  0?: { transcript: string };
-};
-
-type BrowserSpeechRecognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onstart: (() => void) | null;
-  onend: (() => void) | null;
-  onspeechstart: (() => void) | null;
-  onspeechend: (() => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onresult:
-    | ((event: { resultIndex: number; results: ArrayLike<SpeechRecognitionResultRow> }) => void)
-    | null;
-  start: () => void;
-  stop: () => void;
-  abort?: () => void;
-};
-
 type LiveCall = {
   active: boolean;
   onEnd: (() => void) | null;
@@ -62,16 +40,6 @@ type LiveCall = {
 const UTTERANCE_END_FRAMES = 35;
 const MAX_UTTERANCE_FRAMES = 1000;
 const PREROLL_FRAMES = 12;
-const LISTEN_RESTART_MS = 300;
-
-function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
-  if (typeof window === "undefined") return null;
-  const win = window as unknown as {
-    SpeechRecognition?: new () => BrowserSpeechRecognition;
-    webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
-  };
-  return win.SpeechRecognition || win.webkitSpeechRecognition || null;
-}
 
 export function useGuide(locale: ReplyLanguage) {
   const t = useTranslations("stage");
@@ -301,10 +269,30 @@ export function useGuide(locale: ReplyLanguage) {
     }
   }
 
-  function voiceBlockedMessage() {
-    if (locale === "zh-HK") return "瀏覽器唔允許語音輸入，請喺網站設定開啟咪高峰權限。";
-    if (locale === "zh-CN") return "浏览器不允许语音输入，请在网站设置中开启麦克风权限。";
-    return "Microphone access was blocked. Allow microphone permission in browser settings.";
+  function voiceErrorMessage(code?: string) {
+    const suffix = code ? ` (${code})` : "";
+    if (code === "service-not-allowed") {
+      if (locale === "zh-HK") {
+        return `系統語音辨識服務未啟用（iPhone 請於「設定 → 一般 → 鍵盤」開啟「啟用聽寫」，或改用 Safari / 鍵盤輸入）。${suffix}`;
+      }
+      if (locale === "zh-CN") {
+        return `系统语音识别服务未启用（iPhone 请在「设置 → 通用 → 键盘」开启「启用听写」，或改用 Safari / 键盘输入）。${suffix}`;
+      }
+      return `Speech recognition service is disabled. On iPhone, enable Dictation in Settings → General → Keyboard, or use Safari/keyboard.${suffix}`;
+    }
+    if (code === "audio-capture") {
+      if (locale === "zh-HK") return `搵唔到可用嘅咪高峰，請檢查係咪有其他 App 佔用緊。${suffix}`;
+      if (locale === "zh-CN") return `找不到可用的麦克风，请检查是否有其他应用正在占用。${suffix}`;
+      return `No microphone was available. Check if another app is using it.${suffix}`;
+    }
+    if (code === "network") {
+      if (locale === "zh-HK") return `語音辨識連線失敗，請檢查網絡或改用鍵盤輸入。${suffix}`;
+      if (locale === "zh-CN") return `语音识别连接失败，请检查网络或改用键盘输入。${suffix}`;
+      return `Speech recognition network error. Check your connection or use keyboard.${suffix}`;
+    }
+    if (locale === "zh-HK") return `瀏覽器唔允許語音輸入，請喺網站設定開啟咪高峰權限。${suffix}`;
+    if (locale === "zh-CN") return `浏览器不允许语音输入，请在网站设置中开启麦克风权限。${suffix}`;
+    return `Microphone access was blocked. Allow microphone permission in browser settings.${suffix}`;
   }
 
   function voiceHttpsMessage() {
@@ -325,224 +313,25 @@ export function useGuide(locale: ReplyLanguage) {
     useStage.getState().setPhase("hearing");
   }
 
-  /**
-   * One browser recognizer per spoken turn. Reusing a single continuous session
-   * dies after the first result on Chrome and Safari, which is why a second
-   * utterance never got heard. The call stays open and opens a fresh recognizer
-   * after each reply.
-   */
-  function startWebSpeechFallback(): boolean {
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) return false;
-
-    let recognition: BrowserSpeechRecognition | null = null;
-    let generation = 0;
-    let restartTimer: number | null = null;
-    let decayTimer: number | null = null;
-    let accepting = true;
-    let failedStarts = 0;
-    let hadSuccess = false;
-    let langOverride: string | null = null;
-
-    const clearRestart = () => {
-      if (restartTimer === null) return;
-      window.clearTimeout(restartTimer);
-      restartTimer = null;
-    };
-
-    const clearDecay = () => {
-      if (decayTimer === null) return;
-      window.clearTimeout(decayTimer);
-      decayTimer = null;
-    };
-
-    const pulseVoice = (level: number, holdMs: number) => {
-      clearDecay();
-      useStage.getState().setVoiceLevel(level);
-      decayTimer = window.setTimeout(() => {
-        decayTimer = null;
-        useStage.getState().setVoiceLevel(0);
-      }, holdMs);
-    };
-
-    const detachRecognition = () => {
-      generation += 1;
-      clearRestart();
-      clearDecay();
-      useStage.getState().setVoiceLevel(0);
-      const current = recognition;
-      recognition = null;
-      if (!current) return;
-      current.onstart = null;
-      current.onend = null;
-      current.onspeechstart = null;
-      current.onspeechend = null;
-      current.onerror = null;
-      current.onresult = null;
-      try {
-        current.abort?.();
-      } catch {
-        try {
-          current.stop();
-        } catch {
-          // Already stopped.
-        }
-      }
-    };
-
-    const scheduleListen = (delayMs: number) => {
-      if (!callRef.current?.active) return;
-      clearRestart();
-      const ticket = generation;
-      restartTimer = window.setTimeout(() => {
-        restartTimer = null;
-        if (ticket !== generation || !callRef.current?.active || busy.current) return;
-        openTurn();
-      }, delayMs);
-    };
-
-    const openTurn = () => {
-      if (!callRef.current?.active || busy.current) return;
-      detachRecognition();
-      const ticket = generation;
-      const rec = new Ctor();
-      recognition = rec;
-      // Browser recognition has no auto mode. zh-HK in the page tag is Mandarin;
-      // Cantonese only works when this fallback is explicitly yue-Hant-HK.
-      rec.lang = langOverride ?? webSpeechLocale(locale);
-      rec.continuous = false;
-      rec.interimResults = true;
-
-      rec.onstart = () => {
-        failedStarts = 0;
-        hadSuccess = true;
-        clearDecay();
-        useStage.getState().setVoiceLevel(0);
-        if (callRef.current?.active && !busy.current) useStage.getState().setPhase("hearing");
-      };
-      rec.onspeechstart = () => {
-        silenceRef.current?.pause();
-        pulseVoice(0.55, 500);
-        if (callRef.current?.active) useStage.getState().setPhase("hearing");
-      };
-      rec.onspeechend = () => {
-        clearDecay();
-        useStage.getState().setVoiceLevel(0);
-      };
-      rec.onresult = (event) => {
-        let finalText = "";
-        let interim = "";
-        const from = event.resultIndex ?? 0;
-        for (let index = from; index < event.results.length; index += 1) {
-          const row = event.results[index];
-          const text = row?.[0]?.transcript ?? "";
-          if (row?.isFinal) finalText += text;
-          else interim += text;
-        }
-        if ((interim.trim() || finalText.trim()) && callRef.current?.active) {
-          silenceRef.current?.pause();
-          if (interim.trim()) {
-            pulseVoice(0.82, 360);
-          } else {
-            clearDecay();
-            useStage.getState().setVoiceLevel(0);
-          }
-          useStage.getState().setPhase("hearing");
-        }
-        const transcript = finalText.trim();
-        if (!transcript || !callRef.current?.active || busy.current || !accepting) return;
-        accepting = false;
-        detachRecognition();
-        void ask(transcript).finally(() => {
-          accepting = true;
-        });
-      };
-      rec.onerror = (event) => {
-        if (!callRef.current?.active) return;
-        if (event.error === "language-not-supported" && !langOverride && locale === "zh-HK") {
-          langOverride = "zh-HK";
-          scheduleListen(100);
-          return;
-        }
-        if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
-          // On iOS Safari, auto-restarting recognition after a reply can be rejected without a fresh tap.
-          // If the user already had a working turn, end the call quietly instead of showing a false block error.
-          if (!hadSuccess) toast.error(voiceBlockedMessage());
-          stopListeningRef.current();
-        }
-      };
-      rec.onend = () => {
-        if (ticket !== generation) return;
-        if (recognition === rec) recognition = null;
-        clearDecay();
-        useStage.getState().setVoiceLevel(0);
-        if (!callRef.current?.active || busy.current || !accepting) return;
-        // A no-speech timeout ends the recognizer without a transcript.
-        // Keep the original 30s countdown across those restarts.
-        if (!silenceRef.current?.isArmed()) silenceRef.current?.arm();
-        scheduleListen(LISTEN_RESTART_MS);
-      };
-
-      try {
-        rec.start();
-      } catch {
-        failedStarts += 1;
-        if (!callRef.current?.active) return;
-        if (failedStarts >= 3) {
-          toast.error(voiceBlockedMessage());
-          stopListeningRef.current();
-          return;
-        }
-        scheduleListen(LISTEN_RESTART_MS);
-      }
-    };
-
-    const call = callRef.current;
-    if (!call) return false;
-    call.listenAgain = () => {
-      accepting = true;
-      scheduleListen(LISTEN_RESTART_MS);
-    };
-    hearing.current = { stop: detachRecognition };
-    markCallWaiting();
-    openTurn();
-    return true;
-  }
-
-  async function startSenseVoiceCall(existing?: MediaStream) {
-    const stream =
-      existing ??
-      (await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      }));
+  async function startMicCall(
+    stream: MediaStream,
+    context: AudioContext,
+    transcribe: (samples: Float32Array) => Promise<{ text: string; language?: ReplyLanguage }>,
+  ) {
     if (!callRef.current?.active) {
       stream.getTracks().forEach((track) => track.stop());
+      void context.close();
       return;
     }
 
-    const context = new AudioContext();
     if (context.state === "suspended") await context.resume();
-    try {
-      await context.audioWorklet.addModule("/vad-worklet.js");
-    } catch (error) {
-      stream.getTracks().forEach((track) => track.stop());
-      void context.close();
-      throw error;
-    }
-    if (!callRef.current?.active) {
-      stream.getTracks().forEach((track) => track.stop());
-      void context.close();
-      return;
-    }
 
     const vad = createWebRtcVad(2);
     const source = context.createMediaStreamSource(stream);
-    const node = new AudioWorkletNode(context, "vad-processor");
-    source.connect(node);
+    // Keep the Web Audio graph active on iOS Safari / iOS Chrome without playing mic audio back.
+    const silentGain = context.createGain();
+    silentGain.gain.value = 0;
+    silentGain.connect(context.destination);
 
     let speaking = false;
     let silenceFrames = 0;
@@ -592,14 +381,6 @@ export function useGuide(locale: ReplyLanguage) {
       setLevel(level);
     };
 
-    const releaseMic = () => {
-      node.port.onmessage = null;
-      node.disconnect();
-      source.disconnect();
-      stream.getTracks().forEach((track) => track.stop());
-      void context.close();
-    };
-
     const finishUtterance = () => {
       speaking = false;
       silenceFrames = 0;
@@ -616,15 +397,14 @@ export function useGuide(locale: ReplyLanguage) {
         return;
       }
 
-      const asr = senseVoice.current;
-      if (!asr || !callRef.current?.active) return;
+      if (!callRef.current?.active) return;
 
       transcribing = true;
       silenceRef.current?.pause();
+      useStage.getState().setPhase("thinking");
       void (async () => {
         try {
-          // SenseVoice decides the spoken language. The page locale is not an input.
-          const result = await asr.transcribe(samples);
+          const result = await transcribe(samples);
           if (!callRef.current?.active) return;
           if (!result.text) {
             useStage.getState().setPhase("hearing");
@@ -648,8 +428,7 @@ export function useGuide(locale: ReplyLanguage) {
 
     // Drop frames while a turn is being answered. Queueing them behind the reply
     // replayed stale audio and made the next utterance look like silence.
-    node.port.onmessage = (event: MessageEvent<Float32Array>) => {
-      const frame = event.data;
+    const onFrame = (frame: Float32Array) => {
       if (!callRef.current?.active || busy.current || transcribing) {
         publishLevel(null, false);
         return;
@@ -678,6 +457,62 @@ export function useGuide(locale: ReplyLanguage) {
       if (silenceFrames >= UTTERANCE_END_FRAMES) finishUtterance();
     };
 
+    let disconnectProcessor = () => {};
+    let workletReady = false;
+    if (context.audioWorklet) {
+      try {
+        await context.audioWorklet.addModule("/vad-worklet.js");
+        if (!callRef.current?.active) {
+          silentGain.disconnect();
+          source.disconnect();
+          stream.getTracks().forEach((track) => track.stop());
+          void context.close();
+          return;
+        }
+        const node = new AudioWorkletNode(context, "vad-processor");
+        node.port.onmessage = (event: MessageEvent<Float32Array>) => onFrame(event.data);
+        source.connect(node);
+        node.connect(silentGain);
+        disconnectProcessor = () => {
+          node.port.onmessage = null;
+          node.disconnect();
+        };
+        workletReady = true;
+      } catch {
+        workletReady = false;
+      }
+    }
+
+    if (!workletReady) {
+      // Fallback for mobile browsers/WebViews where AudioWorklet is unavailable.
+      const processor = context.createScriptProcessor(2048, 1, 1);
+      const ratio = context.sampleRate / 16000;
+      const pending: number[] = [];
+      processor.onaudioprocess = (event) => {
+        const channel = event.inputBuffer.getChannelData(0);
+        for (let index = 0; index < channel.length; index += ratio) {
+          pending.push(channel[Math.floor(index)] ?? 0);
+        }
+        while (pending.length >= 320) {
+          onFrame(new Float32Array(pending.splice(0, 320)));
+        }
+      };
+      source.connect(processor);
+      processor.connect(silentGain);
+      disconnectProcessor = () => {
+        processor.onaudioprocess = null;
+        processor.disconnect();
+      };
+    }
+
+    const releaseMic = () => {
+      disconnectProcessor();
+      silentGain.disconnect();
+      source.disconnect();
+      stream.getTracks().forEach((track) => track.stop());
+      void context.close();
+    };
+
     hearing.current = { stop: releaseMic };
     markCallWaiting();
   }
@@ -689,29 +524,26 @@ export function useGuide(locale: ReplyLanguage) {
       throw new Error(voiceHttpsMessage());
     }
 
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error(voiceUnsupportedMessage());
+    }
+
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) {
+      throw new Error(voiceUnsupportedMessage());
+    }
+
     silenceRef.current = createCallSilence(() => {
       toast(t("silenceHangup", { seconds: Math.round(CALL_SILENCE_MS / 1000) }));
       stopListeningRef.current();
     });
     callRef.current = { active: true, onEnd: onEnd ?? null, listenAgain: null };
 
-    // When SenseVoice WASM is not configured, start Web Speech synchronously inside the tap gesture.
-    // Awaiting getUserMedia first loses the user gesture on iOS Safari and conflicts with its audio session.
-    const hasSenseVoice = Boolean(senseVoice.current || senseVoiceBaseUrl());
-    if (!hasSenseVoice) {
-      const started = startWebSpeechFallback();
-      if (!started) {
-        stopListeningRef.current();
-        throw new Error(voiceUnsupportedMessage());
-      }
-      return;
-    }
-
+    // Create AudioContext synchronously inside the tap gesture so iOS Safari & iOS Chrome allow audio capture.
+    const context = new AudioCtx();
     let stream: MediaStream | null = null;
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error(voiceUnsupportedMessage());
-      }
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -721,38 +553,37 @@ export function useGuide(locale: ReplyLanguage) {
       });
       if (!callRef.current?.active) {
         stream.getTracks().forEach((track) => track.stop());
+        void context.close();
         return;
       }
 
+      // Always run on-device SenseVoice Small (/sensevoice/worker.js) on all browsers.
       if (!senseVoice.current) {
         useStage.getState().setAsrLoading(5, "initializing");
-        senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
-          useStage.getState().setAsrLoading(percent >= 100 ? null : percent, stage);
-        });
-        useStage.getState().setAsrLoading(null, null);
+        try {
+          senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
+            useStage.getState().setAsrLoading(percent >= 100 ? null : percent, stage);
+          });
+        } finally {
+          useStage.getState().setAsrLoading(null, null);
+        }
       }
       if (!callRef.current?.active) {
         stream.getTracks().forEach((track) => track.stop());
+        void context.close();
         return;
       }
 
-      if (!senseVoice.current) {
-        stream.getTracks().forEach((track) => track.stop());
-        stream = null;
-        const started = startWebSpeechFallback();
-        if (!started) {
-          throw new Error(voiceUnsupportedMessage());
-        }
-        return;
-      }
-
-      await startSenseVoiceCall(stream);
+      const activeSenseVoice = senseVoice.current;
+      await startMicCall(stream, context, (samples) => activeSenseVoice.transcribe(samples, locale));
       stream = null;
     } catch (error) {
       stream?.getTracks().forEach((track) => track.stop());
+      void context.close();
+      useStage.getState().setAsrLoading(null, null);
       stopListeningRef.current();
       if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
-        throw new Error(voiceBlockedMessage());
+        throw new Error(voiceErrorMessage(error.name));
       }
       throw error;
     }

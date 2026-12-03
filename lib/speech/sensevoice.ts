@@ -51,10 +51,12 @@ export type SenseVoiceHandle = {
  */
 export async function createSenseVoiceWasm(
   onProgress?: (percent: number, stage: string) => void,
-): Promise<SenseVoiceHandle | null> {
-  if (typeof Worker === "undefined") return null;
+): Promise<SenseVoiceHandle> {
+  if (typeof Worker === "undefined") {
+    throw new Error("Web Workers are not supported in this browser.");
+  }
 
-  return new Promise<SenseVoiceHandle | null>((resolve) => {
+  return new Promise<SenseVoiceHandle>((resolve, reject) => {
     let settled = false;
     const worker = new Worker("/sensevoice/worker.js");
     const pending = new Map<
@@ -63,14 +65,14 @@ export async function createSenseVoiceWasm(
     >();
     let seq = 0;
 
-    const failInit = () => {
+    const failInit = (reason?: string) => {
       if (settled) return;
       settled = true;
       worker.terminate();
-      resolve(null);
+      reject(new Error(reason || "SenseVoice model failed to initialize."));
     };
 
-    worker.onerror = () => failInit();
+    worker.onerror = (event) => failInit(event.message || "SenseVoice worker failed to load.");
 
     worker.onmessage = (event: MessageEvent<{ type: string; id?: number; percent?: number; stage?: string; text?: string; lang?: string; emotion?: string; error?: string }>) => {
       const msg = event.data;
@@ -97,7 +99,7 @@ export async function createSenseVoiceWasm(
         return;
       }
       if (msg.type === "init-error") {
-        failInit();
+        failInit(msg.error);
         return;
       }
       if (msg.type === "result" && msg.id !== undefined) {

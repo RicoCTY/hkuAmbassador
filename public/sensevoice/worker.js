@@ -25,9 +25,17 @@ async function writeCached(bytes) {
   try {
     const root = await navigator.storage.getDirectory();
     const handle = await root.getFileHandle(CACHE_NAME, { create: true });
-    const writable = await handle.createWritable();
-    await writable.write(bytes);
-    await writable.close();
+    if (typeof handle.createWritable === "function") {
+      const writable = await handle.createWritable();
+      await writable.write(bytes);
+      await writable.close();
+    } else if (typeof handle.createSyncAccessHandle === "function") {
+      const access = await handle.createSyncAccessHandle();
+      access.truncate(0);
+      access.write(bytes, { at: 0 });
+      access.flush();
+      access.close();
+    }
   } catch {
     // Private mode and small phones can refuse the cache. Recognition still works this visit.
   }
