@@ -45,19 +45,18 @@ export type SenseVoiceHandle = {
 };
 
 /**
- * Lazy-loads the single-threaded sherpa-onnx SenseVoice Small WASM worker when
- * NEXT_PUBLIC_SENSEVOICE_BASE_URL is configured and OPFS/WASM are available.
- * Returns null if unavailable so the caller seamlessly falls back to Web Speech API.
+ * Loads SenseVoice in the browser. The runtime is served with the site and the
+ * model chunks come from the manifest. A custom base URL is not required.
+ * Returns null when the runtime cannot start, so the caller can use Web Speech.
  */
 export async function createSenseVoiceWasm(
   onProgress?: (percent: number, stage: string) => void,
 ): Promise<SenseVoiceHandle | null> {
-  const baseUrl = senseVoiceBaseUrl();
-  if (!baseUrl || typeof Worker === "undefined") return null;
+  if (typeof Worker === "undefined") return null;
 
   return new Promise<SenseVoiceHandle | null>((resolve) => {
     let settled = false;
-    const worker = new Worker(new URL("./sensevoice-worker.ts", import.meta.url), { type: "module" });
+    const worker = new Worker("/sensevoice/worker.js");
     const pending = new Map<
       number,
       { resolve: (value: SenseVoiceResult) => void; reject: (error: Error) => void; fallback: ReplyLanguage }
@@ -110,6 +109,6 @@ export async function createSenseVoiceWasm(
       }
     };
 
-    worker.postMessage({ type: "init", baseUrl });
+    worker.postMessage({ type: "init" });
   });
 }

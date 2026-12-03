@@ -487,20 +487,23 @@ export function useGuide(locale: ReplyLanguage) {
     return true;
   }
 
-  async function startSenseVoiceCall() {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-    });
+  async function startSenseVoiceCall(existing?: MediaStream) {
+    const stream =
+      existing ??
+      (await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      }));
     if (!callRef.current?.active) {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
 
     const context = new AudioContext();
+    if (context.state === "suspended") await context.resume();
     try {
       await context.audioWorklet.addModule("/vad-worklet.js");
     } catch (error) {
@@ -666,7 +669,20 @@ export function useGuide(locale: ReplyLanguage) {
     });
     callRef.current = { active: true, onEnd: onEnd ?? null, listenAgain: null };
 
+    let stream: MediaStream | null = null;
     try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      if (!callRef.current?.active) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       if (!senseVoice.current) {
         useStage.getState().setAsrLoading(5, "initializing");
         senseVoice.current = await createSenseVoiceWasm((percent, stage) => {
@@ -674,21 +690,29 @@ export function useGuide(locale: ReplyLanguage) {
         });
         useStage.getState().setAsrLoading(null, null);
       }
-      if (!callRef.current?.active) return;
+      if (!callRef.current?.active) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
 
       if (!senseVoice.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
         const started = startWebSpeechFallback();
         if (!started) {
-          throw new Error(
-            "Browser speech recognition is unavailable here. Use the text input or configure NEXT_PUBLIC_SENSEVOICE_BASE_URL.",
-          );
+          throw new Error(voiceBlockedMessage());
         }
         return;
       }
 
-      await startSenseVoiceCall();
+      await startSenseVoiceCall(stream);
+      stream = null;
     } catch (error) {
+      stream?.getTracks().forEach((track) => track.stop());
       stopListeningRef.current();
+      if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
+        throw new Error(voiceBlockedMessage());
+      }
       throw error;
     }
   }
