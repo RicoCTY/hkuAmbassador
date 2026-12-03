@@ -15,7 +15,7 @@ export function chatModel(): LanguageModel | null {
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (!apiKey) return null;
   const config = chatConfig();
-  return createOpenAI({
+  const provider = createOpenAI({
     apiKey,
     baseURL: config.baseURL,
     fetch: async (input, init) => {
@@ -23,6 +23,7 @@ export function chatModel(): LanguageModel | null {
         try {
           const payload = JSON.parse(init.body) as Record<string, unknown>;
           if (payload && typeof payload === "object" && "messages" in payload) {
+            // deepseek-flash otherwise returns an empty reply and hides the answer in reasoning.
             payload.thinking = { type: "disabled" };
             init = { ...init, body: JSON.stringify(payload) };
           }
@@ -32,7 +33,9 @@ export function chatModel(): LanguageModel | null {
       }
       return fetch(input, init);
     },
-  })(config.model);
+  });
+  // Chat Completions understands the thinking switch. The Responses API does not, and flash then streams a blank answer.
+  return provider.chat(config.model);
 }
 
 export function embeddingConfig() {

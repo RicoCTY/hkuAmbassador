@@ -24,6 +24,8 @@ describe("Tier 0 client BM25 FAQ matcher", () => {
     expect(matchFaqClient("怎么去本部大楼", faqs)?.faq.slug).toBe("main-building");
     expect(matchFaqClient("點樣去音樂圖書館", faqs)?.faq.slug).toBe("music-library");
     expect(matchFaqClient("點樣申請入學", faqs)?.faq.slug).toBe("admissions-overview");
+    expect(matchFaqClient("你可以介紹啲地方俾我行吓？", faqs)?.faq.slug).toBe("places-to-walk");
+    expect(matchFaqClient("what to see on campus", faqs)?.faq.slug).toBe("places-to-walk");
   });
 
   it("returns null for complex or unrelated queries so they route to LLM + RAG", () => {

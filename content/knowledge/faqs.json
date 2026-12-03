@@ -270,5 +270,40 @@
     ],
     "emotion": "welcome",
     "motion": "wave"
+  },
+  {
+    "slug": "places-to-walk",
+    "category": "poi",
+    "aliases": [
+      "places to visit",
+      "what to see",
+      "where should i walk",
+      "campus tour",
+      "recommend places",
+      "show me around",
+      "介紹啲地方",
+      "介紹地方",
+      "介紹一下校園",
+      "有咩地方好行",
+      "有什麼地方好逛",
+      "帶我行吓",
+      "校園有咩好睇",
+      "邊度好行",
+      "哪里好玩",
+      "介紹景點",
+      "參觀校園"
+    ],
+    "question_en": "Can you suggest some places to walk around on campus?",
+    "question_zh_hk": "你可以介紹啲地方俾我行吓？",
+    "question_zh_cn": "你可以介绍一些地方给我逛逛吗？",
+    "answer_en": "Yes. From HKU Station, take Exit A2 up to University Street for the Main Building and the Main Library. For a photo stop, take Exit C1 to Centennial Campus: the red wall, Run Run Shaw Tower, and Chi Wah Learning Commons are right there.",
+    "answer_zh_hk": "可以呀！香港大學站行 A2 出口，搭升降機上大學街，就係本部大樓同總圖書館。想影相就行 C1 出口去百周年校園，紅牆、逸夫教學樓同智華館都喺度。",
+    "answer_zh_cn": "可以呀！从香港大学站走 A2 出口，坐电梯上大学街，就是本部大楼和总图书馆。想拍照就走 C1 出口去百周年校园，红墙、逸夫教学楼和智华馆都在那里。",
+    "links": [
+      { "label": "HKU Campus Maps", "url": "https://www.maps.hku.hk/" },
+      { "label": "Visiting HKU", "url": "https://www.hku.hk/visit/" }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
   }
 ]
