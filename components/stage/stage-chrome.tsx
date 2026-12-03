@@ -31,9 +31,9 @@ const localeShortLabel: Record<AppLocale, string> = {
 };
 
 const starterChips: Record<AppLocale, string[]> = {
-  en: ["Which MTR exit?", "Main Building", "Where to eat?", "How do I visit?"],
-  "zh-HK": ["邊個出口？", "點去本部大樓？", "邊度食飯？", "點樣參觀？"],
-  "zh-CN": ["哪个出口？", "怎么去本部大楼？", "哪里吃饭？", "怎么参观？"],
+  en: ["Where is HKU?", "Which MTR exit?", "Where to eat?", "How do I visit?"],
+  "zh-HK": ["港大喺邊度？", "邊個出口？", "邊度食飯？", "點樣參觀？"],
+  "zh-CN": ["港大在哪里？", "哪个出口？", "哪里吃饭？", "怎么参观？"],
 };
 
 export function StageChrome({

@@ -2,8 +2,8 @@ import { streamText } from "ai";
 import { after, NextResponse } from "next/server";
 import { normalizeVisitorText } from "@/lib/language";
 import { chatModel } from "@/lib/llm/providers";
-import { buildSystemPrompt, extractiveAnswer, type Passage } from "@/lib/prompt";
-import type { QuickLink } from "@/lib/rag/faq-utils";
+import { guideLinks, linkInsteadOfGuess, linkReply } from "@/lib/guide-links";
+import { buildSystemPrompt, extractiveAnswer } from "@/lib/prompt";
 import { retrieve } from "@/lib/rag/retrieve";
 import { getFaqAudioVersion, recordUsageLog } from "@/lib/rag/store";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
@@ -15,18 +15,6 @@ export const maxDuration = 30;
 
 function encodeHeaderJson(value: unknown) {
   return Buffer.from(JSON.stringify(value), "utf8").toString("base64");
-}
-
-function passageLinks(passages: Passage[]): QuickLink[] {
-  const seen = new Set<string>();
-  const links: QuickLink[] = [];
-  for (const passage of passages) {
-    if (!passage.sourceUrl || seen.has(passage.sourceUrl)) continue;
-    seen.add(passage.sourceUrl);
-    links.push({ label: passage.title || passage.sourceUrl, url: passage.sourceUrl });
-    if (links.length === 2) break;
-  }
-  return links;
 }
 
 export async function POST(request: Request) {
@@ -92,14 +80,33 @@ export async function POST(request: Request) {
 
     // Tier 2: Hybrid RAG + DeepSeek. Follow-ups retrieve with the previous place attached.
     const passages = await retrieve(route.retrievalText, 3, route.queryEmbedding);
-    const model = chatModel();
-    const links = passageLinks(passages);
+    const links = guideLinks(query, passages);
 
     const headers: Record<string, string> = {
       "X-Quick-Links": encodeHeaderJson(links),
       "Cache-Control": "no-store",
     };
 
+    if (linkInsteadOfGuess(query) && links.length > 0) {
+      const latencyMs = Date.now() - startedAt;
+      after(() =>
+        recordUsageLog({
+          routeTier: "extractive",
+          language: parsed.data.language,
+          latencyMs,
+        }),
+      );
+      return new Response(linkReply(parsed.data.language), {
+        headers: {
+          ...headers,
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Route-Tier": "extractive",
+          "X-Generation-Mode": "link",
+        },
+      });
+    }
+
+    const model = chatModel();
     if (!model) {
       const latencyMs = Date.now() - startedAt;
       after(() =>

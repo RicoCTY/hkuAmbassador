@@ -34,6 +34,10 @@ async function main() {
     console.log(`bucket ${bucket.name}: ready`);
   }
 
+  const retiredSources = ["https://www.hku.hk/en/academics/faculties"];
+  const { error: retireError } = await admin.from("knowledge_chunks").delete().in("source_url", retiredSources);
+  if (retireError) throw new Error(retireError.message);
+
   for (const document of readBundledDocuments()) {
     const result = await ingestDocument({
       title: document.title,

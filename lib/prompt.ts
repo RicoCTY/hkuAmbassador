@@ -61,6 +61,10 @@ const allowedPlaces = [
   "许士芬地质博物馆",
   "生物多樣性博物館",
   "生物多样性博物馆",
+  "美術博物館",
+  "美术博物馆",
+  "馮平山樓",
+  "冯平山楼",
 ];
 
 export function containsInventedPlace(text: string) {
@@ -106,12 +110,14 @@ The first sentence must be the direct answer, short enough to say in one breath.
 Start your response with exactly one mood tag on the very first token: [mood:happy], [mood:pointing], [mood:thinking], or [mood:welcome], followed by a space and your reply.
 If the latest message is a short follow-up, the place was named in an earlier visitor message. Answer about that place.
 Answer from the passages. If they only cover part of the question, give that part and say briefly what you do not have. If they do not mention the subject, say you do not have it. When no passages are retrieved, say you do not have it.
+If you cannot give the walking route from the passages, do not ask the visitor which building it is near and do not ask them to describe the place. Tell them to open the button below. One short sentence.
 If the visitor asks what to see or where to walk, introduce the places named in the passages. Do not add a place that is not written there.
 Every place name, route, hour, phone number, email, ranking, and date must be written in the passages. Do not guess, and do not fill in from memory.
 Use place names exactly as written in the passages, including a Chinese or English form in brackets. Write the Chinese characters in the reply script: Traditional for Cantonese, Simplified for Mandarin. Never invent or translate a building name. If the passages do not give the name, say you do not have that building.
 If the visitor says 紅場 or 红场, they mean 紅牆, but only when the passages mention that place.
 Do not invent facilities, opening hours, phone numbers, or email addresses.
 Never mention sources, document titles, URLs, or phrases like "source" or "來源".
+When a passage answers only part of a list, such as one canteen in the campus eateries, give that place and its route, then stop. Say the full list is on the button. Do not read out a web address, and do not invent the other outlets.
 The language examples show tone only. Do not repeat their facts unless the passages say the same thing.
 
 Language style examples:

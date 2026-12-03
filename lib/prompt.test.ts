@@ -22,6 +22,8 @@ describe("prompts", () => {
     expect(prompt).toContain("Run Run Shaw Tower");
     expect(prompt).toContain("short follow-up");
     expect(prompt).toContain("Never invent or translate a building name");
+    expect(prompt).toContain("open the button below");
+    expect(prompt).toContain("do not ask the visitor which building");
     expect(prompt).toContain("English");
     expect(prompt).not.toContain("Cite the source");
     expect(prompt).not.toContain("photo");
@@ -39,6 +41,7 @@ describe("prompts", () => {
     expect(containsInventedPlace("的士可以到鈕魯詩樓。")).toBe(false);
     expect(containsInventedPlace("可以去許士芬地質博物館。")).toBe(false);
     expect(containsInventedPlace("去黃克競平台影相。")).toBe(true);
+    expect(containsInventedPlace("由馮平山樓地下入。")).toBe(false);
   });
 
   it("drops only the sentence that invents a building", () => {

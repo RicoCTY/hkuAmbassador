@@ -75,12 +75,6 @@ export async function routeQuery(input: {
   priorQuery?: string;
 }): Promise<RouteDecision> {
   const retrievalText = retrievalTextFor(input.query, input.priorQuery);
-  const followUp = retrievalText !== input.query.trim();
-  if (followUp) {
-    const queryEmbedding = await embedQuery(retrievalText).catch(() => null);
-    return { tier: "llm_rag", queryEmbedding, retrievalText };
-  }
-
   const complex = input.query.trim().length > 160;
   const store = activeVectorStore();
 

@@ -1,6 +1,6 @@
 ---
 title: HKU faculties and schools
-source_url: https://www.hku.hk/en/academics/faculties
+source_url: https://www.hku.hk/en/academics/faculties#faculties
 locale: en
 ---
 

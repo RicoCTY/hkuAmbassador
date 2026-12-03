@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
-import { isFollowUp } from "@/lib/follow-up";
 import { detectLanguage, normalizeVisitorText, webSpeechLocale, type ReplyLanguage } from "@/lib/language";
 import { containsInventedPlace, parseMoodCue, replyWithoutInventedPlaces, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
@@ -98,14 +97,8 @@ export function useGuide(locale: ReplyLanguage) {
     const userTurn: TranscriptTurn = { id: crypto.randomUUID(), role: "user", text: heard };
     stage.addTurn(userTurn);
 
-    // Tier 0: instant FAQ. Follow-ups skip it so "幾點開" stays attached to the previous place.
-    const turnsNow = useStage.getState().turns;
-    const earlierUser = turnsNow
-      .slice(0, -1)
-      .reverse()
-      .find((turn) => turn.role === "user");
-    const followUp = Boolean(earlierUser && isFollowUp(heard));
-    if (!followUp && cachedFaqs.current.length > 0) {
+    // A named place still uses its prepared answer. Vague follow-ups such as "幾點開" do not match an FAQ and go to the server with the previous place.
+    if (cachedFaqs.current.length > 0) {
       const clientHit = matchFaqClient(heard, cachedFaqs.current);
       if (clientHit) {
         const reply = faqAnswerForLanguage(clientHit.faq, language);
@@ -133,6 +126,7 @@ export function useGuide(locale: ReplyLanguage) {
       }
     }
 
+    const turnsNow = useStage.getState().turns;
     const history = turnsNow
       .slice(-8)
       .map((turn) => ({ role: turn.role, content: turn.text.trim() }))

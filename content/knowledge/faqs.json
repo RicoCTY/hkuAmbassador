@@ -356,9 +356,9 @@
     "question_en": "What faculties does HKU have?",
     "question_zh_hk": "港大有邊啲學院？",
     "question_zh_cn": "港大有哪些学院？",
-    "answer_en": "HKU lists ten faculties: Architecture, Arts, HKU Business School, Dentistry, Education, Engineering, Law, Li Ka Shing Faculty of Medicine, Science, and Social Sciences.",
-    "answer_zh_hk": "港大學院頁列出十個學院：建築學院、文學院、港大經管學院、牙醫學院、教育學院、工程學院、法律學院、港大醫學院、理學院同社會科學學院。",
-    "answer_zh_cn": "港大学院页列出十个学院：建筑学院、文学院、港大经管学院、牙医学院、教育学院、工程学院、法律学院、港大医学院、理学院和社会科学学院。",
+    "answer_en": "HKU lists ten faculties: Architecture, Arts, HKU Business School, Dentistry, Education, Engineering, Law, Li Ka Shing Faculty of Medicine, Science, and Social Sciences. Architecture, Business, Education, Engineering, and Science are on the Main Campus. Arts, Law, and Social Sciences are on Centennial Campus. Medicine is on Sassoon Road, and Dentistry teaches at the Prince Philip Dental Hospital in Sai Ying Pun.",
+    "answer_zh_hk": "港大學院頁列出十個學院：建築學院、文學院、港大經管學院、牙醫學院、教育學院、工程學院、法律學院、港大醫學院、理學院同社會科學學院。建築、經管、教育、工程同理學喺本部校園。文學、法律同社會科學喺百周年校園。醫學喺沙宣道，牙醫喺西營盤嘅 Prince Philip Dental Hospital。",
+    "answer_zh_cn": "港大学院页列出十个学院：建筑学院、文学院、港大经管学院、牙医学院、教育学院、工程学院、法律学院、港大医学院、理学院和社会科学学院。建筑、经管、教育、工程和理学在本部校园。文学、法律和社会科学在百周年校园。医学在沙宣道，牙医在西营盘的 Prince Philip Dental Hospital。",
     "links": [
       {
         "label": "HKU Faculties",
@@ -386,9 +386,9 @@
     "question_en": "What is the HKU Faculty of Architecture?",
     "question_zh_hk": "港大建築學院係咩？",
     "question_zh_cn": "港大建筑学院是什么？",
-    "answer_en": "The Faculty of Architecture was founded in 1951. It teaches architectural design, urban planning, real estate, and construction.",
-    "answer_zh_hk": "建築學院創立於1951年，教建築設計、城市規劃、房地產同建設。",
-    "answer_zh_cn": "建筑学院创立于1951年，教建筑设计、城市规划、房地产和建设。",
+    "answer_en": "The Faculty of Architecture was founded in 1951. It teaches architectural design, urban planning, real estate, and construction. It is on the Main Campus, in the Bonham Road and Pokfulam area.",
+    "answer_zh_hk": "建築學院創立於1951年，教建築設計、城市規劃、房地產同建設。佢喺本部校園，般咸道同薄扶林一帶。",
+    "answer_zh_cn": "建筑学院创立于1951年，教建筑设计、城市规划、房地产和建设。它在本部校园，般咸道和薄扶林一带。",
     "links": [
       {
         "label": "Faculty of Architecture",
@@ -412,9 +412,9 @@
     "question_en": "What is the HKU Faculty of Arts?",
     "question_zh_hk": "港大文學院係咩？",
     "question_zh_cn": "港大文学院是什么？",
-    "answer_en": "The Faculty of Arts was founded in 1912, together with the University. It is one of HKU's flagship faculties for the humanities.",
-    "answer_zh_hk": "文學院喺1912年同大學一齊成立，係港大歷史最悠久嘅旗艦學院之一，主力係人文學。",
-    "answer_zh_cn": "文学院在1912年与大学一同成立，是港大历史最悠久的旗舰学院之一，主力是人文学。",
+    "answer_en": "The Faculty of Arts was founded in 1912, together with the University. It is one of HKU's flagship faculties for the humanities. It is on Centennial Campus, by HKU Station Exit C1.",
+    "answer_zh_hk": "文學院喺1912年同大學一齊成立，係港大歷史最悠久嘅旗艦學院之一，主力係人文學。而家喺百周年校園，香港大學站 C1 出口就到。",
+    "answer_zh_cn": "文学院在1912年与大学一同成立，是港大历史最悠久的旗舰学院之一，主力是人文学。现在在百周年校园，香港大学站 C1 出口就到。",
     "links": [
       {
         "label": "Faculty of Arts",
@@ -439,9 +439,9 @@
     "question_en": "What is HKU Business School?",
     "question_zh_hk": "港大經管學院係咩？",
     "question_zh_cn": "港大经管学院是什么？",
-    "answer_en": "HKU Business School was established in 2001. It is one of the younger parts of the University, and it teaches business leadership and research.",
-    "answer_zh_hk": "港大經管學院喺2001年成立，係大學入面比較年輕嘅成員，主力培育商界人才同做研究。",
-    "answer_zh_cn": "港大经管学院在2001年成立，是大学里比较年轻的成员，主力培养商界人才和做研究。",
+    "answer_en": "HKU Business School was established in 2001. It is one of the younger parts of the University, and it teaches business leadership and research. It is on the Main Campus.",
+    "answer_zh_hk": "港大經管學院喺2001年成立，係大學入面比較年輕嘅成員，主力培育商界人才同做研究。佢喺本部校園。",
+    "answer_zh_cn": "港大经管学院在2001年成立，是大学里比较年轻的成员，主力培养商界人才和做研究。它在本部校园。",
     "links": [
       {
         "label": "HKU Business School",
@@ -465,9 +465,9 @@
     "question_en": "What is the HKU Faculty of Dentistry?",
     "question_zh_hk": "港大牙醫學院係咩？",
     "question_zh_cn": "港大牙医学院是什么？",
-    "answer_en": "The Faculty of Dentistry is the only institution in Hong Kong that provides undergraduate and postgraduate dental degrees.",
-    "answer_zh_hk": "牙醫學院係香港唯一提供本科同研究生牙科學位嘅院校。",
-    "answer_zh_cn": "牙医学院是香港唯一提供本科和研究生牙科学位的院校。",
+    "answer_en": "The Faculty of Dentistry is the only institution in Hong Kong that provides undergraduate and postgraduate dental degrees. Clinical teaching is at the Prince Philip Dental Hospital in Sai Ying Pun, a walk north of the Main Campus. The Dental Library is on 5/F and 6/F there.",
+    "answer_zh_hk": "牙醫學院係香港唯一提供本科同研究生牙科學位嘅院校。臨床教學喺西營盤嘅 Prince Philip Dental Hospital，由本部校園向北行就到。牙醫圖書館喺嗰度 5 樓同 6 樓。",
+    "answer_zh_cn": "牙医学院是香港唯一提供本科和研究生牙科学位的院校。临床教学在西营盘的 Prince Philip Dental Hospital，从本部校园向北走就到。牙医图书馆在那里的 5 楼和 6 楼。",
     "links": [
       {
         "label": "Faculty of Dentistry",
@@ -491,9 +491,9 @@
     "question_en": "What is the HKU Faculty of Education?",
     "question_zh_hk": "港大教育學院係咩？",
     "question_zh_cn": "港大教育学院是什么？",
-    "answer_en": "The Faculty of Education was established in 1984. Its history of teacher development goes back to 1917.",
-    "answer_zh_hk": "教育學院喺1984年成立，師資培訓嘅歷史可以追溯到1917年。",
-    "answer_zh_cn": "教育学院在1984年成立，师资培训的历史可以追溯到1917年。",
+    "answer_en": "The Faculty of Education was established in 1984. Its history of teacher development goes back to 1917. It is on the Main Campus.",
+    "answer_zh_hk": "教育學院喺1984年成立，師資培訓嘅歷史可以追溯到1917年。佢喺本部校園。",
+    "answer_zh_cn": "教育学院在1984年成立，师资培训的历史可以追溯到1917年。它在本部校园。",
     "links": [
       {
         "label": "Faculty of Education",
@@ -518,9 +518,9 @@
     "question_en": "What is the HKU Faculty of Engineering?",
     "question_zh_hk": "港大工程學院係咩？",
     "question_zh_cn": "港大工程学院是什么？",
-    "answer_en": "The Faculty of Engineering works on engineering knowledge for sustainability, prosperity, and resilience.",
-    "answer_zh_hk": "工程學院嘅學者同研究團隊做工程科技，方向係可持續發展、經濟繁榮同更有韌性嘅未來。",
-    "answer_zh_cn": "工程学院的学者和研究团队做工程科技，方向是可持续发展、经济繁荣和更有韧性的未来。",
+    "answer_en": "The Faculty of Engineering works on engineering knowledge for sustainability, prosperity, and resilience. It is on the Main Campus.",
+    "answer_zh_hk": "工程學院嘅學者同研究團隊做工程科技，方向係可持續發展、經濟繁榮同更有韌性嘅未來。學院喺本部校園。",
+    "answer_zh_cn": "工程学院的学者和研究团队做工程科技，方向是可持续发展、经济繁荣和更有韧性的未来。学院在本部校园。",
     "links": [
       {
         "label": "Faculty of Engineering",
@@ -545,9 +545,9 @@
     "question_en": "What is the HKU Faculty of Law?",
     "question_zh_hk": "港大法律學院係咩？",
     "question_zh_cn": "港大法律学院是什么？",
-    "answer_en": "HKU Law says it is committed to the rule of law, legal education, legal research, and training leaders.",
-    "answer_zh_hk": "法律學院話自己要維護法治，提供法律教育同研究，並且為社會培育領袖。",
-    "answer_zh_cn": "法律学院说自己要维护法治，提供法律教育和研究，并且为社会培养领袖。",
+    "answer_en": "HKU Law says it is committed to the rule of law, legal education, legal research, and training leaders. The faculty is on Centennial Campus. The Lui Che Woo Law Library is in Cheng Yu Tung Tower (鄭裕彤教學樓).",
+    "answer_zh_hk": "法律學院話自己要維護法治，提供法律教育同研究，並且為社會培育領袖。學院喺百周年校園。Lui Che Woo Law Library 喺鄭裕彤教學樓。",
+    "answer_zh_cn": "法律学院说自己要维护法治，提供法律教育和研究，并且为社会培养领袖。学院在百周年校园。Lui Che Woo Law Library 在郑裕彤教学楼。",
     "links": [
       {
         "label": "Faculty of Law",
@@ -572,9 +572,9 @@
     "question_en": "What is HKU's medical faculty?",
     "question_zh_hk": "港大醫學院係咩？",
     "question_zh_cn": "港大医学院是什么？",
-    "answer_en": "Li Ka Shing Faculty of Medicine, also called HKUMed, is described as the oldest institution of higher education in Hong Kong. On Sassoon Road it is the Li Ka Shing Faculty of Medicine.",
-    "answer_zh_hk": "港大醫學院又叫李嘉誠醫學院，大學話佢係香港歷史最悠久嘅高等教育學府。沙宣道嗰邊就係李嘉誠醫學院。",
-    "answer_zh_cn": "港大医学院又称李嘉诚医学院，大学说它是香港历史最悠久的高等教育学府。沙宣道那边就是李嘉诚医学院。",
+    "answer_en": "Li Ka Shing Faculty of Medicine, also called HKUMed, is on the Sassoon Road Campus, about three kilometres southwest of the Main Campus. The William M.W. Mong Block (蒙民偉樓) is at 21 Sassoon Road. Clinical teaching is at Queen Mary Hospital, across a pedestrian bridge over Pokfulam Road.",
+    "answer_zh_hk": "港大醫學院又叫李嘉誠醫學院，喺沙宣道校園，由本部校園向西南行大約三公里。蒙民偉樓喺沙宣道21號。臨床教學喺 Queen Mary Hospital，有行人天橋過薄扶林道。",
+    "answer_zh_cn": "港大医学院又称李嘉诚医学院，在沙宣道校园，从本部校园向西南走大约三公里。蒙民伟楼在沙宣道21号。临床教学在 Queen Mary Hospital，有行人天桥过薄扶林道。",
     "links": [
       {
         "label": "Li Ka Shing Faculty of Medicine",
@@ -598,9 +598,9 @@
     "question_en": "What is the HKU Faculty of Science?",
     "question_zh_hk": "港大理學院係咩？",
     "question_zh_cn": "港大理学院是什么？",
-    "answer_en": "The Faculty of Science aims to lead in Hong Kong and Asia, and to compete globally, in research, teaching, and knowledge exchange.",
-    "answer_zh_hk": "理學院想喺香港同亞洲領先，並且喺科研、教學同知識交流上面同世界競爭。",
-    "answer_zh_cn": "理学院想在香港和亚洲领先，并且在科研、教学和知识交流上与世界竞争。",
+    "answer_en": "The Faculty of Science aims to lead in Hong Kong and Asia, and to compete globally, in research, teaching, and knowledge exchange. It is on the Main Campus.",
+    "answer_zh_hk": "理學院想喺香港同亞洲領先，並且喺科研、教學同知識交流上面同世界競爭。佢喺本部校園。",
+    "answer_zh_cn": "理学院想在香港和亚洲领先，并且在科研、教学和知识交流上与世界竞争。它在本部校园。",
     "links": [
       {
         "label": "Faculty of Science",
@@ -624,9 +624,9 @@
     "question_en": "What is the HKU Faculty of Social Sciences?",
     "question_zh_hk": "港大社會科學學院係咩？",
     "question_zh_cn": "港大社会科学学院是什么？",
-    "answer_en": "The Faculty of Social Sciences describes its work as international, innovative, and interdisciplinary.",
-    "answer_zh_hk": "社會科學學院話自己靠國際化、創新同跨學科嚟發揮影響力。",
-    "answer_zh_cn": "社会科学学院说自己靠国际化、创新和跨学科来发挥影响力。",
+    "answer_en": "The Faculty of Social Sciences describes its work as international, innovative, and interdisciplinary. It is on Centennial Campus, by HKU Station Exit C1.",
+    "answer_zh_hk": "社會科學學院話自己靠國際化、創新同跨學科嚟發揮影響力。學院喺百周年校園，香港大學站 C1 出口就到。",
+    "answer_zh_cn": "社会科学学院说自己靠国际化、创新和跨学科来发挥影响力。学院在百周年校园，香港大学站 C1 出口就到。",
     "links": [
       {
         "label": "Faculty of Social Sciences",
@@ -713,6 +713,530 @@
     "motion": "nod"
   },
   {
+    "slug": "cym-canteen",
+    "category": "directions",
+    "aliases": [
+      "cym",
+      "cymcc",
+      "cym canteen",
+      "cym cantense",
+      "cym canteen directions",
+      "how to get to cym canteen",
+      "how do i get to cym canteen",
+      "chong yuet ming",
+      "chong yuet ming cultural centre",
+      "chong yuet ming cultural center",
+      "cym飯堂",
+      "cym 飯堂",
+      "cym饭堂",
+      "cym 饭堂",
+      "點樣去 cym",
+      "点样去 cym",
+      "cym 點去",
+      "cym 点去",
+      "cym 點行",
+      "cym 怎么去",
+      "去 cym canteen",
+      "去cym canteen",
+      "香江冰室",
+      "香港冰室",
+      "hong kong daily",
+      "點樣去香江冰室",
+      "怎么去香江冰室"
+    ],
+    "question_en": "How do I get to CYM Canteen?",
+    "question_zh_hk": "點樣去 CYM Canteen？",
+    "question_zh_cn": "怎么去 CYM Canteen？",
+    "answer_en": "CYM Canteen and Hong Kong Daily (香江冰室) are both on 4/F of Chong Yuet Ming Cultural Centre. From HKU Station, take Exit A2, ride the lift to the footbridge, and turn left. By bus, get off outside Haking Wong Building on Pokfulam Road. The buttons open that route and the full canteen list.",
+    "answer_zh_hk": "CYM Canteen 同香江冰室都喺 Chong Yuet Ming Cultural Centre 4 樓。香港大學站行 A2 出口，搭升降機上行人天橋，然後向左轉。坐巴士就喺薄扶林道 Haking Wong Building 外面落車。下面兩個連結係官方路線同全部餐廳。",
+    "answer_zh_cn": "CYM Canteen 和香江冰室都在 Chong Yuet Ming Cultural Centre 4 楼。从香港大学站走 A2 出口，坐电梯上行人天桥，然后向左转。坐巴士就在薄扶林道 Haking Wong Building 外面下车。下面两个链接是官方路线和全部餐厅。",
+    "links": [
+      {
+        "label": "CYM Canteen route",
+        "url": "https://www.cedars.hku.hk/CYMCC/plan-your-visit/getting-there"
+      },
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "jockey-club-tower-food",
+    "category": "directions",
+    "aliases": [
+      "tamjai",
+      "tamjai samgor",
+      "譚仔",
+      "譚仔三哥",
+      "點樣去譚仔",
+      "怎么去谭仔",
+      "alfafa",
+      "alfafa bistro",
+      "good bridge",
+      "the good bridge"
+    ],
+    "question_en": "How do I get to TamJai SamGor, alfafa, or The Good Bridge?",
+    "question_zh_hk": "點樣去譚仔、alfafa 或者 The Good Bridge？",
+    "question_zh_cn": "怎么去谭仔、alfafa 或者 The Good Bridge？",
+    "answer_en": "Leave HKU Station by Exit C1 into Centennial Campus. TamJai SamGor is on G/F of Jockey Club Tower (賽馬會教學樓). alfafa bistro is on LG/F of the same tower and is takeaway only. The Good Bridge is on 4/F and is staff only. The buttons are the full list and the campus map. Hours change.",
+    "answer_zh_hk": "香港大學站行 C1 出口入百周年校園。TamJai SamGor 喺賽馬會教學樓地下。alfafa bistro 喺同一座樓下層，只做外賣。The Good Bridge 喺 4 樓，只供職員。下面兩個連結係全部餐廳同校園地圖。開放時間會變。",
+    "answer_zh_cn": "从香港大学站走 C1 出口进百周年校园。TamJai SamGor 在赛马会教学楼地下。alfafa bistro 在同一座楼下层，只做外卖。The Good Bridge 在 4 楼，只供职员。下面两个链接是全部餐厅和校园地图。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "run-run-shaw-tower-food",
+    "category": "directions",
+    "aliases": [
+      "asian gourmet",
+      "bijas",
+      "bijas vegetarian",
+      "素食",
+      "點樣去 asian gourmet",
+      "逸夫餐廳"
+    ],
+    "question_en": "How do I get to Asian Gourmet or BIJAS?",
+    "question_zh_hk": "點樣去 Asian Gourmet 或者 BIJAS？",
+    "question_zh_cn": "怎么去 Asian Gourmet 或者 BIJAS？",
+    "answer_en": "Asian Gourmet and BIJAS Vegetarian are both on G/F of Run Run Shaw Tower (逸夫教學樓), on Centennial Campus. Leave HKU Station by Exit C1. The buttons open the full list and the campus map. Hours change.",
+    "answer_zh_hk": "Asian Gourmet 同 BIJAS Vegetarian 都喺百周年校園逸夫教學樓地下。香港大學站行 C1 出口就到。下面兩個連結係全部餐廳同校園地圖。開放時間會變。",
+    "answer_zh_cn": "Asian Gourmet 和 BIJAS Vegetarian 都在百周年校园逸夫教学楼地下。从香港大学站走 C1 出口就到。下面两个链接是全部餐厅和校园地图。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "run-run-shaw-podium-food",
+    "category": "directions",
+    "aliases": [
+      "run run shaw podium",
+      "run run shaw subway",
+      "百周年 subway",
+      "百周年賽百味",
+      "podium sandwich",
+      "kiosk by the sandwich club"
+    ],
+    "question_en": "How do I get to Subway or the Sandwich Club at Run Run Shaw Podium?",
+    "question_zh_hk": "點樣去逸夫平台嘅 Subway 或者 Sandwich Club？",
+    "question_zh_cn": "怎么去逸夫平台的 Subway 或者 Sandwich Club？",
+    "answer_en": "Subway and Kiosk by The Sandwich Club are at Run Run Shaw Podium on Centennial Campus. Leave HKU Station by Exit C1. This is not the Subway on Sassoon Road. The buttons open the full list and the campus map.",
+    "answer_zh_hk": "Subway 同 Kiosk by The Sandwich Club 喺百周年校園 Run Run Shaw Podium。香港大學站行 C1 出口。呢間唔係沙宣道嗰間 Subway。下面兩個連結係全部餐廳同校園地圖。",
+    "answer_zh_cn": "Subway 和 Kiosk by The Sandwich Club 在百周年校园 Run Run Shaw Podium。从香港大学站走 C1 出口。这间不是沙宣道那间 Subway。下面两个链接是全部餐厅和校园地图。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "fong-shu-chuen-food",
+    "category": "directions",
+    "aliases": [
+      "juying tai",
+      "聚英臺",
+      "聚英台",
+      "點樣去聚英臺",
+      "怎么去聚英台",
+      "27 kebab",
+      "kebab house",
+      "fong shu chuen"
+    ],
+    "question_en": "How do I get to JuYing Tai or 27 Kebab House?",
+    "question_zh_hk": "點樣去聚英臺或者 27 Kebab House？",
+    "question_zh_cn": "怎么去聚英台或者 27 Kebab House？",
+    "answer_en": "Both are in Fong Shu Chuen Amenities Centre, Swire Building, on the Main Campus. JuYing Tai (聚英臺) is on 2/F. 27 Kebab House is on 1/F. Leave HKU Station by Exit A2 and take the lifts to University Street, then use the map button for Swire Building. Hours change.",
+    "answer_zh_hk": "兩間都喺本部校園 Swire Building 入面嘅 Fong Shu Chuen Amenities Centre。聚英臺喺 2 樓，27 Kebab House 喺 1 樓。香港大學站行 A2 出口，搭升降機上大學街，再用地圖連結搵 Swire Building。開放時間會變。",
+    "answer_zh_cn": "两间都在本部校园 Swire Building 里的 Fong Shu Chuen Amenities Centre。聚英台在 2 楼，27 Kebab House 在 1 楼。从香港大学站走 A2 出口，坐电梯上大学街，再用地图链接找 Swire Building。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "urban-coffee",
+    "category": "directions",
+    "aliases": [
+      "urban coffee",
+      "urban coffee roaster",
+      "library coffee",
+      "圖書館咖啡",
+      "图书馆咖啡"
+    ],
+    "question_en": "How do I get to Urban Coffee Roaster?",
+    "question_zh_hk": "點樣去 Urban Coffee Roaster？",
+    "question_zh_cn": "怎么去 Urban Coffee Roaster？",
+    "answer_en": "Urban Coffee Roaster is on G/F of Library Building (Old Wing), on the Main Campus. Leave HKU Station by Exit A2 and take the lifts to University Street. The Main Library is on that street. Then use the map button. Hours change.",
+    "answer_zh_hk": "Urban Coffee Roaster 喺本部校園 Library Building (Old Wing) 地下。香港大學站行 A2 出口，搭升降機上大學街，總圖書館就喺呢條街。再用下面個地圖連結。開放時間會變。",
+    "answer_zh_cn": "Urban Coffee Roaster 在本部校园 Library Building (Old Wing) 地下。从香港大学站走 A2 出口，坐电梯上大学街，总图书馆就在这条街。再用下面的地图链接。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "cym-amenities-food",
+    "category": "directions",
+    "aliases": [
+      "so330",
+      "vending hub",
+      "chong yuet ming amenities",
+      "點樣去 so330"
+    ],
+    "question_en": "How do I get to so330 or the Vending Hub?",
+    "question_zh_hk": "點樣去 so330 或者 Vending Hub？",
+    "question_zh_cn": "怎么去 so330 或者 Vending Hub？",
+    "answer_en": "so330 is on 2/F, and the Vending Hub is on G/F, of Chong Yuet Ming Amenities Centre. That centre is the lower part of the same complex as Chong Yuet Ming Cultural Centre, not the 4/F canteen. From HKU Station take Exit A2, the lift to the footbridge, and turn left, then go down to 2/F or G/F. Hours change.",
+    "answer_zh_hk": "so330 喺 Chong Yuet Ming Amenities Centre 2 樓，Vending Hub 喺地下。呢座係 Chong Yuet Ming Cultural Centre 下面嗰截，唔係 4 樓飯堂。香港大學站行 A2 出口，搭升降機上行人天橋，向左轉，再落去 2 樓或者地下。開放時間會變。",
+    "answer_zh_cn": "so330 在 Chong Yuet Ming Amenities Centre 2 楼，Vending Hub 在地下。这座是 Chong Yuet Ming Cultural Centre 下面那一截，不是 4 楼饭堂。从香港大学站走 A2 出口，坐电梯上行人天桥，向左转，再下去 2 楼或者地下。开放时间会变。",
+    "links": [
+      {
+        "label": "CYM complex route",
+        "url": "https://www.cedars.hku.hk/CYMCC/plan-your-visit/getting-there"
+      },
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "union-restaurant",
+    "category": "directions",
+    "aliases": [
+      "union restaurant",
+      "haking wong restaurant",
+      "haking wong canteen",
+      "点样去 union restaurant",
+      "點樣去 union restaurant"
+    ],
+    "question_en": "How do I get to Union Restaurant?",
+    "question_zh_hk": "點樣去 Union Restaurant？",
+    "question_zh_cn": "怎么去 Union Restaurant？",
+    "answer_en": "Union Restaurant is on 4/F of Haking Wong Building, at the podium, on the Main Campus. By bus or minibus, get off outside that building on Pokfulam Road. From HKU Station, take Exit A2 and the lifts to University Street, then use the map button. Do not use the Chong Yuet Ming footbridge turn for this building. Hours change.",
+    "answer_zh_hk": "Union Restaurant 喺本部校園 Haking Wong Building 4 樓平台。坐巴士或者小巴，喺薄扶林道呢座樓外面落車。港鐵就行 A2 出口，搭升降機上大學街，再用地圖連結。唔好用去 Chong Yuet Ming Cultural Centre 嗰個行人天橋轉左嘅路線。開放時間會變。",
+    "answer_zh_cn": "Union Restaurant 在本部校园 Haking Wong Building 4 楼平台。坐巴士或者小巴，在薄扶林道这座楼外面下车。地铁就走 A2 出口，坐电梯上大学街，再用地图链接。不要用去 Chong Yuet Ming Cultural Centre 那个行人天桥左转的路线。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "composite-building-food",
+    "category": "directions",
+    "aliases": [
+      "composite starbucks",
+      "starbucks composite",
+      "本部星巴克",
+      "台台果腹",
+      "tai tai foodtopia",
+      "oori hansik",
+      "oori",
+      "vending nook",
+      "composite building food"
+    ],
+    "question_en": "How do I get to the Composite Building eateries?",
+    "question_zh_hk": "點樣去 Composite Building 啲餐廳？",
+    "question_zh_cn": "怎么去 Composite Building 的餐厅？",
+    "answer_en": "They are together on G/F of Composite Building, Main Campus. Starbucks is Shop G.03, TAI TAI FOODTOPIA (台台果腹) is Shop G.02, OORI HANSIK is Shop G.01, and Vending Nook is Shops G05 and G06. Leave HKU Station by Exit A2, take the lifts to University Street, then use the map button. The Sassoon Road Starbucks is a different counter. Hours change.",
+    "answer_zh_hk": "呢幾間喺本部校園 Composite Building 地下。Starbucks 係 Shop G.03，台台果腹係 Shop G.02，OORI HANSIK 係 Shop G.01，Vending Nook 係 Shop G05 同 G06。香港大學站行 A2 出口，搭升降機上大學街，再用地圖連結。沙宣道另有一間 Starbucks。開放時間會變。",
+    "answer_zh_cn": "这几间在本部校园 Composite Building 地下。Starbucks 是 Shop G.03，台台果腹是 Shop G.02，OORI HANSIK 是 Shop G.01，Vending Nook 是 Shop G05 和 G06。从香港大学站走 A2 出口，坐电梯上大学街，再用地图链接。沙宣道另有一间 Starbucks。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "which-starbucks",
+    "category": "directions",
+    "aliases": [
+      "starbucks",
+      "星巴克",
+      "where is starbucks",
+      "邊度有 starbucks",
+      "哪里有星巴克"
+    ],
+    "question_en": "Where are the Starbucks counters on campus?",
+    "question_zh_hk": "校園邊度有 Starbucks？",
+    "question_zh_cn": "校园哪里有 Starbucks？",
+    "answer_en": "There are two. Shop G.03 is on G/F of Composite Building, Main Campus, from HKU Station Exit A2. The other is the G/F lobby of William M.W. Mong Block (蒙民偉樓) at 21 Sassoon Road, which is not at the station exits. The map button shows both.",
+    "answer_zh_hk": "有兩間。Shop G.03 喺本部校園 Composite Building 地下，香港大學站行 A2 出口上大學街再睇地圖。另一間喺沙宣道 21 號蒙民偉樓地下大堂，唔係港鐵出口。下面個地圖標到兩間。",
+    "answer_zh_cn": "有两间。Shop G.03 在本部校园 Composite Building 地下，从香港大学站走 A2 出口上大学街再看地图。另一间在沙宣道 21 号蒙民伟楼地下大堂，不是地铁出口。下面的地图标得到两间。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "which-subway",
+    "category": "directions",
+    "aliases": [
+      "subway",
+      "賽百味",
+      "where is subway",
+      "邊度有 subway",
+      "哪里有赛百味"
+    ],
+    "question_en": "Where are the Subway shops on campus?",
+    "question_zh_hk": "校園邊度有 Subway？",
+    "question_zh_cn": "校园哪里有 Subway？",
+    "answer_en": "There are two. One is at Run Run Shaw Podium on Centennial Campus, from HKU Station Exit C1. The other is at Fan Pui Garden, LG/F, Laboratory Block, 21 Sassoon Road, which is not at the station exits. The map button shows both.",
+    "answer_zh_hk": "有兩間。一間喺百周年校園 Run Run Shaw Podium，香港大學站行 C1 出口。另一間喺沙宣道 21 號 Laboratory Block 低層 Fan Pui Garden，唔係港鐵出口。下面個地圖標到兩間。",
+    "answer_zh_cn": "有两间。一间在百周年校园 Run Run Shaw Podium，从香港大学站走 C1 出口。另一间在沙宣道 21 号 Laboratory Block 低层 Fan Pui Garden，不是地铁出口。下面的地图标得到两间。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "grove-sassoon",
+    "category": "directions",
+    "aliases": [
+      "grove",
+      "grove restaurant",
+      "3 sassoon restaurant",
+      "academic building grove"
+    ],
+    "question_en": "How do I get to Grove?",
+    "question_zh_hk": "點樣去 Grove？",
+    "question_zh_cn": "怎么去 Grove？",
+    "answer_en": "Grove is on 2/F of the Academic Building, 3 Sassoon Road, on the Sassoon Road Campus. That campus is about three kilometres southwest of HKU Station, so Exit A2 and Exit C1 do not bring you there. Use the map button. Hours change.",
+    "answer_zh_hk": "Grove 喺沙宣道 3 號 Academic Building 2 樓，屬沙宣道校園。呢個校園離香港大學站大約三公里，A2 同 C1 出口去唔到。用下面個地圖連結。開放時間會變。",
+    "answer_zh_cn": "Grove 在沙宣道 3 号 Academic Building 2 楼，属沙宣道校园。这个校园离香港大学站大约三公里，A2 和 C1 出口到不了。用下面的地图链接。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "sandwich-club-sassoon",
+    "category": "directions",
+    "aliases": [
+      "6 sassoon sandwich",
+      "lee hysan sandwich",
+      "sandwich club sassoon",
+      "沙宣道 sandwich"
+    ],
+    "question_en": "How do I get to the Sandwich Club on Sassoon Road?",
+    "question_zh_hk": "點樣去沙宣道嘅 Sandwich Club？",
+    "question_zh_cn": "怎么去沙宣道的 Sandwich Club？",
+    "answer_en": "Sandwich Club Kiosk is on G/F, 6 Sassoon Road, near Lee Hysan Hall. This is the Sassoon Road Campus, about three kilometres southwest of HKU Station, not Exit C1. The Run Run Shaw Podium kiosk is the other Sandwich Club. Use the map button.",
+    "answer_zh_hk": "Sandwich Club Kiosk 喺沙宣道 6 號地下，近 Lee Hysan Hall。呢度係沙宣道校園，離香港大學站大約三公里，唔係 C1 出口。Run Run Shaw Podium 另有一間。用下面個地圖連結。",
+    "answer_zh_cn": "Sandwich Club Kiosk 在沙宣道 6 号地下，近 Lee Hysan Hall。这里是沙宣道校园，离香港大学站大约三公里，不是 C1 出口。Run Run Shaw Podium 另有一间。用下面的地图链接。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "ebeneezers-sassoon",
+    "category": "directions",
+    "aliases": [
+      "ebeneezer",
+      "ebeneezers",
+      "kebebs",
+      "kebabs sassoon",
+      "5 sassoon pizza",
+      "hkjcbir food"
+    ],
+    "question_en": "How do I get to Ebeneezer's on Sassoon Road?",
+    "question_zh_hk": "點樣去沙宣道嘅 Ebeneezer's？",
+    "question_zh_cn": "怎么去沙宣道的 Ebeneezer's？",
+    "answer_en": "Ebeneezer's Kebebs & Pizzeria Express is on G/F, HKJCBIR, 5 Sassoon Road. This is the Sassoon Road Campus, about three kilometres southwest of HKU Station. Use the map button. Hours change.",
+    "answer_zh_hk": "Ebeneezer's Kebebs & Pizzeria Express 喺沙宣道 5 號 HKJCBIR 地下。呢度係沙宣道校園，離香港大學站大約三公里。用下面個地圖連結。開放時間會變。",
+    "answer_zh_cn": "Ebeneezer's Kebebs & Pizzeria Express 在沙宣道 5 号 HKJCBIR 地下。这里是沙宣道校园，离香港大学站大约三公里。用下面的地图链接。开放时间会变。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "laboratory-block-food",
+    "category": "directions",
+    "aliases": [
+      "fan pui garden",
+      "wholesome hub",
+      "laboratory block subway",
+      "沙宣道 subway",
+      "21 sassoon subway"
+    ],
+    "question_en": "How do I get to Subway or Wholesome Hub at 21 Sassoon Road?",
+    "question_zh_hk": "點樣去沙宣道 21 號嘅 Subway 或者 Wholesome Hub？",
+    "question_zh_cn": "怎么去沙宣道 21 号的 Subway 或者 Wholesome Hub？",
+    "answer_en": "Both are in the Laboratory Block at 21 Sassoon Road. Subway is at Fan Pui Garden on LG/F. Wholesome Hub is at the G/F lift lobby. This is the Sassoon Road Campus, not HKU Station Exit C1. The other Subway is at Run Run Shaw Podium. Use the map button.",
+    "answer_zh_hk": "兩間都喺沙宣道 21 號 Laboratory Block。Subway 喺低層 Fan Pui Garden，Wholesome Hub 喺地下升降機大堂。呢度唔係 C1 出口。另一間 Subway 喺 Run Run Shaw Podium。用下面個地圖連結。",
+    "answer_zh_cn": "两间都在沙宣道 21 号 Laboratory Block。Subway 在低层 Fan Pui Garden，Wholesome Hub 在地下电梯大堂。这里不是 C1 出口。另一间 Subway 在 Run Run Shaw Podium。用下面的地图链接。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "mong-block-food",
+    "category": "directions",
+    "aliases": [
+      "restaurant 1887",
+      "1887",
+      "mong block starbucks",
+      "蒙民偉樓餐廳",
+      "蒙民伟楼餐厅",
+      "coffee kiosk medicine",
+      "21 sassoon coffee"
+    ],
+    "question_en": "How do I get to Restaurant 1887 or the Mong Block coffee kiosk?",
+    "question_zh_hk": "點樣去蒙民偉樓嘅 1887 或者咖啡店？",
+    "question_zh_cn": "怎么去蒙民伟楼的 1887 或者咖啡店？",
+    "answer_en": "Both are in William M.W. Mong Block (蒙民偉樓) at 21 Sassoon Road. Coffee Kiosk by Starbucks is in the G/F lobby. Restaurant 1887 is on 7/F. This block is the published taxi stop for the Sassoon Road Campus, about three kilometres southwest of HKU Station. The Composite Building Starbucks is the other one. Use the map button.",
+    "answer_zh_hk": "兩間都喺沙宣道 21 號蒙民偉樓。Starbucks 咖啡亭喺地下大堂，Restaurant 1887 喺 7 樓。的士可以停呢座樓，離香港大學站大約三公里。Composite Building 另有一間 Starbucks。用下面個地圖連結。",
+    "answer_zh_cn": "两间都在沙宣道 21 号蒙民伟楼。Starbucks 咖啡亭在地下大堂，Restaurant 1887 在 7 楼。出租车可以停这座楼，离香港大学站大约三公里。Composite Building 另有一间 Starbucks。用下面的地图链接。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "senior-common-room",
+    "category": "faq",
+    "aliases": [
+      "senior common room",
+      "scr",
+      "教員餐廳",
+      "教职员餐厅"
+    ],
+    "question_en": "Can I eat at the Senior Common Room?",
+    "question_zh_hk": "Senior Common Room 可唔可以入去食？",
+    "question_zh_cn": "Senior Common Room 可不可以进去吃？",
+    "answer_en": "The Senior Common Room is members only. The eateries page does not give it a building. For somewhere you can walk into, use the campus eateries button.",
+    "answer_zh_hk": "Senior Common Room 只供會員。餐飲名單冇寫佢喺邊座樓。想搵可以入去食嘅，撳下面個餐廳連結。",
+    "answer_zh_cn": "Senior Common Room 只供会员。餐饮名单没有写它在哪座楼。想找可以进去吃的，点下面的餐厅链接。",
+    "links": [
+      {
+        "label": "All campus eateries",
+        "url": "https://catering.hku.hk/en/eateries/"
+      }
+    ],
+    "emotion": "thinking",
+    "motion": null
+  },
+  {
     "slug": "campus-eateries",
     "category": "poi",
     "aliases": [
@@ -739,13 +1263,17 @@
     "question_en": "Where can I eat on the HKU campus?",
     "question_zh_hk": "港大校園邊度有得食？",
     "question_zh_cn": "港大校园哪里可以吃饭？",
-    "answer_en": "On Centennial Campus, TamJai SamGor is on the ground floor of Jockey Club Tower, and Asian Gourmet and BIJAS Vegetarian are on the ground floor of Run Run Shaw Tower. On the main campus, JuYing Tai is in the Fong Shu Chuen Amenities Centre, and CYM Canteen and Hong Kong Daily are on 4/F of Chong Yuet Ming Cultural Centre. There are more outlets on Sassoon Road. Hours change, so check the catering list before you go.",
-    "answer_zh_hk": "百周年校園，TamJai SamGor 喺賽馬會教學樓地下，Asian Gourmet 同 BIJAS Vegetarian 喺逸夫教學樓地下。本部，聚英臺喺 Fong Shu Chuen Amenities Centre，CYM Canteen 同香江冰室喺 Chong Yuet Ming Cultural Centre 4 樓。沙宣道仲有其他選擇。開放時間會變，去之前睇餐飲名單。",
-    "answer_zh_cn": "百周年校园，TamJai SamGor 在赛马会教学楼地下，Asian Gourmet 和 BIJAS Vegetarian 在逸夫教学楼地下。本部，聚英台在 Fong Shu Chuen Amenities Centre，CYM Canteen 和香江冰室在 Chong Yuet Ming Cultural Centre 4 楼。沙宣道还有其他选择。开放时间会变，去之前看餐饮名单。",
+    "answer_en": "On Centennial Campus, TamJai SamGor is on the ground floor of Jockey Club Tower, and Asian Gourmet and BIJAS Vegetarian are on the ground floor of Run Run Shaw Tower. On the main campus, JuYing Tai is in the Fong Shu Chuen Amenities Centre, and CYM Canteen is on 4/F of Chong Yuet Ming Cultural Centre. There are more outlets on Sassoon Road. The full list, with floors, is on the button. Hours change.",
+    "answer_zh_hk": "百周年校園，TamJai SamGor 喺賽馬會教學樓地下，Asian Gourmet 同 BIJAS Vegetarian 喺逸夫教學樓地下。本部，聚英臺喺 Fong Shu Chuen Amenities Centre，CYM Canteen 喺 Chong Yuet Ming Cultural Centre 4 樓。沙宣道仲有其他選擇。全部樓層喺下面個連結，開放時間會變。",
+    "answer_zh_cn": "百周年校园，TamJai SamGor 在赛马会教学楼地下，Asian Gourmet 和 BIJAS Vegetarian 在逸夫教学楼地下。本部，聚英台在 Fong Shu Chuen Amenities Centre，CYM Canteen 在 Chong Yuet Ming Cultural Centre 4 楼。沙宣道还有其他选择。全部楼层在下面的链接，开放时间会变。",
     "links": [
       {
-        "label": "HKU campus eateries",
+        "label": "All campus eateries",
         "url": "https://catering.hku.hk/en/eateries/"
+      },
+      {
+        "label": "Campus map",
+        "url": "https://www.maps.hku.hk/"
       }
     ],
     "emotion": "pointing",
@@ -810,20 +1338,213 @@
     "question_en": "What museums are on the HKU campus?",
     "question_zh_hk": "港大有咩博物館？",
     "question_zh_cn": "港大有什么博物馆？",
-    "answer_en": "The Stephen Hui Geological Museum is the first and only geological museum in Hong Kong. It opened in 2009, and Dr Stephen Hui donated the mineral collection. The Hong Kong Biodiversity Museum is the first museum in Hong Kong dedicated to biodiversity. I don't have its address or opening hours here.",
-    "answer_zh_hk": "許士芬地質博物館喺2009年開放，係香港第一個同唯一做地質展覽嘅地方，礦物標本係許士芬博士捐出嚟。香港生物多樣性博物館係本港第一個以生物多樣性做主題嘅地方。地址同開放時間我呢度未有。",
-    "answer_zh_cn": "许士芬地质博物馆在2009年开放，是香港第一个也是唯一做地质展览的地方，矿物标本是许士芬博士捐出的。香港生物多样性博物馆是香港第一个以生物多样性做主题的地方。地址和开放时间我这里没有。",
+    "answer_en": "Three places visitors ask about: the Stephen Hui Geological Museum opened in 2009 and shows the mineral collection donated by Dr Stephen Hui. The Hong Kong Biodiversity Museum is Hong Kong's first biodiversity museum. I don't have an address or hours for those two. The University Museum and Art Gallery is at 90 Bonham Road. Go in through Fung Ping Shan Building (馮平山樓). Tuesday to Saturday 9:30am to 6:00pm, Sunday 1:00pm to 6:00pm, closed on Mondays and public holidays.",
+    "answer_zh_hk": "訪客成日問三個地方。許士芬地質博物館喺2009年開放，礦物標本係許士芬博士捐出嚟。香港生物多樣性博物館係本港第一個以生物多樣性做主題嘅地方。呢兩個我未有地址同開放時間。香港大學美術博物館喺般咸道90號，由馮平山樓地下入。星期二到六朝早9點半到下晝6點，星期日下晝1點到6點，星期一同公眾假期休息。",
+    "answer_zh_cn": "访客常问三个地方。许士芬地质博物馆在2009年开放，矿物标本是许士芬博士捐出的。香港生物多样性博物馆是香港第一个以生物多样性做主题的地方。这两个我没有地址和开放时间。香港大学美术博物馆在般咸道90号，从冯平山楼地下进。周二到周六早上9点半到下午6点，周日下午1点到6点，周一和公众假期休息。",
     "links": [
       {
         "label": "Stephen Hui Geological Museum",
         "url": "https://shmuseum.hku.hk/"
       },
       {
-        "label": "HKU Faculties",
-        "url": "https://www.hku.hk/en/academics/faculties"
+        "label": "University Museum and Art Gallery",
+        "url": "https://umag.hku.hk/visit/"
       }
     ],
     "emotion": "pointing",
     "motion": "point"
+  },
+  {
+    "slug": "where-is-hku",
+    "category": "directions",
+    "aliases": [
+      "where is hku",
+      "where is the university of hong kong",
+      "hku address",
+      "university address",
+      "港大喺邊",
+      "港大喺邊度",
+      "香港大學喺邊",
+      "香港大學喺邊度",
+      "港大在哪",
+      "港大在哪里",
+      "香港大学在哪",
+      "香港大学在哪里",
+      "港大地址",
+      "香港大學地址",
+      "薄扶林",
+      "pokfulam"
+    ],
+    "question_en": "Where is the University of Hong Kong?",
+    "question_zh_hk": "香港大學喺邊度？",
+    "question_zh_cn": "香港大学在哪里？",
+    "answer_en": "HKU's address is The University of Hong Kong, Pokfulam, Hong Kong. The main campuses are on the north-western slopes of Hong Kong Island, along Bonham Road and in Pokfulam. Take the Island Line to HKU Station: Exit A2 for the Main Building, Exit C1 for Centennial Campus.",
+    "answer_zh_hk": "地址係香港薄扶林，香港大學。本部校園同百周年校園喺香港島西北面，般咸道同薄扶林一帶。搭港島線到香港大學站，A2 出口去本部大樓，C1 出口去百周年校園。",
+    "answer_zh_cn": "地址是香港薄扶林，香港大学。本部校园和百周年校园在香港岛西北面，般咸道和薄扶林一带。坐港岛线到香港大学站，A2 出口去本部大楼，C1 出口去百周年校园。",
+    "links": [
+      {
+        "label": "Contact HKU",
+        "url": "https://www.hku.hk/contact/"
+      },
+      {
+        "label": "HKU Campus Maps",
+        "url": "https://www.maps.hku.hk/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "hku-campuses",
+    "category": "poi",
+    "aliases": [
+      "how many campuses",
+      "which campus",
+      "sassoon road campus",
+      "港大有幾多個校園",
+      "港大有几个校园",
+      "校園分佈",
+      "校园分布",
+      "沙宣道校園",
+      "沙宣道校园"
+    ],
+    "question_en": "How many campuses does HKU have, and which faculty is where?",
+    "question_zh_hk": "港大有幾多個校園？學院喺邊？",
+    "question_zh_cn": "港大有几个校园？学院在哪里？",
+    "answer_en": "The Main Campus, in Bonham Road and Pokfulam, has Architecture, HKU Business School, Education, Engineering, Science, and the Main Library. Centennial Campus, just west of it, has Arts, Law, and Social Sciences. Sassoon Road Campus, about three kilometres southwest, has the medical faculty, with clinical teaching at Queen Mary Hospital. Dentistry is at the Prince Philip Dental Hospital in Sai Ying Pun.",
+    "answer_zh_hk": "本部校園喺般咸道同薄扶林，有建築、經管、教育、工程、理學同總圖書館。百周年校園喺佢西面，有文學、法律同社會科學。沙宣道校園向西南大約三公里，係醫學院，臨床教學喺 Queen Mary Hospital。牙醫喺西營盤嘅 Prince Philip Dental Hospital。",
+    "answer_zh_cn": "本部校园在般咸道和薄扶林，有建筑、经管、教育、工程、理学和总图书馆。百周年校园在它西面，有文学、法律和社会科学。沙宣道校园向西南大约三公里，是医学院，临床教学在 Queen Mary Hospital。牙医在西营盘的 Prince Philip Dental Hospital。",
+    "links": [
+      {
+        "label": "HKU campuses",
+        "url": "https://handbook.hku.hk/ug/full-time-2026-27/about-the-university/the-hku-campuses.html"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "hku-founded",
+    "category": "faq",
+    "aliases": [
+      "when was hku founded",
+      "when was hku established",
+      "hku founded",
+      "hku history",
+      "港大幾時成立",
+      "港大幾時創校",
+      "港大何时成立",
+      "港大什么时候成立",
+      "香港大學歷史",
+      "香港大学历史",
+      "創校",
+      "创校"
+    ],
+    "question_en": "When was HKU founded?",
+    "question_zh_hk": "港大幾時創校？",
+    "question_zh_cn": "港大什么时候创办？",
+    "answer_en": "HKU was incorporated in 1911 and welcomed its first students in 1912, in Arts, Engineering, and Medicine. It is Hong Kong's oldest university. The Hong Kong College of Medicine, founded in 1887, later became the Faculty of Medicine. Dr Sun Yat Sen studied at that college.",
+    "answer_zh_hk": "港大喺1911年正式成立，1912年第一批學生入學，當時有文學、工程同醫學。佢係香港歷史最悠久嘅大學。1887年成立嘅 Hong Kong College of Medicine 後來成為醫學院。孫中山讀過嗰間書院。",
+    "answer_zh_cn": "港大在1911年正式成立，1912年第一批学生入学，当时有文学、工程和医学。它是香港历史最悠久的大学。1887年成立的 Hong Kong College of Medicine 后来成为医学院。孙中山读过那间书院。",
+    "links": [
+      {
+        "label": "HKU history",
+        "url": "https://www.hku.hk/en/about-hku/history"
+      }
+    ],
+    "emotion": "welcome",
+    "motion": "nod"
+  },
+  {
+    "slug": "hku-students",
+    "category": "faq",
+    "aliases": [
+      "how many students",
+      "hku students",
+      "student population",
+      "港大有幾多學生",
+      "港大有多少学生",
+      "學生人數",
+      "学生人数"
+    ],
+    "question_en": "How many students does HKU have?",
+    "question_zh_hk": "港大有幾多個學生？",
+    "question_zh_cn": "港大有多少学生？",
+    "answer_en": "In 2025/26, HKU's published headcount is 45,303 students: 20,103 undergraduates, 20,366 taught postgraduates, and 4,834 research postgraduates. The handbook says professoriate staff in 2025-26 numbered over 1,210. These figures change every year.",
+    "answer_zh_hk": "2025/26年度公開人數係45,303人：本科20,103、修課式研究生20,366、研究式研究生4,834。手冊話同年教授級人員超過1,210人。數字每年都會變。",
+    "answer_zh_cn": "2025/26年度公开人数是45,303人：本科20,103、授课型研究生20,366、研究型研究生4,834。手册说同年教授级人员超过1,210人。数字每年都会变。",
+    "links": [
+      {
+        "label": "HKU student profiles",
+        "url": "https://www.cpao.hku.hk/qstats/student-profiles"
+      }
+    ],
+    "emotion": "happy",
+    "motion": "nod"
+  },
+  {
+    "slug": "umag",
+    "category": "hours",
+    "aliases": [
+      "umag",
+      "university museum",
+      "art gallery",
+      "fung ping shan",
+      "美術博物館",
+      "美术博物馆",
+      "大學美術博物館",
+      "大学美术博物馆",
+      "香港大學美術博物館",
+      "香港大学美术博物馆",
+      "馮平山樓",
+      "冯平山楼",
+      "美術博物館幾點",
+      "美术博物馆几点"
+    ],
+    "question_en": "Where is the University Museum and Art Gallery, and when is it open?",
+    "question_zh_hk": "香港大學美術博物館喺邊？幾點開？",
+    "question_zh_cn": "香港大学美术博物馆在哪里？几点开放？",
+    "answer_en": "The University Museum and Art Gallery is at 90 Bonham Road, Pokfulam. Enter through the ground floor of Fung Ping Shan Building (馮平山樓). Tuesday to Saturday 9:30am to 6:00pm, Sunday 1:00pm to 6:00pm. Closed on Mondays, public holidays, and University holidays. The museum lists (852) 3917 5500. The University contact page also lists 2241 5500.",
+    "answer_zh_hk": "香港大學美術博物館喺薄扶林般咸道90號，由馮平山樓地下入。星期二到六朝早9點半到下晝6點，星期日下晝1點到6點。星期一同公眾假期、大學假期休息。博物館自己嘅電話係3917 5500。大學聯絡頁另外列咗2241 5500。",
+    "answer_zh_cn": "香港大学美术博物馆在薄扶林般咸道90号，从冯平山楼地下进。周二到周六早上9点半到下午6点，周日下午1点到6点。周一、公众假期和大学假期休息。博物馆自己的电话是3917 5500。大学联系页另外列了2241 5500。",
+    "links": [
+      {
+        "label": "Visit the museum",
+        "url": "https://umag.hku.hk/visit/"
+      }
+    ],
+    "emotion": "pointing",
+    "motion": "point"
+  },
+  {
+    "slug": "smoke-free",
+    "category": "faq",
+    "aliases": [
+      "smoking",
+      "smoke-free",
+      "can i smoke",
+      "吸煙",
+      "吸烟",
+      "可唔可以吸煙",
+      "可不可以吸烟",
+      "禁煙",
+      "禁烟",
+      "校園可唔可以吸煙",
+      "校园可不可以吸烟"
+    ],
+    "question_en": "Can I smoke on the HKU campus?",
+    "question_zh_hk": "港大校園可唔可以吸煙？",
+    "question_zh_cn": "港大校园可不可以吸烟？",
+    "answer_en": "No. HKU is a smoke-free campus. Smoking is not allowed indoors or outdoors.",
+    "answer_zh_hk": "唔得呀。港大係禁煙校園，室內同室外都不可以吸煙。",
+    "answer_zh_cn": "不行。港大是禁烟校园，室内和室外都不可以吸烟。",
+    "links": [
+      {
+        "label": "HKU campuses",
+        "url": "https://handbook.hku.hk/ug/full-time-2026-27/about-the-university/the-hku-campuses.html"
+      }
+    ],
+    "emotion": "thinking",
+    "motion": null
   }
 ]
