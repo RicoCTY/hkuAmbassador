@@ -42,45 +42,6 @@ function storedInputMode(): InputMode {
   return rememberedInputMode;
 }
 
-function InputModeSwitch({ mode, onChange }: { mode: InputMode; onChange: (mode: InputMode) => void }) {
-  const t = useTranslations("stage");
-  const voice = mode === "voice";
-
-  return (
-    <div className="relative grid h-11 w-[5.5rem] grid-cols-2 rounded-full bg-[#e7f0eb] p-1" aria-label={t("inputMode")}>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ transform: `translateX(${voice ? 0 : 100}%)` }}
-      />
-      <button
-        type="button"
-        className={cn(
-          "relative z-10 grid cursor-pointer place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-          voice ? "text-white" : "text-[#143028]",
-        )}
-        aria-pressed={voice}
-        aria-label={t("voiceMode")}
-        onClick={() => onChange("voice")}
-      >
-        <Mic className="size-4" />
-      </button>
-      <button
-        type="button"
-        className={cn(
-          "relative z-10 grid cursor-pointer place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-          voice ? "text-[#143028]" : "text-white",
-        )}
-        aria-pressed={!voice}
-        aria-label={t("keyboardMode")}
-        data-testid="keyboard-mode"
-        onClick={() => onChange("keyboard")}
-      >
-        <Keyboard className="size-4" />
-      </button>
-    </div>
-  );
-}
 
 function MicButton({
   listening,
@@ -118,70 +79,6 @@ function MicButton({
   );
 }
 
-function LocaleSwitch({ locale, pathname }: { locale: AppLocale; pathname: string }) {
-  const router = useRouter();
-  const index = Math.max(0, routing.locales.indexOf(locale));
-  const [thumb, setThumb] = useState(index);
-  const pending = useRef<number | null>(null);
-
-  useEffect(() => {
-    setThumb(index);
-  }, [index]);
-
-  useEffect(() => {
-    return () => {
-      if (pending.current !== null) window.clearTimeout(pending.current);
-    };
-  }, []);
-
-  const moveTo = (item: AppLocale) => {
-    const next = routing.locales.indexOf(item);
-    if (next < 0 || next === thumb) return;
-    setThumb(next);
-    if (pending.current !== null) window.clearTimeout(pending.current);
-    pending.current = window.setTimeout(() => {
-      pending.current = null;
-      router.replace(pathname, { locale: item });
-    }, 280);
-  };
-
-  return (
-    <div className="relative grid h-11 grid-cols-3 rounded-full bg-[#e7f0eb] p-1" aria-label="Language">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ transform: `translateX(${thumb * 100}%)` }}
-      />
-      {routing.locales.map((item) => {
-        const selected = routing.locales[thumb] === item;
-        return (
-          <Link
-            key={item}
-            href={pathname}
-            locale={item}
-            hrefLang={item}
-            aria-current={item === locale ? "page" : undefined}
-            className={cn(
-              "relative z-10 inline-flex items-center justify-center rounded-full px-2.5 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
-              selected ? "text-white" : "text-[#143028]",
-            )}
-            onClick={(event) => {
-              if (item === locale) {
-                event.preventDefault();
-                return;
-              }
-              if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-              event.preventDefault();
-              moveTo(item);
-            }}
-          >
-            {localeShortLabel[item]}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
 
 const mobileBarButton =
   "grid size-11 cursor-pointer place-items-center rounded-full border border-black/10 bg-white text-[#143028] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
@@ -310,11 +207,11 @@ export function StageChrome({
 
   return (
     <>
-      <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white px-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4">
-        <div className="sm:hidden">
+      <header className="relative z-20 flex h-16 shrink-0 items-center justify-center border-b border-black/[0.06] bg-white px-3 sm:px-4">
+        <div className="absolute left-3 sm:hidden">
           <MobileModeButton mode={inputMode} onChange={chooseMode} />
         </div>
-        <h1 className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 justify-center sm:pointer-events-auto sm:static sm:col-start-2 sm:translate-x-0">
+        <h1 className="flex justify-center">
           <Image
             src="/hku-logo.png"
             alt="The University of Hong Kong"
@@ -322,33 +219,11 @@ export function StageChrome({
             height={168}
             priority
             unoptimized
-            className="h-9 w-auto max-w-[calc(100vw-8.5rem)] object-contain sm:h-11 sm:max-w-[min(22rem,calc(100vw-22rem))]"
+            className="h-9 w-auto max-w-[calc(100vw-8.5rem)] object-contain sm:h-11 sm:max-w-md"
           />
         </h1>
-        <div className="sm:hidden">
+        <div className="absolute right-3 sm:hidden">
           <MobileMenu locale={locale} pathname={pathname} />
-        </div>
-
-        <div className="hidden items-center justify-end gap-2 sm:col-start-3 sm:flex">
-          <InputModeSwitch mode={inputMode} onChange={chooseMode} />
-          <LocaleSwitch locale={locale} pathname={pathname} />
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                asChild
-                size="icon"
-                variant="outline"
-                className="size-11 rounded-full border-black/10 bg-white"
-                aria-label={t("settings")}
-              >
-                <Link href="/settings">
-                  <Settings className="size-4" />
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("settings")}</TooltipContent>
-          </Tooltip>
         </div>
       </header>
 
@@ -356,7 +231,8 @@ export function StageChrome({
         {children}
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="pointer-events-auto mx-auto grid w-full max-w-2xl gap-2.5">
+          <div className="pointer-events-auto mx-auto flex w-full max-w-3xl items-stretch gap-3">
+          <div className="grid min-w-0 flex-1 gap-2.5">
             <p className="sr-only" aria-live="polite">
               {listening ? (phaseLabel ?? t("callLive")) : ""}
             </p>
@@ -440,9 +316,121 @@ export function StageChrome({
             )}
             </div>
           </div>
+            <DesktopRail locale={locale} pathname={pathname} mode={inputMode} onChange={chooseMode} />
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+function VerticalLocaleSwitch({ locale, pathname }: { locale: AppLocale; pathname: string }) {
+  const router = useRouter();
+  const index = Math.max(0, routing.locales.indexOf(locale));
+  const [thumb, setThumb] = useState(index);
+  const pending = useRef<number | null>(null);
+
+  useEffect(() => {
+    setThumb(index);
+  }, [index]);
+
+  useEffect(() => {
+    return () => {
+      if (pending.current !== null) window.clearTimeout(pending.current);
+    };
+  }, []);
+
+  const moveTo = (item: AppLocale) => {
+    const next = routing.locales.indexOf(item);
+    if (next < 0 || next === thumb) return;
+    setThumb(next);
+    if (pending.current !== null) window.clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => {
+      pending.current = null;
+      router.replace(pathname, { locale: item });
+    }, 280);
+  };
+
+  return (
+    <div className="relative grid h-[7.75rem] w-11 grid-rows-3 rounded-full bg-[#e7f0eb] p-1" aria-label="Language">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-1 left-1 h-[calc((100%-0.5rem)/3)] w-[calc(100%-0.5rem)] rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ transform: `translateY(${thumb * 100}%)` }}
+      />
+      {routing.locales.map((item) => {
+        const selected = routing.locales[thumb] === item;
+        return (
+          <Link
+            key={item}
+            href={pathname}
+            locale={item}
+            hrefLang={item}
+            aria-current={item === locale ? "page" : undefined}
+            className={cn(
+              "relative z-10 grid place-items-center rounded-full text-[10px] font-semibold tracking-wide transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+              selected ? "text-white" : "text-[#143028]",
+            )}
+            onClick={(event) => {
+              if (item === locale) {
+                event.preventDefault();
+                return;
+              }
+              if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+              event.preventDefault();
+              moveTo(item);
+            }}
+          >
+            {localeShortLabel[item]}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function DesktopRail({
+  locale,
+  pathname,
+  mode,
+  onChange,
+}: {
+  locale: AppLocale;
+  pathname: string;
+  mode: InputMode;
+  onChange: (mode: InputMode) => void;
+}) {
+  const t = useTranslations("stage");
+  const voice = mode === "voice";
+  const control =
+    "grid size-10 cursor-pointer place-items-center rounded-full text-[10px] font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
+
+  return (
+    <aside className="hidden w-14 shrink-0 flex-col items-center justify-between rounded-[1.75rem] border border-white/75 bg-white/80 py-2 shadow-[0_8px_28px_rgba(16,32,24,0.08)] backdrop-blur-md sm:flex">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button asChild size="icon" variant="ghost" className="size-10 rounded-full text-[#143028] hover:bg-[#e7f0eb]" aria-label={t("settings")}>
+            <Link href="/settings">
+              <Settings className="size-4" />
+            </Link>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="left">{t("settings")}</TooltipContent>
+      </Tooltip>
+
+      <VerticalLocaleSwitch locale={locale} pathname={pathname} />
+
+      <button
+        type="button"
+        className={cn(control, "border border-[#c5cdc8] bg-transparent text-[#8b9690] transition-colors hover:border-[#c5e0d4] hover:bg-[#e7f0eb] hover:text-primary")}
+        aria-pressed={voice}
+        aria-label={voice ? t("keyboardMode") : t("voiceMode")}
+        data-testid="keyboard-mode"
+        onClick={() => onChange(voice ? "keyboard" : "voice")}
+      >
+        {voice ? <Mic className="size-4" /> : <Keyboard className="size-4" />}
+      </button>
+    </aside>
   );
 }
 
