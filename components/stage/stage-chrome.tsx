@@ -12,6 +12,12 @@ import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SettingsDialog } from "@/components/settings/settings-screen";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { readBrowserFile, saveBrowserFile } from "@/lib/models/browser-store";
 import { cn } from "@/lib/utils";
@@ -84,95 +90,92 @@ function MicButton({
 const mobileBarButton =
   "grid size-11 cursor-pointer place-items-center rounded-full border border-black/10 bg-white text-[#143028] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
-function MobileModeButton({ mode, onChange }: { mode: InputMode; onChange: (mode: InputMode) => void }) {
-  const t = useTranslations("stage");
-  const voice = mode === "voice";
-  return (
-    <button
-      type="button"
-      className={mobileBarButton}
-      aria-pressed={voice}
-      aria-label={voice ? t("keyboardMode") : t("voiceMode")}
-      onClick={() => onChange(voice ? "keyboard" : "voice")}
-    >
-      {voice ? <Mic className="size-5" /> : <Keyboard className="size-5" />}
-    </button>
-  );
-}
-
 function MobileMenu({
   locale,
   pathname,
+  mode,
+  onChange,
   onOpenSettings,
 }: {
   locale: AppLocale;
   pathname: string;
+  mode: InputMode;
+  onChange: (mode: InputMode) => void;
   onOpenSettings: () => void;
 }) {
   const t = useTranslations("stage");
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
-  }, [open]);
+  const voice = mode === "voice";
 
   return (
-    <div ref={root} className="relative">
-      <button
-        type="button"
-        className={mobileBarButton}
-        aria-expanded={open}
-        aria-label={t("menu")}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Menu className="size-5" />
-      </button>
-      {open ? (
-        <div className="absolute top-[calc(100%+0.6rem)] right-0 z-30 w-56 rounded-2xl border border-black/[0.06] bg-white/95 p-2 shadow-[0_16px_40px_rgba(16,32,24,0.14)] backdrop-blur-md">
-          <p className="px-2.5 pt-1.5 pb-2 text-[11px] font-semibold tracking-wide text-primary">{t("language")}</p>
-          <div className="grid gap-1">
-            {routing.locales.map((item) => {
-              const current = item === locale;
-              return (
-                <Link
-                  key={item}
-                  href={pathname}
-                  locale={item}
-                  hrefLang={item}
-                  aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors",
-                    current ? "bg-primary font-semibold text-white" : "text-[#143028] hover:bg-[#e7f0eb]",
-                  )}
-                  onClick={() => setOpen(false)}
-                >
-                  {localeShortLabel[item]}
-                  {current ? <span className="size-1.5 rounded-full bg-white" /> : null}
-                </Link>
-              );
-            })}
-          </div>
-          <div className="mx-2 my-2 h-px bg-black/[0.06]" />
+    <Drawer open={open} onOpenChange={setOpen}>
+      <DrawerTrigger asChild>
+        <button type="button" className={mobileBarButton} aria-label={t("menu")}>
+          <Menu className="size-5" />
+        </button>
+      </DrawerTrigger>
+      <DrawerContent className="rounded-t-3xl border-black/[0.06] bg-[#f4f6f5] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <DrawerTitle className="sr-only">{t("menu")}</DrawerTitle>
+        <div className="mx-auto grid w-full max-w-md gap-3 pt-2 pb-2">
+          <section className="rounded-2xl bg-white p-4 shadow-[0_8px_24px_rgba(16,32,24,0.05)]">
+            <p className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground">{t("inputMode")}</p>
+            <div className="relative grid h-11 grid-cols-2 rounded-full bg-[#e7f0eb] p-1">
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{ transform: `translateX(${voice ? 0 : 100}%)` }}
+              />
+              <button
+                type="button"
+                className={cn(
+                  "relative z-10 inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors",
+                  voice ? "text-white" : "text-[#143028]",
+                )}
+                aria-pressed={voice}
+                onClick={() => onChange("voice")}
+              >
+                <Mic className="size-4" />
+                {t("voiceMode")}
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  "relative z-10 inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors",
+                  voice ? "text-[#143028]" : "text-white",
+                )}
+                aria-pressed={!voice}
+                onClick={() => onChange("keyboard")}
+              >
+                <Keyboard className="size-4" />
+                {t("keyboardMode")}
+              </button>
+            </div>
+          </section>
+
+          <section className="rounded-2xl bg-white p-4 shadow-[0_8px_24px_rgba(16,32,24,0.05)]">
+            <p className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground">{t("language")}</p>
+            <VerticalLocaleSwitch locale={locale} pathname={pathname} direction="horizontal" />
+          </section>
+
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-[#143028] transition-colors hover:bg-[#e7f0eb]"
+            className="flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 text-sm font-medium text-[#143028] shadow-[0_8px_24px_rgba(16,32,24,0.05)]"
             onClick={() => {
               setOpen(false);
-              onOpenSettings();
+              window.setTimeout(onOpenSettings, 180);
             }}
           >
-            <Settings className="size-4 text-primary" />
-            {t("settings")}
+            <span className="inline-flex items-center gap-2">
+              <Settings className="size-4 text-primary" />
+              {t("settings")}
+            </span>
+            <span aria-hidden className="text-muted-foreground">
+              ›
+            </span>
           </button>
         </div>
-      ) : null}
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -221,9 +224,6 @@ export function StageChrome({
   return (
     <>
       <header className="relative z-20 flex h-16 shrink-0 items-center justify-center border-b border-black/[0.06] bg-white px-3 sm:px-4">
-        <div className="absolute left-3 sm:hidden">
-          <MobileModeButton mode={inputMode} onChange={chooseMode} />
-        </div>
         <h1 className="flex justify-center">
           <Image
             src="/hku-logo.png"
@@ -232,11 +232,17 @@ export function StageChrome({
             height={168}
             priority
             unoptimized
-            className="h-9 w-auto max-w-[calc(100vw-8.5rem)] object-contain sm:h-11 sm:max-w-md"
+            className="h-9 w-auto max-w-[calc(100vw-5.5rem)] object-contain sm:h-11 sm:max-w-md"
           />
         </h1>
         <div className="absolute right-3 sm:hidden">
-          <MobileMenu locale={locale} pathname={pathname} onOpenSettings={() => setSettingsOpen(true)} />
+          <MobileMenu
+            locale={locale}
+            pathname={pathname}
+            mode={inputMode}
+            onChange={chooseMode}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
         </div>
       </header>
 
@@ -344,7 +350,15 @@ export function StageChrome({
   );
 }
 
-function VerticalLocaleSwitch({ locale, pathname }: { locale: AppLocale; pathname: string }) {
+function VerticalLocaleSwitch({
+  locale,
+  pathname,
+  direction = "vertical",
+}: {
+  locale: AppLocale;
+  pathname: string;
+  direction?: "vertical" | "horizontal";
+}) {
   const router = useRouter();
   const index = Math.max(0, routing.locales.indexOf(locale));
   const [thumb, setThumb] = useState(index);
@@ -371,12 +385,25 @@ function VerticalLocaleSwitch({ locale, pathname }: { locale: AppLocale; pathnam
     }, 280);
   };
 
+  const horizontal = direction === "horizontal";
+
   return (
-    <div className="relative grid h-[7.75rem] w-11 grid-rows-3 rounded-full bg-[#e7f0eb] p-1" aria-label="Language">
+    <div
+      className={cn(
+        "relative rounded-full bg-[#e7f0eb] p-1",
+        horizontal ? "grid h-11 w-full grid-cols-3" : "grid h-[7.75rem] w-11 grid-rows-3",
+      )}
+      aria-label="Language"
+    >
       <span
         aria-hidden
-        className="pointer-events-none absolute top-1 left-1 h-[calc((100%-0.5rem)/3)] w-[calc(100%-0.5rem)] rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-        style={{ transform: `translateY(${thumb * 100}%)` }}
+        className={cn(
+          "pointer-events-none absolute rounded-full bg-primary shadow-[0_2px_8px_rgba(14,61,44,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          horizontal
+            ? "top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)]"
+            : "top-1 left-1 h-[calc((100%-0.5rem)/3)] w-[calc(100%-0.5rem)]",
+        )}
+        style={{ transform: horizontal ? `translateX(${thumb * 100}%)` : `translateY(${thumb * 100}%)` }}
       />
       {routing.locales.map((item) => {
         const selected = routing.locales[thumb] === item;
@@ -388,7 +415,8 @@ function VerticalLocaleSwitch({ locale, pathname }: { locale: AppLocale; pathnam
             hrefLang={item}
             aria-current={item === locale ? "page" : undefined}
             className={cn(
-              "relative z-10 grid place-items-center rounded-full text-[10px] font-semibold tracking-wide transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+              "relative z-10 grid place-items-center rounded-full font-semibold tracking-wide transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+              horizontal ? "text-sm" : "text-[10px]",
               selected ? "text-white" : "text-[#143028]",
             )}
             onClick={(event) => {

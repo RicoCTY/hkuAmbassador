@@ -7,12 +7,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Link } from "@/i18n/navigation";
 import { clearBrowserFiles } from "@/lib/models/browser-store";
 import { useStage } from "@/stores/stage";
@@ -36,18 +34,16 @@ export function SettingsDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-2xl border-black/[0.06] bg-white sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("storageTitle")}</DialogTitle>
-          <DialogDescription className="leading-6">{t("storageBody")}</DialogDescription>
-        </DialogHeader>
-        <Button type="button" variant="outline" className="w-fit gap-1.5" onClick={() => void clearCaches()}>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="rounded-t-3xl border-black/[0.06] bg-white px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <DrawerTitle className="px-1 pt-2 text-base">{t("storageTitle")}</DrawerTitle>
+        <p className="px-1 pt-2 text-sm leading-6 text-muted-foreground">{t("storageBody")}</p>
+        <Button type="button" variant="outline" className="mt-4 mb-2 w-fit gap-1.5" onClick={() => void clearCaches()}>
           <Trash2 className="size-4" />
           {t("clearCache")}
         </Button>
-      </DialogContent>
-    </Dialog>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
