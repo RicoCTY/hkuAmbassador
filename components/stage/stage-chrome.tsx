@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SettingsDialog } from "@/components/settings/settings-screen";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { readBrowserFile, saveBrowserFile } from "@/lib/models/browser-store";
@@ -99,7 +100,15 @@ function MobileModeButton({ mode, onChange }: { mode: InputMode; onChange: (mode
   );
 }
 
-function MobileMenu({ locale, pathname }: { locale: AppLocale; pathname: string }) {
+function MobileMenu({
+  locale,
+  pathname,
+  onOpenSettings,
+}: {
+  locale: AppLocale;
+  pathname: string;
+  onOpenSettings: () => void;
+}) {
   const t = useTranslations("stage");
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -150,14 +159,17 @@ function MobileMenu({ locale, pathname }: { locale: AppLocale; pathname: string 
             })}
           </div>
           <div className="mx-2 my-2 h-px bg-black/[0.06]" />
-          <Link
-            href="/settings"
-            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-[#143028] transition-colors hover:bg-[#e7f0eb]"
-            onClick={() => setOpen(false)}
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-[#143028] transition-colors hover:bg-[#e7f0eb]"
+            onClick={() => {
+              setOpen(false);
+              onOpenSettings();
+            }}
           >
             <Settings className="size-4 text-primary" />
             {t("settings")}
-          </Link>
+          </button>
         </div>
       ) : null}
     </div>
@@ -188,6 +200,7 @@ export function StageChrome({
   const asrStage = useStage((state) => state.asrStage);
   const [draft, setDraft] = useState("");
   const [inputMode, setInputMode] = useState<InputMode>(rememberedInputMode);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useLayoutEffect(() => {
     const mode = storedInputMode();
@@ -223,7 +236,7 @@ export function StageChrome({
           />
         </h1>
         <div className="absolute right-3 sm:hidden">
-          <MobileMenu locale={locale} pathname={pathname} />
+          <MobileMenu locale={locale} pathname={pathname} onOpenSettings={() => setSettingsOpen(true)} />
         </div>
       </header>
 
@@ -316,10 +329,17 @@ export function StageChrome({
             )}
             </div>
           </div>
-            <DesktopRail locale={locale} pathname={pathname} mode={inputMode} onChange={chooseMode} />
+            <DesktopRail
+              locale={locale}
+              pathname={pathname}
+              mode={inputMode}
+              onChange={chooseMode}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
           </div>
         </div>
       </div>
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
   );
 }
@@ -394,11 +414,13 @@ function DesktopRail({
   pathname,
   mode,
   onChange,
+  onOpenSettings,
 }: {
   locale: AppLocale;
   pathname: string;
   mode: InputMode;
   onChange: (mode: InputMode) => void;
+  onOpenSettings: () => void;
 }) {
   const t = useTranslations("stage");
   const voice = mode === "voice";
@@ -409,10 +431,15 @@ function DesktopRail({
     <aside className="hidden w-14 shrink-0 flex-col items-center justify-between rounded-[1.75rem] border border-white/75 bg-white/80 py-2 shadow-[0_8px_28px_rgba(16,32,24,0.08)] backdrop-blur-md sm:flex">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button asChild size="icon" variant="ghost" className="size-10 rounded-full text-[#143028] hover:bg-[#e7f0eb]" aria-label={t("settings")}>
-            <Link href="/settings">
-              <Settings className="size-4" />
-            </Link>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-10 rounded-full text-[#143028] hover:bg-[#e7f0eb]"
+            aria-label={t("settings")}
+            onClick={onOpenSettings}
+          >
+            <Settings className="size-4" />
           </Button>
         </TooltipTrigger>
         <TooltipContent side="left">{t("settings")}</TooltipContent>
