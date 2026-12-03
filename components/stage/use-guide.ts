@@ -13,7 +13,7 @@ import { containsInventedPlace, parseMoodCue, replyWithoutInventedPlaces, stripS
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
-import { createSenseVoiceWasm, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
+import { createSenseVoiceWasm, senseVoiceBaseUrl, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
 const TRANSCRIPT_KEY = "hku-guide-transcript-v2";
@@ -302,9 +302,21 @@ export function useGuide(locale: ReplyLanguage) {
   }
 
   function voiceBlockedMessage() {
-    if (locale === "zh-HK") return "瀏覽器唔允許語音輸入。";
-    if (locale === "zh-CN") return "浏览器不允许语音输入。";
-    return "The browser blocked voice input.";
+    if (locale === "zh-HK") return "瀏覽器唔允許語音輸入，請喺網站設定開啟咪高峰權限。";
+    if (locale === "zh-CN") return "浏览器不允许语音输入，请在网站设置中开启麦克风权限。";
+    return "Microphone access was blocked. Allow microphone permission in browser settings.";
+  }
+
+  function voiceHttpsMessage() {
+    if (locale === "zh-HK") return "手機語音輸入需要用 HTTPS 網址開啟。";
+    if (locale === "zh-CN") return "手机语音输入需要使用 HTTPS 网址打开。";
+    return "Voice input on mobile requires HTTPS.";
+  }
+
+  function voiceUnsupportedMessage() {
+    if (locale === "zh-HK") return "呢個瀏覽器唔支援語音輸入，請用 Safari / Chrome 或切換鍵盤輸入。";
+    if (locale === "zh-CN") return "此浏览器不支持语音输入，请使用 Safari / Chrome 或切换键盘输入。";
+    return "This browser doesn't support voice input. Try Safari/Chrome or switch to keyboard.";
   }
 
   function markCallWaiting() {
@@ -329,6 +341,8 @@ export function useGuide(locale: ReplyLanguage) {
     let decayTimer: number | null = null;
     let accepting = true;
     let failedStarts = 0;
+    let hadSuccess = false;
+    let langOverride: string | null = null;
 
     const clearRestart = () => {
       if (restartTimer === null) return;
@@ -395,12 +409,13 @@ export function useGuide(locale: ReplyLanguage) {
       recognition = rec;
       // Browser recognition has no auto mode. zh-HK in the page tag is Mandarin;
       // Cantonese only works when this fallback is explicitly yue-Hant-HK.
-      rec.lang = webSpeechLocale(locale);
+      rec.lang = langOverride ?? webSpeechLocale(locale);
       rec.continuous = false;
       rec.interimResults = true;
 
       rec.onstart = () => {
         failedStarts = 0;
+        hadSuccess = true;
         clearDecay();
         useStage.getState().setVoiceLevel(0);
         if (callRef.current?.active && !busy.current) useStage.getState().setPhase("hearing");
@@ -444,8 +459,15 @@ export function useGuide(locale: ReplyLanguage) {
       };
       rec.onerror = (event) => {
         if (!callRef.current?.active) return;
+        if (event.error === "language-not-supported" && !langOverride && locale === "zh-HK") {
+          langOverride = "zh-HK";
+          scheduleListen(100);
+          return;
+        }
         if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
-          toast.error(voiceBlockedMessage());
+          // On iOS Safari, auto-restarting recognition after a reply can be rejected without a fresh tap.
+          // If the user already had a working turn, end the call quietly instead of showing a false block error.
+          if (!hadSuccess) toast.error(voiceBlockedMessage());
           stopListeningRef.current();
         }
       };
@@ -663,14 +685,33 @@ export function useGuide(locale: ReplyLanguage) {
   async function startListening(onEnd?: () => void) {
     if (callRef.current?.active || hearing.current) return;
 
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      throw new Error(voiceHttpsMessage());
+    }
+
     silenceRef.current = createCallSilence(() => {
       toast(t("silenceHangup", { seconds: Math.round(CALL_SILENCE_MS / 1000) }));
       stopListeningRef.current();
     });
     callRef.current = { active: true, onEnd: onEnd ?? null, listenAgain: null };
 
+    // When SenseVoice WASM is not configured, start Web Speech synchronously inside the tap gesture.
+    // Awaiting getUserMedia first loses the user gesture on iOS Safari and conflicts with its audio session.
+    const hasSenseVoice = Boolean(senseVoice.current || senseVoiceBaseUrl());
+    if (!hasSenseVoice) {
+      const started = startWebSpeechFallback();
+      if (!started) {
+        stopListeningRef.current();
+        throw new Error(voiceUnsupportedMessage());
+      }
+      return;
+    }
+
     let stream: MediaStream | null = null;
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(voiceUnsupportedMessage());
+      }
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -700,7 +741,7 @@ export function useGuide(locale: ReplyLanguage) {
         stream = null;
         const started = startWebSpeechFallback();
         if (!started) {
-          throw new Error(voiceBlockedMessage());
+          throw new Error(voiceUnsupportedMessage());
         }
         return;
       }

@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   transpilePackages: ["pixi-live2d-display"],
   serverExternalPackages: ["sharp"],
+  outputFileTracingIncludes: {
+    "/api/**": ["./content/knowledge/**/*"],
+  },
 };
 
 export default withNextIntl(nextConfig);
