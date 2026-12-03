@@ -106,6 +106,7 @@ self.onmessage = async (event) => {
               },
               self.Module,
             );
+            URL.revokeObjectURL(modelUrl);
             postProgress(100, "ready");
             self.postMessage({ type: "ready" });
           } catch (error) {

@@ -121,5 +121,12 @@ describe("voice pipeline helpers", () => {
     }
     vad.isSpeech(tone); // warmup frame
     expect(vad.isSpeech(tone)).toBe(true);
+
+    // Softer continuation syllable after loud speech should still stay voiced instead of cutting off mid-sentence
+    const softer = new Float32Array(320);
+    for (let i = 0; i < softer.length; i += 1) {
+      softer[i] = 0.03 * Math.sin((2 * Math.PI * 350 * i) / 16000);
+    }
+    expect(vad.isSpeech(softer)).toBe(true);
   });
 });

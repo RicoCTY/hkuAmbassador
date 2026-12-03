@@ -36,10 +36,12 @@ type LiveCall = {
   listenAgain: (() => void) | null;
 };
 
-/** 20ms VAD frames. A short pause ends one turn; the call itself stays open. */
-const UTTERANCE_END_FRAMES = 35;
-const MAX_UTTERANCE_FRAMES = 1000;
-const PREROLL_FRAMES = 12;
+/** 20ms VAD frames. Wait ~1.5s of genuine silence so natural mid-sentence pauses don't cut off the user. */
+const UTTERANCE_END_FRAMES = 75;
+const TRAILING_PAD_FRAMES = 12;
+const MIN_VOICED_FRAMES = 10;
+const MAX_UTTERANCE_FRAMES = 1500;
+const PREROLL_FRAMES = 15;
 
 export function useGuide(locale: ReplyLanguage) {
   const t = useTranslations("stage");
@@ -326,7 +328,7 @@ export function useGuide(locale: ReplyLanguage) {
 
     if (context.state === "suspended") await context.resume();
 
-    const vad = createWebRtcVad(2);
+    const vad = createWebRtcVad(1);
     const source = context.createMediaStreamSource(stream);
     // Keep the Web Audio graph active on iOS Safari / iOS Chrome without playing mic audio back.
     const silentGain = context.createGain();
@@ -335,6 +337,7 @@ export function useGuide(locale: ReplyLanguage) {
 
     let speaking = false;
     let silenceFrames = 0;
+    let voicedFrames = 0;
     let voiced: Float32Array[] = [];
     const preroll: Float32Array[] = [];
     let transcribing = false;
@@ -382,14 +385,19 @@ export function useGuide(locale: ReplyLanguage) {
     };
 
     const finishUtterance = () => {
+      const trailingSilence = silenceFrames;
+      const speechCount = voicedFrames;
       speaking = false;
       silenceFrames = 0;
+      voicedFrames = 0;
       vad.reset();
       publishLevel(null, false);
-      const samples = concatFrames(voiced);
+      const trimCount = Math.max(0, trailingSilence - TRAILING_PAD_FRAMES);
+      const clipped = trimCount > 0 ? voiced.slice(0, Math.max(0, voiced.length - trimCount)) : voiced;
+      const samples = concatFrames(clipped);
       voiced = [];
 
-      if (samples.length < 16000 * 0.3) {
+      if (speechCount < MIN_VOICED_FRAMES || samples.length < 16000 * 0.35) {
         if (callRef.current?.active) {
           useStage.getState().setPhase("hearing");
           silenceRef.current?.arm();
@@ -441,11 +449,13 @@ export function useGuide(locale: ReplyLanguage) {
       if (isVoice) {
         if (!speaking) {
           speaking = true;
+          voicedFrames = 0;
           voiced = [...preroll];
           silenceRef.current?.pause();
           useStage.getState().setPhase("hearing");
         }
         silenceFrames = 0;
+        voicedFrames += 1;
         voiced.push(frame);
         if (voiced.length >= MAX_UTTERANCE_FRAMES) finishUtterance();
         return;

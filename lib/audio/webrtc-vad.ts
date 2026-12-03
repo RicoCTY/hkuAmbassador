@@ -12,19 +12,21 @@ export type WebRtcVad = {
  * + low-pass difference), and zero-crossing rate bounds to reject steady campus background noise.
  */
 export function createWebRtcVad(aggressiveness: VadAggressiveness = 2): WebRtcVad {
-  const snrThresholds = [2.2, 2.8, 3.6, 4.5] as const;
-  const minRmsThresholds = [0.008, 0.012, 0.016, 0.022] as const;
+  const snrThresholds = [2.0, 2.5, 3.2, 4.0] as const;
+  const minRmsThresholds = [0.007, 0.011, 0.015, 0.02] as const;
 
   const snrThreshold = snrThresholds[aggressiveness];
   const minRms = minRmsThresholds[aggressiveness];
 
-  let noiseFloor = minRms * 0.6;
+  let noiseFloor = minRms * 0.55;
   let speechRun = 0;
+  let hangover = 0;
 
   return {
     reset() {
-      noiseFloor = minRms * 0.6;
+      noiseFloor = minRms * 0.55;
       speechRun = 0;
+      hangover = 0;
     },
     isSpeech(frame: Float32Array) {
       if (frame.length === 0) return false;
@@ -44,23 +46,39 @@ export function createWebRtcVad(aggressiveness: VadAggressiveness = 2): WebRtcVa
 
       const rms = Math.sqrt(energy / frame.length);
       const zcr = zeroCrossings / frame.length;
-
-      // Human speech at 16kHz typically has moderate ZCR (0.015 - 0.35);
-      // pure high-frequency hiss or DC hum falls outside this band.
-      const voiceLikeZcr = zcr >= 0.012 && zcr <= 0.38;
       const ratio = rms / Math.max(noiseFloor, 0.0015);
-      const voiced = rms >= minRms && ratio >= snrThreshold && voiceLikeZcr;
+      const inSpeech = hangover > 0;
+
+      // Stricter onset rejects room hum/clicks; softer sustain keeps softer syllables
+      // and high-ZCR consonants (s/sh/f/h/t) from breaking mid-sentence.
+      const onsetZcr = zcr >= 0.01 && zcr <= 0.42;
+      const sustainZcr = zcr >= 0.006 && zcr <= 0.65;
+      const voiced = inSpeech
+        ? rms >= minRms * 0.55 && ratio >= Math.max(1.6, snrThreshold * 0.55) && sustainZcr
+        : rms >= minRms && ratio >= snrThreshold && onsetZcr;
 
       if (voiced) {
         speechRun += 1;
-        // Slowly adapt noise floor upward only slightly during sustained noise
-        noiseFloor = noiseFloor * 0.995 + rms * 0.005;
-        return speechRun >= 2;
+        if (inSpeech || speechRun >= 2) {
+          hangover = 8;
+          return true;
+        }
+        return false;
       }
 
       speechRun = 0;
-      // Fast-adapt noise floor to ambient room/campus level when silent
-      noiseFloor = Math.max(0.002, noiseFloor * 0.92 + rms * 0.08);
+      if (hangover > 0) {
+        hangover -= 1;
+        return false;
+      }
+
+      // Only adapt noise floor on genuinely quiet frames so loud consonants or pauses
+      // never spike the noise floor and swallow the rest of the sentence.
+      if (rms < noiseFloor) {
+        noiseFloor = Math.max(0.002, noiseFloor * 0.9 + rms * 0.1);
+      } else if (rms < Math.max(minRms * 1.4, noiseFloor * 2.2)) {
+        noiseFloor = Math.min(0.025, noiseFloor * 0.985 + rms * 0.015);
+      }
       return false;
     },
   };
