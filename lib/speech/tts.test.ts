@@ -64,6 +64,6 @@ describe("Fish Audio TTS", () => {
     expect(mandarin.body.text).toContain("本部大楼在大学街了");
     expect(mandarin.body.text).not.toContain("啦");
     expect(mandarin.body.language).toBe("zh-CN");
-    expect(mandarin.body.reference_id).toBe("0b09c331517d44dba6e3097ad7b5ac06");
+    expect(mandarin.body.reference_id).toBeUndefined();
   });
 });
