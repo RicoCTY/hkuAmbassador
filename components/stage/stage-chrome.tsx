@@ -665,16 +665,6 @@ function CallWave({ active }: { active: boolean }) {
   );
 }
 
-export function TranscriptList() {
-  return <ChatThread className="max-h-[60dvh] pr-1" />;
-}
-
-export async function importCharacterFile(file: File) {
-  const bytes = await file.arrayBuffer();
-  await saveBrowserFile("live2d.zip", bytes);
-  return bytes;
-}
-
 export async function restoreCharacter() {
   return readBrowserFile("live2d.zip");
 }
