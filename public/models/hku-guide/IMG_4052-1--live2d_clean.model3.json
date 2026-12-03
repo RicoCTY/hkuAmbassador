@@ -1,0 +1,81 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "IMG_4052-1--live2d_clean.moc3",
+		"Textures": [
+			"IMG_4052-1--live2d_clean.4096/texture_00.png"
+		],
+		"Physics": "IMG_4052-1--live2d_clean.physics3.json",
+		"DisplayInfo": "IMG_4052-1--live2d_clean.cdi3.json",
+		"Expressions": [
+			{
+				"Name": "Smile",
+				"File": "IMG_4052-1--live2d_clean.smile.exp3.json"
+			},
+			{
+				"Name": "Sad",
+				"File": "IMG_4052-1--live2d_clean.sad.exp3.json"
+			},
+			{
+				"Name": "Angry",
+				"File": "IMG_4052-1--live2d_clean.angry.exp3.json"
+			},
+			{
+				"Name": "Surprised",
+				"File": "IMG_4052-1--live2d_clean.surprised.exp3.json"
+			},
+			{
+				"Name": "Shy",
+				"File": "IMG_4052-1--live2d_clean.shy.exp3.json"
+			},
+			{
+				"Name": "Sleepy",
+				"File": "IMG_4052-1--live2d_clean.sleepy.exp3.json"
+			}
+		],
+		"Motions": {
+			"Idle": [
+				{
+					"File": "IMG_4052-1--live2d_clean.modifier_6d3239.motion3.json"
+				}
+			],
+			"Blink": [
+				{
+					"File": "IMG_4052-1--live2d_clean.modifier_6d3330.motion3.json"
+				}
+			],
+			"Nod": [
+				{
+					"File": "IMG_4052-1--live2d_clean.modifier_6d3331.motion3.json"
+				}
+			],
+			"Shake": [
+				{
+					"File": "IMG_4052-1--live2d_clean.modifier_6d3332.motion3.json"
+				}
+			],
+			"Talk": [
+				{
+					"File": "IMG_4052-1--live2d_clean.modifier_6d3333.motion3.json"
+				}
+			]
+		}
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": [
+				"ParamEyeLOpen",
+				"ParamEyeROpen"
+			]
+		},
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": [
+				"ParamMouthOpenY"
+			]
+		}
+	]
+}
