@@ -34,8 +34,7 @@ yarn-error.log*
 .env*
 !.env.example
 
-# Live2D runtime and generated PWA workers
-public/live2dcubismcore.min.js
+# Generated PWA workers. The Cubism runtime stays in the repo so the deployed site can draw the character.
 public/models/*
 !public/models/hku-guide/
 public/sw.js

@@ -15,7 +15,7 @@ Copy `.env.example` to `.env.local`. Chat uses DeepSeek (`DEEPSEEK_API_KEY`). Sp
 
 ## Live2D
 
-1. Download Cubism SDK for Web 5 r.3 and copy `live2dcubismcore.min.js` to `public/`. The file stays gitignored.
+1. `public/live2dcubismcore.min.js` is the Cubism runtime the page loads before it can draw the character. It is part of the deployment.
 2. Import a Cubism 4 `.zip` from the stage. It is stored in the browser with OPFS.
 
 ## Admin
