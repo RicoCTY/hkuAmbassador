@@ -273,6 +273,20 @@ export async function setActiveLive2DModel(id: string) {
   if (error) throw new Error(error.message);
 }
 
+export async function pruneUsageLogs() {
+  const client = getSupabaseAdmin();
+  if (!client) return;
+  const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  await client.from("usage_logs").delete().lt("created_at", cutoff);
+  const { data } = await client
+    .from("usage_logs")
+    .select("created_at")
+    .order("created_at", { ascending: false })
+    .range(1999, 1999);
+  const boundary = data?.[0]?.created_at;
+  if (boundary) await client.from("usage_logs").delete().lt("created_at", boundary);
+}
+
 export async function recordUsageLog(input: UsageLogInput) {
   const client = getSupabaseAdmin();
   if (!client) return;

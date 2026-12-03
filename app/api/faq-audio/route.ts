@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { ReplyLanguage } from "@/lib/language";
 import { FAQ_AUDIO_BUCKET, faqAudioPath } from "@/lib/speech/faq-audio";
+import { readMemoryAudio, writeMemoryAudio } from "@/lib/speech/memory-audio";
 import { getSupabaseAdmin } from "@/lib/rag/store";
 
 export const runtime = "nodejs";
@@ -15,6 +16,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unknown preset." }, { status: 400 });
   }
 
+  const memoryKey = `faq:${slug}:${language}`;
+  const remembered = readMemoryAudio(memoryKey);
+  if (remembered) {
+    return new Response(new Uint8Array(remembered), {
+      headers: {
+        "Content-Type": "audio/mpeg",
+        "Cache-Control": "public, max-age=86400, s-maxage=86400",
+        "X-Preset-Voice": slug,
+        "X-Audio-Cache": "memory",
+      },
+    });
+  }
+
   const admin = getSupabaseAdmin();
   if (!admin) return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
 
@@ -23,7 +37,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Preset voice is not ready." }, { status: 404 });
   }
 
-  return new Response(await data.arrayBuffer(), {
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  writeMemoryAudio(memoryKey, bytes);
+  return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": "audio/mpeg",
       "Cache-Control": "public, max-age=86400, s-maxage=86400",

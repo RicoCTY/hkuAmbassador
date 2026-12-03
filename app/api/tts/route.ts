@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
+import { sweepTtsCache } from "@/lib/speech/tts-cache-sweep";
 import { synthesize } from "@/lib/speech/tts";
 import { speechRequestSchema } from "@/lib/settings/schema";
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid speech request." }, { status: 400 });
     }
     const audio = await synthesize(parsed.data);
+    after(() => sweepTtsCache());
     return new Response(new Uint8Array(audio.bytes), {
       headers: {
         "Content-Type": audio.contentType,

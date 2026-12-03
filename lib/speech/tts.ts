@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { fishNormalizationLocale, fishVoiceId, type ReplyLanguage } from "@/lib/language";
+import { readMemoryAudio, writeMemoryAudio } from "@/lib/speech/memory-audio";
+import { rememberTtsCacheEntry } from "@/lib/speech/tts-cache-sweep";
 import { getSupabaseAdmin } from "@/lib/rag/store";
 
 const FISH_TTS_ENDPOINT = "https://api.fish.audio/v1/tts";
@@ -79,10 +81,23 @@ export async function synthesize(input: FishSpeechInput): Promise<{
   const supabase = storageKey ? getSupabaseAdmin() : null;
 
   if (supabase && storageKey) {
+    const remembered = readMemoryAudio(`tts:${storageKey}`);
+    if (remembered) {
+      void rememberTtsCacheEntry(storageKey, remembered.byteLength);
+      return {
+        bytes: remembered,
+        contentType: req.contentType,
+        cached: true,
+        model: req.model,
+      };
+    }
+    await rememberTtsCacheEntry(storageKey);
     const { data } = await supabase.storage.from("tts-cache").download(storageKey);
     if (data) {
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      writeMemoryAudio(`tts:${storageKey}`, bytes);
       return {
-        bytes: new Uint8Array(await data.arrayBuffer()),
+        bytes,
         contentType: req.contentType,
         cached: true,
         model: req.model,
@@ -102,8 +117,10 @@ export async function synthesize(input: FishSpeechInput): Promise<{
   }
 
   const bytes = new Uint8Array(await response.arrayBuffer());
+  if (storageKey) writeMemoryAudio(`tts:${storageKey}`, bytes);
 
   if (supabase && storageKey && bytes.byteLength > 0 && bytes.byteLength < 1_500_000) {
+    await rememberTtsCacheEntry(storageKey, bytes.byteLength);
     void supabase.storage
       .from("tts-cache")
       .upload(storageKey, bytes, { upsert: true, contentType: req.contentType })
