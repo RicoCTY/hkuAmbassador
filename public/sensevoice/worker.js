@@ -90,7 +90,7 @@ self.onmessage = async (event) => {
         },
         onRuntimeInitialized() {
           try {
-            recognizer = new self.OfflineRecognizer(
+            recognizer = new OfflineRecognizer(
               {
                 featConfig: { sampleRate: 16000, featureDim: 80 },
                 modelConfig: {
