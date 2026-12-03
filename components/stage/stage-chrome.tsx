@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Keyboard, Mic, PhoneOff, Send, Settings } from "lucide-react";
+import { ExternalLink, Keyboard, Menu, Mic, PhoneOff, Send, Settings } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -183,6 +183,90 @@ function LocaleSwitch({ locale, pathname }: { locale: AppLocale; pathname: strin
   );
 }
 
+const mobileBarButton =
+  "grid size-11 cursor-pointer place-items-center rounded-full border border-black/10 bg-white text-[#143028] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
+
+function MobileModeButton({ mode, onChange }: { mode: InputMode; onChange: (mode: InputMode) => void }) {
+  const t = useTranslations("stage");
+  const voice = mode === "voice";
+  return (
+    <button
+      type="button"
+      className={mobileBarButton}
+      aria-pressed={voice}
+      aria-label={voice ? t("keyboardMode") : t("voiceMode")}
+      onClick={() => onChange(voice ? "keyboard" : "voice")}
+    >
+      {voice ? <Mic className="size-5" /> : <Keyboard className="size-5" />}
+    </button>
+  );
+}
+
+function MobileMenu({ locale, pathname }: { locale: AppLocale; pathname: string }) {
+  const t = useTranslations("stage");
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        className={mobileBarButton}
+        aria-expanded={open}
+        aria-label={t("menu")}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Menu className="size-5" />
+      </button>
+      {open ? (
+        <div className="absolute top-[calc(100%+0.6rem)] right-0 z-30 w-56 rounded-2xl border border-black/[0.06] bg-white/95 p-2 shadow-[0_16px_40px_rgba(16,32,24,0.14)] backdrop-blur-md">
+          <p className="px-2.5 pt-1.5 pb-2 text-[11px] font-semibold tracking-wide text-primary">{t("language")}</p>
+          <div className="grid gap-1">
+            {routing.locales.map((item) => {
+              const current = item === locale;
+              return (
+                <Link
+                  key={item}
+                  href={pathname}
+                  locale={item}
+                  hrefLang={item}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors",
+                    current ? "bg-primary font-semibold text-white" : "text-[#143028] hover:bg-[#e7f0eb]",
+                  )}
+                  onClick={() => setOpen(false)}
+                >
+                  {localeShortLabel[item]}
+                  {current ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="mx-2 my-2 h-px bg-black/[0.06]" />
+          <Link
+            href="/settings"
+            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-[#143028] transition-colors hover:bg-[#e7f0eb]"
+            onClick={() => setOpen(false)}
+          >
+            <Settings className="size-4 text-primary" />
+            {t("settings")}
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function StageChrome({
   locale,
   listening,
@@ -226,8 +310,11 @@ export function StageChrome({
 
   return (
     <>
-      <header className="z-20 flex shrink-0 flex-col items-center gap-2 border-b border-black/[0.06] bg-white px-4 py-2.5 sm:grid sm:h-16 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:py-0">
-        <h1 className="flex w-full justify-center sm:col-start-2">
+      <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white px-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4">
+        <div className="sm:hidden">
+          <MobileModeButton mode={inputMode} onChange={chooseMode} />
+        </div>
+        <h1 className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 justify-center sm:pointer-events-auto sm:static sm:col-start-2 sm:translate-x-0">
           <Image
             src="/hku-logo.png"
             alt="The University of Hong Kong"
@@ -235,11 +322,14 @@ export function StageChrome({
             height={168}
             priority
             unoptimized
-            className="h-10 w-auto max-w-full object-contain sm:h-11 sm:max-w-[min(22rem,calc(100vw-22rem))]"
+            className="h-9 w-auto max-w-[calc(100vw-8.5rem)] object-contain sm:h-11 sm:max-w-[min(22rem,calc(100vw-22rem))]"
           />
         </h1>
+        <div className="sm:hidden">
+          <MobileMenu locale={locale} pathname={pathname} />
+        </div>
 
-        <div className="flex w-full items-center justify-end gap-2 sm:col-start-3 sm:w-auto">
+        <div className="hidden items-center justify-end gap-2 sm:col-start-3 sm:flex">
           <InputModeSwitch mode={inputMode} onChange={chooseMode} />
           <LocaleSwitch locale={locale} pathname={pathname} />
 
