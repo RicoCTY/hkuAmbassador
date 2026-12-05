@@ -11,6 +11,7 @@ import type { AvatarMood, CampusFaq, QuickLink } from "@/lib/rag/faq-utils";
 export type { AvatarMood, CampusFaq, QuickLink };
 
 const knowledgeDir = path.join(process.cwd(), "content/knowledge");
+let cachedDocuments: KnowledgeDocument[] | null = null;
 
 function parseDocument(raw: string, file: string): KnowledgeDocument {
   const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
@@ -35,11 +36,13 @@ function parseDocument(raw: string, file: string): KnowledgeDocument {
 }
 
 export function readBundledDocuments(): KnowledgeDocument[] {
+  if (cachedDocuments) return cachedDocuments;
   if (!fs.existsSync(knowledgeDir)) return [];
-  return fs
+  cachedDocuments = fs
     .readdirSync(knowledgeDir)
     .filter((file) => file.endsWith(".md"))
     .map((file) => parseDocument(fs.readFileSync(path.join(knowledgeDir, file), "utf8"), file));
+  return cachedDocuments;
 }
 
 export function readBundledFaqs(): CampusFaq[] {

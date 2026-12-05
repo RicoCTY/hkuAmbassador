@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "eval": "npx tsx scripts/eval-rag.ts",
+    "stress": "npx tsx scripts/stress-test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -13,6 +13,10 @@ export type TranscriptTurn = {
   sources?: Passage[];
   links?: QuickLink[];
   routeTier?: string;
+  interactionId?: string;
+  queryText?: string;
+  language?: ReplyLanguage;
+  feedback?: 1 | -1;
 };
 
 type StageState = {
@@ -37,6 +41,7 @@ type StageState = {
   setLanguage: (language: ReplyLanguage) => void;
   setPartial: (value: string) => void;
   addTurn: (turn: TranscriptTurn) => void;
+  setTurnFeedback: (turnId: string, vote: 1 | -1) => void;
   replaceTurns: (turns: TranscriptTurn[]) => void;
   setError: (value: string | null) => void;
   setAsrLoading: (progress: number | null, stage?: string | null) => void;
@@ -88,6 +93,11 @@ export const useStage = create<StageState>()(
     addTurn: (turn) =>
       set((state) => {
         state.turns.push(turn);
+      }),
+    setTurnFeedback: (turnId, vote) =>
+      set((state) => {
+        const turn = state.turns.find((item) => item.id === turnId);
+        if (turn) turn.feedback = vote;
       }),
     replaceTurns: (turns) =>
       set((state) => {

@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { readBundledDocuments } from "@/lib/rag/corpus";
 import { ingestDocument } from "@/lib/rag/retrieve";
-import { activeVectorStore, getSupabaseAdmin } from "@/lib/rag/store";
+import { activeVectorStore, getSupabaseAdmin, invalidateSemanticCache } from "@/lib/rag/store";
 import { ingestRequestSchema } from "@/lib/settings/schema";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -80,5 +81,6 @@ export async function DELETE(request: Request) {
   const store = activeVectorStore();
   if (!store) return NextResponse.json({ error: "No vector store is configured." }, { status: 503 });
   await store.remove(sourceUrl);
+  await invalidateSemanticCache();
   return NextResponse.json({ ok: true });
 }
