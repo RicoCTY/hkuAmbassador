@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Keyboard, Menu, Mic, PhoneOff, Send, Settings } from "lucide-react";
+import { ExternalLink, Keyboard, Menu, Mic, Send, Settings, Square, ThumbsDown, ThumbsUp } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -63,7 +63,7 @@ function MicButton({
         listening ? "bg-[#9f2d2d]" : "bg-primary",
       )}
       aria-pressed={listening}
-      aria-label={listening ? t("endCall") : t("listen")}
+      aria-label={listening ? t("stop") : t("listen")}
       data-testid="mic"
       onClick={() => {
         if (listening) onStop();
@@ -73,7 +73,11 @@ function MicButton({
           );
       }}
     >
-      {listening ? <PhoneOff className={large ? "size-6" : "size-4"} /> : <Mic className={large ? "size-6" : "size-4"} />}
+      {listening ? (
+        <Square className={cn("fill-current", large ? "size-5" : "size-3.5")} />
+      ) : (
+        <Mic className={large ? "size-6" : "size-4"} />
+      )}
     </button>
   );
 }
@@ -302,7 +306,7 @@ export function StageChrome({
                   ) : (
                     <div className="flex min-w-0 flex-1 items-center justify-center gap-3 pr-2">
                       <CallWave active={listening && phase === "hearing"} />
-                      <span className="shrink-0 text-xs font-semibold text-primary">{phaseLabel ?? t("callLive")}</span>
+                      <span className="shrink-0 text-xs font-semibold text-primary">{phaseLabel ?? t("hearing")}</span>
                     </div>
                   )}
                 </div>
@@ -558,7 +562,34 @@ function ChatThread({
 }
 
 function TurnBubble({ turn, caption }: { turn: TranscriptTurn; caption: boolean }) {
+  const t = useTranslations("stage");
   const mine = turn.role === "user";
+
+  const sendFeedback = (vote: 1 | -1) => {
+    if (turn.feedback === vote) return;
+    useStage.getState().setTurnFeedback(turn.id, vote);
+    const interactionId = turn.interactionId ?? turn.id;
+    void fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        interactionId,
+        vote,
+        routeTier:
+          turn.routeTier === "client_faq" ||
+          turn.routeTier === "db_faq" ||
+          turn.routeTier === "semantic_cache" ||
+          turn.routeTier === "llm_rag" ||
+          turn.routeTier === "extractive"
+            ? turn.routeTier
+            : "llm_rag",
+        language: turn.language,
+        queryText: turn.queryText,
+        replyText: turn.text,
+      }),
+    }).catch(() => undefined);
+    toast.success(t("feedbackThanks"));
+  };
 
   return (
     <li className={cn("flex", mine ? "justify-end" : "justify-start")}>
@@ -577,22 +608,50 @@ function TurnBubble({ turn, caption }: { turn: TranscriptTurn; caption: boolean 
             <MarkdownView markdown={turn.text} />
           </div>
         )}
-        {turn.links?.length ? (
-          <div className="flex flex-wrap gap-1.5 pt-2">
-            {turn.links.map((link) => (
-              <Button
-                key={link.url}
-                asChild
-                size="sm"
-                variant="secondary"
-                className="h-7 gap-1 rounded-full bg-white text-xs text-primary"
+        {!mine ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div className="flex flex-wrap gap-1.5">
+              {turn.links?.map((link) => (
+                <Button
+                  key={link.url}
+                  asChild
+                  size="sm"
+                  variant="secondary"
+                  className="h-7 gap-1 rounded-full bg-white text-xs text-primary"
+                >
+                  <a href={link.url} target="_blank" rel="noreferrer">
+                    {link.label}
+                    <ExternalLink className="size-3" />
+                  </a>
+                </Button>
+              ))}
+            </div>
+            <div className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={t("helpful")}
+                aria-pressed={turn.feedback === 1}
+                onClick={() => sendFeedback(1)}
+                className={cn(
+                  "grid size-6 cursor-pointer place-items-center rounded-full transition-colors hover:bg-black/5",
+                  turn.feedback === 1 ? "bg-primary/15 text-primary" : "text-muted-foreground/75",
+                )}
               >
-                <a href={link.url} target="_blank" rel="noreferrer">
-                  {link.label}
-                  <ExternalLink className="size-3" />
-                </a>
-              </Button>
-            ))}
+                <ThumbsUp className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("notHelpful")}
+                aria-pressed={turn.feedback === -1}
+                onClick={() => sendFeedback(-1)}
+                className={cn(
+                  "grid size-6 cursor-pointer place-items-center rounded-full transition-colors hover:bg-black/5",
+                  turn.feedback === -1 ? "bg-destructive/15 text-destructive" : "text-muted-foreground/75",
+                )}
+              >
+                <ThumbsDown className="size-3.5" />
+              </button>
+            </div>
           </div>
         ) : null}
       </div>

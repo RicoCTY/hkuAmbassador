@@ -15,16 +15,16 @@ export const chatRequestSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().min(1).max(8000),
+        content: z.string().min(1).max(1500),
       }),
     )
     .min(1)
-    .max(16),
+    .max(10),
   language: z.enum(["en", "zh-HK", "zh-CN"]),
 });
 
 export const speechRequestSchema = z.object({
-  text: z.string().min(1).max(4000),
+  text: z.string().min(1).max(650),
   language: z.enum(["en", "zh-HK", "zh-CN"]),
   format: z.enum(["mp3", "wav", "opus"]).default("mp3"),
   speed: z.number().min(0.5).max(2.0).optional(),
@@ -63,4 +63,30 @@ export const faqUpsertSchema = z.object({
     .default([]),
   emotion: z.enum(["happy", "pointing", "thinking", "welcome"]).default("happy"),
   motion: z.string().max(60).nullable().optional(),
+});
+
+export const feedbackRequestSchema = z.object({
+  interactionId: z.string().uuid(),
+  vote: z.union([z.literal(1), z.literal(-1)]),
+  note: z.string().max(500).optional(),
+  routeTier: z.enum(["client_faq", "db_faq", "semantic_cache", "llm_rag", "extractive"]).optional(),
+  language: z.enum(["en", "zh-HK", "zh-CN"]).optional(),
+  queryText: z.string().max(1000).optional(),
+  replyText: z.string().max(2500).optional(),
+});
+
+export const telemetryBeaconSchema = z.object({
+  routeTier: z.enum(["client_faq"]),
+  language: z.enum(["en", "zh-HK", "zh-CN"]),
+  latencyMs: z.number().min(0).max(60_000).default(1),
+  slug: z.string().max(80).optional(),
+});
+
+export const candidateActionSchema = z.object({
+  id: z.string().uuid(),
+  action: z.enum(["approve", "merge_alias", "reject"]),
+  generateAudio: z.boolean().optional().default(true),
+  faq: faqUpsertSchema.optional(),
+  targetFaqSlug: z.string().min(2).max(80).optional(),
+  aliasesToAdd: z.array(z.string().min(1).max(80)).optional(),
 });

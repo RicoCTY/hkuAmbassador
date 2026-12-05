@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { readBundledDocuments, readBundledFaqs } from "../lib/rag/corpus";
+import { embedTexts, faqEmbeddingText, isEmbeddingConfigured } from "../lib/rag/embed";
 import { ingestDocument } from "../lib/rag/retrieve";
 import { getSupabaseAdmin, upsertRemoteFaq } from "../lib/rag/store";
 
@@ -40,12 +41,18 @@ async function main() {
       markdown: document.content,
       locale: document.locale ?? "en",
     });
-    console.log(`knowledge ${document.title}: ${result.chunks} chunks`);
+    console.log(`knowledge ${document.title}: ${result.chunks} chunks (embedded=${result.embedded})`);
   }
 
-  for (const faq of readBundledFaqs()) {
-    await upsertRemoteFaq(faq, null);
-    console.log(`faq ${faq.slug}: saved`);
+  const faqs = readBundledFaqs();
+  const faqEmbeddings = isEmbeddingConfigured()
+    ? await embedTexts(faqs.map((faq) => faqEmbeddingText(faq)))
+    : faqs.map(() => null);
+
+  for (let i = 0; i < faqs.length; i += 1) {
+    const faq = faqs[i]!;
+    await upsertRemoteFaq(faq, faqEmbeddings[i] ?? null);
+    console.log(`faq ${faq.slug}: saved (embedded=${Boolean(faqEmbeddings[i])})`);
   }
 }
 

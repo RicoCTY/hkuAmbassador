@@ -20,7 +20,9 @@ export function extractSpeakableSentences(buffer: string, flush = false): { sent
   while ((match = matcher.exec(buffer)) !== null) {
     const end = match.index + match[0].length;
     const candidate = buffer.slice(cursor, end).trim();
-    if (candidate.length >= 4) {
+    const isComma = /^[，、；,;]+$/.test(match[0]);
+    // Only split on commas when the clause is long enough; keeps TTS call count low under concurrency.
+    if (candidate.length >= (isComma ? 36 : 4)) {
       sentences.push(candidate);
       cursor = end;
     }

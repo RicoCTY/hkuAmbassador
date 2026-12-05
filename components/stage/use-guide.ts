@@ -8,11 +8,13 @@ import { createCallSilence, CALL_SILENCE_MS, type CallSilence } from "@/lib/audi
 import { createSpeechQueue, extractSpeakableSentences } from "@/lib/audio/speech-queue";
 import { concatFrames } from "@/lib/audio/wav";
 import { createWebRtcVad } from "@/lib/audio/webrtc-vad";
+import { isFollowUp } from "@/lib/follow-up";
 import { detectLanguage, normalizeVisitorText, type ReplyLanguage } from "@/lib/language";
 import { containsInventedPlace, parseMoodCue, replyWithoutInventedPlaces, stripSourceCitations } from "@/lib/prompt";
 import bundledFaqData from "@/content/knowledge/faqs.json";
 import { faqAnswerForLanguage, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient } from "@/lib/rag/keyword";
+import { checkSafety } from "@/lib/safety";
 import { getReadySenseVoice, getSenseVoiceWasm, type SenseVoiceHandle } from "@/lib/speech/sensevoice";
 import { useStage, type TranscriptTurn } from "@/stores/stage";
 
@@ -36,8 +38,8 @@ type LiveCall = {
   listenAgain: (() => void) | null;
 };
 
-/** 20ms VAD frames. Wait ~1.5s of genuine silence so natural mid-sentence pauses don't cut off the user. */
-const UTTERANCE_END_FRAMES = 75;
+/** 20ms VAD frames. Wait ~1.2s of genuine silence so natural mid-sentence pauses don't cut off the user. */
+const UTTERANCE_END_FRAMES = 60;
 const TRAILING_PAD_FRAMES = 12;
 const MIN_VOICED_FRAMES = 10;
 const MAX_UTTERANCE_FRAMES = 1500;
@@ -45,7 +47,7 @@ const PREROLL_FRAMES = 15;
 
 export function useGuide(locale: ReplyLanguage) {
   const t = useTranslations("stage");
-  const hearing = useRef<{ stop: () => void } | null>(null);
+  const hearing = useRef<{ stop: () => void; finishIfVoiced?: () => boolean } | null>(null);
   const speechQueue = useRef<ReturnType<typeof createSpeechQueue> | null>(null);
   const senseVoice = useRef<SenseVoiceHandle | null>(null);
   const cachedFaqs = useRef<CampusFaq[]>(bundledFaqData as CampusFaq[]);
@@ -53,6 +55,8 @@ export function useGuide(locale: ReplyLanguage) {
   const callRef = useRef<LiveCall | null>(null);
   const silenceRef = useRef<CallSilence | null>(null);
   const stopListeningRef = useRef<() => void>(() => undefined);
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const voiceTurnNonce = useRef(0);
 
   useEffect(() => {
     void get<TranscriptTurn[]>(TRANSCRIPT_KEY).then((turns) => {
@@ -94,6 +98,7 @@ export function useGuide(locale: ReplyLanguage) {
 
   useEffect(() => {
     return () => {
+      chatAbortRef.current?.abort();
       stopListeningRef.current();
       speechQueue.current?.stop();
     };
@@ -101,15 +106,6 @@ export function useGuide(locale: ReplyLanguage) {
 
   function finishSpeaking() {
     useStage.getState().resetPerformance();
-    if (callRef.current?.active) useStage.getState().setPhase("hearing");
-  }
-
-  function resumeCall() {
-    const call = callRef.current;
-    if (!call?.active) return;
-    if (useStage.getState().phase !== "hearing") useStage.getState().setPhase("hearing");
-    silenceRef.current?.arm();
-    call.listenAgain?.();
   }
 
   async function answer(text: string, replyLanguage?: ReplyLanguage) {
@@ -123,25 +119,78 @@ export function useGuide(locale: ReplyLanguage) {
     stage.setExpression("thinking");
     stage.setPartial("");
 
+    const priorTurnsCount = stage.turns.length;
     const userTurn: TranscriptTurn = { id: crypto.randomUUID(), role: "user", text: heard };
     stage.addTurn(userTurn);
 
-    // A named place still uses its prepared answer. Vague follow-ups such as "幾點開" do not match an FAQ and go to the server with the previous place.
-    if (cachedFaqs.current.length > 0) {
+    // Client-side safety check before Tier 0 so NSFW/weird queries never accidentally trigger a campus FAQ.
+    const safety = checkSafety(heard, language);
+    if (!safety.safe) {
+      const assistant: TranscriptTurn = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        text: safety.reply,
+        links: safety.links,
+        routeTier: "safety",
+        language,
+      };
+      useStage.getState().addTurn(assistant);
+      useStage.getState().setExpression(safety.mood);
+      void set(TRANSCRIPT_KEY, useStage.getState().turns);
+
+      const queue = createSpeechQueue(language, {
+        onStart: () => useStage.getState().setPhase("speaking"),
+        onMouth: (open, form) => useStage.getState().setMouth(open, form),
+        onFinish: finishSpeaking,
+      });
+      speechQueue.current = queue;
+      queue.enqueueReply(safety.reply, `safety:${safety.category}:${language}`);
+      await queue.waitUntilDone();
+      return;
+    }
+
+    // A named place uses its prepared answer. Context-dependent follow-ups (such as "幾點開" or "嗰度有冇飯堂")
+    // skip Tier 0 and go to the server so conversational query rewriting attaches the prior topic.
+    const followUp = priorTurnsCount > 0 && isFollowUp(heard);
+    if (!followUp && cachedFaqs.current.length > 0) {
+      const tier0Started = performance.now();
       const clientHit = matchFaqClient(heard, cachedFaqs.current);
       if (clientHit) {
         const reply = faqAnswerForLanguage(clientHit.faq, language);
+        const interactionId = crypto.randomUUID();
         const assistant: TranscriptTurn = {
           id: crypto.randomUUID(),
           role: "assistant",
           text: reply,
           links: clientHit.faq.links,
           routeTier: "client_faq",
+          interactionId,
+          queryText: heard,
+          language,
         };
         useStage.getState().addTurn(assistant);
         useStage.getState().setExpression(clientHit.faq.emotion);
         if (clientHit.faq.motion) useStage.getState().setMotion(clientHit.faq.motion);
         void set(TRANSCRIPT_KEY, useStage.getState().turns);
+
+        // Beacon Tier 0 hit to server analytics so Admin FAQ hit rate is accurate.
+        const latencyMs = Math.max(1, Math.round(performance.now() - tier0Started));
+        const beaconPayload = JSON.stringify({
+          routeTier: "client_faq",
+          language,
+          latencyMs,
+          slug: clientHit.faq.slug,
+        });
+        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+          navigator.sendBeacon("/api/telemetry", new Blob([beaconPayload], { type: "application/json" }));
+        } else {
+          void fetch("/api/telemetry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: beaconPayload,
+            keepalive: true,
+          }).catch(() => undefined);
+        }
 
         const queue = createSpeechQueue(language, {
           onStart: () => useStage.getState().setPhase("speaking"),
@@ -160,10 +209,15 @@ export function useGuide(locale: ReplyLanguage) {
       .slice(-8)
       .map((turn) => ({ role: turn.role, content: turn.text.trim() }))
       .filter((turn) => turn.content.length > 0);
+    chatAbortRef.current?.abort();
+    const abortController = new AbortController();
+    chatAbortRef.current = abortController;
+
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: history, language }),
+      signal: abortController.signal,
     });
 
     if (!response.ok) {
@@ -172,9 +226,11 @@ export function useGuide(locale: ReplyLanguage) {
     }
 
     const routeTier = response.headers.get("X-Route-Tier") ?? "llm_rag";
+    const interactionId = response.headers.get("X-Interaction-Id") ?? crypto.randomUUID();
     const presetSlug = response.headers.get("X-Preset-Slug");
     const presetVersion = response.headers.get("X-Preset-Version");
     const links = decodeHeaderJson<QuickLink[]>(response.headers.get("X-Quick-Links"), []);
+    const allowedPlaces = decodeHeaderJson<string[]>(response.headers.get("X-Allowed-Places"), []);
     const cue = decodeHeaderJson<{ mood?: AvatarMood; motion?: string | null } | null>(
       response.headers.get("X-Avatar-Cue"),
       null,
@@ -221,7 +277,7 @@ export function useGuide(locale: ReplyLanguage) {
           const { sentences, remainder } = extractSpeakableSentences(stripSourceCitations(speakBuffer), false);
           speakBuffer = remainder;
           for (const sentence of sentences) {
-            if (containsInventedPlace(sentence)) continue;
+            if (containsInventedPlace(sentence, allowedPlaces)) continue;
             queue.enqueue(sentence);
             spoken += 1;
           }
@@ -238,7 +294,7 @@ export function useGuide(locale: ReplyLanguage) {
         : language === "zh-CN"
           ? "我一时没答上来，可以再问一次吗？"
           : "I couldn't answer that just now. Could you ask once more?"
-      : replyWithoutInventedPlaces(parsedReply, language);
+      : replyWithoutInventedPlaces(parsedReply, language, allowedPlaces);
 
     if (presetSlug) {
       queue.enqueuePreset(presetSlug, cleanReply, presetVersion);
@@ -248,7 +304,7 @@ export function useGuide(locale: ReplyLanguage) {
       }
       const flushed = extractSpeakableSentences(stripSourceCitations(speakBuffer), true);
       for (const sentence of flushed.sentences) {
-        if (containsInventedPlace(sentence)) continue;
+        if (containsInventedPlace(sentence, allowedPlaces)) continue;
         queue.enqueue(sentence);
         spoken += 1;
       }
@@ -261,6 +317,9 @@ export function useGuide(locale: ReplyLanguage) {
       text: cleanReply,
       links,
       routeTier,
+      interactionId,
+      queryText: heard,
+      language,
     };
     useStage.getState().addTurn(assistant);
     useStage.getState().setPartial("");
@@ -278,13 +337,13 @@ export function useGuide(locale: ReplyLanguage) {
     try {
       await answer(trimmed, replyLanguage);
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
       const message = error instanceof Error ? error.message : "The guide could not answer.";
       useStage.getState().setError(message);
       useStage.getState().resetPerformance();
       toast.error(message);
     } finally {
       busy.current = false;
-      resumeCall();
     }
   }
 
@@ -401,7 +460,7 @@ export function useGuide(locale: ReplyLanguage) {
       setLevel(level);
     };
 
-    const finishUtterance = () => {
+    const finishUtterance = (manual = false) => {
       const trailingSilence = silenceFrames;
       const speechCount = voicedFrames;
       speaking = false;
@@ -415,40 +474,42 @@ export function useGuide(locale: ReplyLanguage) {
       voiced = [];
 
       if (speechCount < MIN_VOICED_FRAMES || samples.length < 16000 * 0.35) {
-        if (callRef.current?.active) {
+        if (!manual && callRef.current?.active) {
           useStage.getState().setPhase("hearing");
           silenceRef.current?.arm();
         }
-        return;
+        return false;
       }
 
-      if (!callRef.current?.active) return;
+      if (!callRef.current?.active) return false;
 
+      // Single-utterance tap-to-speak UX: release the mic immediately once the user finishes speaking
+      // so the bar returns cleanly to the mic button while the guide transcribes and replies.
       transcribing = true;
-      silenceRef.current?.pause();
+      const turnId = voiceTurnNonce.current;
+      stopListeningRef.current();
       useStage.getState().setPhase("thinking");
+      useStage.getState().setExpression("thinking");
+
       void (async () => {
         try {
           const result = await transcribe(samples);
-          if (!callRef.current?.active) return;
+          if (voiceTurnNonce.current !== turnId) return;
           if (!result.text) {
-            useStage.getState().setPhase("hearing");
-            silenceRef.current?.arm();
+            useStage.getState().resetPerformance();
             return;
           }
           await ask(result.text, result.language);
         } catch (error: unknown) {
+          if (voiceTurnNonce.current !== turnId) return;
           const message = error instanceof Error ? error.message : "Listening failed.";
           toast.error(message);
-          if (callRef.current?.active) useStage.getState().setPhase("hearing");
+          useStage.getState().resetPerformance();
         } finally {
           transcribing = false;
-          if (callRef.current?.active && !busy.current && !silenceRef.current?.isArmed()) {
-            silenceRef.current?.arm();
-            useStage.getState().setPhase("hearing");
-          }
         }
       })();
+      return true;
     };
 
     // Drop frames while a turn is being answered. Queueing them behind the reply
@@ -540,12 +601,21 @@ export function useGuide(locale: ReplyLanguage) {
       void context.close();
     };
 
-    hearing.current = { stop: releaseMic };
+    hearing.current = {
+      stop: releaseMic,
+      finishIfVoiced: () => (speaking && voicedFrames >= MIN_VOICED_FRAMES ? finishUtterance(true) : false),
+    };
     markCallWaiting();
   }
 
   async function startListening(onEnd?: () => void) {
     if (callRef.current?.active || hearing.current) return;
+
+    // Allow tapping the mic at any time to interrupt current speech and start a fresh voice question.
+    voiceTurnNonce.current += 1;
+    chatAbortRef.current?.abort();
+    speechQueue.current?.stop();
+    busy.current = false;
 
     if (typeof window !== "undefined" && !window.isSecureContext) {
       throw new Error(voiceHttpsMessage());
@@ -620,7 +690,11 @@ export function useGuide(locale: ReplyLanguage) {
     }
   }
 
-  function stopListening() {
+  function stopListening(submitIfVoiced = false) {
+    if (submitIfVoiced && hearing.current?.finishIfVoiced?.()) {
+      // finishUtterance already called stopListening(false) and started transcription.
+      return;
+    }
     const call = callRef.current;
     if (!call && !hearing.current && !silenceRef.current) return;
     const onEnd = call?.onEnd ?? null;
@@ -639,11 +713,17 @@ export function useGuide(locale: ReplyLanguage) {
     onEnd?.();
   }
 
-  stopListeningRef.current = stopListening;
+  stopListeningRef.current = () => stopListening(false);
 
   function stopSpeaking() {
     speechQueue.current?.stop();
   }
 
-  return { ask, startListening, stopListening, stopSpeaking, listening: () => Boolean(callRef.current?.active) };
+  return {
+    ask,
+    startListening,
+    stopListening: () => stopListening(true),
+    stopSpeaking,
+    listening: () => Boolean(callRef.current?.active),
+  };
 }

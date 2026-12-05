@@ -1,11 +1,91 @@
 import { NextResponse } from "next/server";
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseAdmin } from "@/lib/rag/store";
 import { createClient } from "@/lib/supabase/server";
 
-function isAllowedAdmin(email: string | undefined) {
-  if (!email) return false;
-  const allow = process.env.ADMIN_EMAIL?.trim();
-  if (!allow) return true;
-  return email.toLowerCase() === allow.toLowerCase();
+export type AdminRole = "owner" | "admin" | "editor";
+
+export type AdminUserRecord = {
+  id: string;
+  user_id: string | null;
+  email: string;
+  role: AdminRole;
+  created_at: string;
+};
+
+const VALID_ROLES = new Set<string>(["owner", "admin", "editor"]);
+const CACHE_TTL_MS = 30_000;
+const adminLookupCache = new Map<string, { role: AdminRole | null; expiresAt: number }>();
+
+export function invalidateAdminCache() {
+  adminLookupCache.clear();
+}
+
+/**
+ * Checks JWT/Auth app_metadata claim synchronously (fast path, works offline & in unit tests).
+ * Admin authorization is managed exclusively in Supabase (app_metadata.role + public.admin_users).
+ */
+export function hasAdminRoleClaim(user: Pick<User, "email" | "app_metadata"> | null | undefined): AdminRole | null {
+  if (!user?.email) return null;
+  const role = user.app_metadata?.role;
+  if (typeof role === "string" && VALID_ROLES.has(role)) {
+    return role as AdminRole;
+  }
+  return null;
+}
+
+/**
+ * Authoritative Supabase RBAC check (fail-closed):
+ * 1) Checks Supabase Auth `app_metadata.role` (`owner` | `admin` | `editor`), OR
+ * 2) Checks `public.admin_users` table by `user_id` or lowercase `email`.
+ */
+export async function resolveAdminRole(
+  user: Pick<User, "id" | "email" | "app_metadata"> | null | undefined,
+): Promise<AdminRole | null> {
+  if (!user?.email) return null;
+
+  const claimRole = hasAdminRoleClaim(user);
+  if (claimRole) return claimRole;
+
+  const email = user.email.trim().toLowerCase();
+  const cacheKey = `${user.id}:${email}`;
+  const now = Date.now();
+  const cached = adminLookupCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) return cached.role;
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return null;
+
+  try {
+    const { data, error } = await admin
+      .from("admin_users")
+      .select("id,user_id,role")
+      .or(`user_id.eq.${user.id},email.eq.${email}`)
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) {
+      adminLookupCache.set(cacheKey, { role: null, expiresAt: now + CACHE_TTL_MS });
+      return null;
+    }
+
+    const role = VALID_ROLES.has(String(data.role)) ? (data.role as AdminRole) : null;
+    // Backfill user_id if this email was pre-authorized before their first login.
+    if (role && !data.user_id && user.id) {
+      void admin.from("admin_users").update({ user_id: user.id }).eq("id", data.id);
+    }
+
+    adminLookupCache.set(cacheKey, { role, expiresAt: now + CACHE_TTL_MS });
+    return role;
+  } catch {
+    return null;
+  }
+}
+
+export async function isAllowedAdminUser(
+  user: Pick<User, "id" | "email" | "app_metadata"> | null | undefined,
+): Promise<boolean> {
+  return (await resolveAdminRole(user)) !== null;
 }
 
 export async function currentAdmin() {
@@ -13,8 +93,10 @@ export async function currentAdmin() {
   if (!supabase) return null;
   const { data } = await supabase.auth.getUser();
   const user = data.user;
-  if (!isAllowedAdmin(user?.email)) return null;
-  return user;
+  if (!user) return null;
+  const role = await resolveAdminRole(user);
+  if (!role) return null;
+  return { ...user, adminRole: role };
 }
 
 export async function requireAdmin() {

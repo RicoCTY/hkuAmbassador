@@ -1,5 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import type { LanguageModel } from "ai";
+import { embeddingConfig, isEmbeddingConfigured } from "@/lib/rag/embed";
+import { isDistributedRateLimitConfigured } from "@/lib/rate-limit";
 import { fishModelName, isFishConfigured } from "@/lib/speech/tts";
 
 export function chatConfig() {
@@ -39,8 +41,11 @@ export function chatModel(): LanguageModel | null {
 
 export function providerStatus() {
   const chat = chatConfig();
+  const embedding = embeddingConfig();
   const deepseek = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
   const fishAudio = isFishConfigured();
+  const embeddingReady = isEmbeddingConfigured();
+  const distributedRateLimit = isDistributedRateLimitConfigured();
   const supabase = Boolean(
     process.env.SUPABASE_URL?.trim() &&
       process.env.SUPABASE_ANON_KEY?.trim() &&
@@ -51,10 +56,14 @@ export function providerStatus() {
     deepseek,
     fishAudio,
     supabase,
+    embeddingReady,
+    embeddingModel: embedding.model,
+    distributedRateLimit,
     chatProvider: chat.provider,
     chatModel: chat.model,
     chatReady: deepseek,
     searchReady: true,
+    searchMode: embeddingReady && supabase ? ("hybrid_rrf" as const) : ("lexical_bm25" as const),
     speechProvider: "fish-audio",
     speechModel: fishModelName(),
     speechReady: fishAudio,

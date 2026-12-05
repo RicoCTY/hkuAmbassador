@@ -35,7 +35,10 @@
     "extractive": "尚未设置对话模型，这次直接引用校园笔记。",
     "noSpeech": "尚未设置语音合成，回复会显示在画面上。",
     "coreMissing": "尚未把 Cubism core 放到 public/live2dcubismcore.min.js。",
-    "emptyCorpus": "校园资料里暂时没有这一项。"
+    "emptyCorpus": "校园资料里暂时没有这一项。",
+    "helpful": "回答有帮助",
+    "notHelpful": "回答不够准确",
+    "feedbackThanks": "感谢你的反馈！"
   },
   "gate": {
     "language": "语言",

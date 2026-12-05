@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { readBundledFaqs } from "@/lib/rag/corpus";
-import { deleteRemoteFaq, listRemoteFaqs, upsertRemoteFaq } from "@/lib/rag/store";
+import { embedText, embedTexts, faqEmbeddingText, isEmbeddingConfigured } from "@/lib/rag/embed";
+import { deleteRemoteFaq, invalidateSemanticCache, listRemoteFaqs, upsertRemoteFaq } from "@/lib/rag/store";
 import { faqUpsertSchema } from "@/lib/settings/schema";
 
 export const runtime = "nodejs";
@@ -21,12 +22,20 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { seedBundled?: boolean } & Record<string, unknown>;
     if (body.seedBundled) {
       const bundled = readBundledFaqs();
+      const embeddings = isEmbeddingConfigured()
+        ? await embedTexts(bundled.map((faq) => faqEmbeddingText(faq)))
+        : bundled.map(() => null);
       let seeded = 0;
-      for (const faq of bundled) {
-        await upsertRemoteFaq(faq, null);
+      for (let i = 0; i < bundled.length; i += 1) {
+        await upsertRemoteFaq(bundled[i]!, embeddings[i] ?? null);
         seeded += 1;
       }
-      return NextResponse.json({ ok: true, seeded });
+      await invalidateSemanticCache();
+      return NextResponse.json({
+        ok: true,
+        seeded,
+        embedded: embeddings.some((vector) => vector !== null),
+      });
     }
 
     const parsed = faqUpsertSchema.safeParse(body);
@@ -34,8 +43,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid FAQ payload.", details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const saved = await upsertRemoteFaq(parsed.data, null);
-    return NextResponse.json({ ok: true, faq: saved, embedded: false });
+    const embedding = isEmbeddingConfigured() ? await embedText(faqEmbeddingText(parsed.data)) : null;
+    const saved = await upsertRemoteFaq(parsed.data, embedding);
+    await invalidateSemanticCache();
+    return NextResponse.json({ ok: true, faq: saved, embedded: Boolean(embedding) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to save FAQ.";
     return NextResponse.json({ error: message }, { status: 503 });
@@ -49,6 +60,7 @@ export async function DELETE(request: Request) {
   if (!slug) return NextResponse.json({ error: "Missing slug." }, { status: 400 });
   try {
     await deleteRemoteFaq(slug);
+    await invalidateSemanticCache();
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Delete failed.";

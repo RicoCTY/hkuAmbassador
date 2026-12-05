@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, AudioLines, CheckCircle2, Database, FileText, LogOut, Menu, MessageSquareText, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import { Activity, ArrowUpRight, AudioLines, Check, CheckCircle2, Database, FileText, LogOut, Menu, MessageSquareText, Plus, RefreshCw, ShieldCheck, Sparkles, ThumbsUp, Trash2, Upload, UserRound, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,8 +27,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { VoicesScreen } from "@/components/voices/voices-screen";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import type { AdminRole, AdminUserRecord } from "@/lib/auth";
 import type { CampusFaq } from "@/lib/rag/faq-utils";
-import type { Live2DModelRecord, UsageStats } from "@/lib/rag/store";
+import type { FaqCandidateRecord, Live2DModelRecord, UsageStats } from "@/lib/rag/store";
 
 type DocumentRow = { sourceUrl: string; title: string; chunks: number; bundled: boolean };
 
@@ -36,10 +37,14 @@ type ProviderStatusResponse = {
   deepseek: boolean;
   fishAudio: boolean;
   supabase: boolean;
+  embeddingReady: boolean;
+  embeddingModel: string;
+  distributedRateLimit: boolean;
   chatProvider: string;
   chatModel: string;
   chatReady: boolean;
   searchReady: boolean;
+  searchMode: "hybrid_rrf" | "lexical_bm25";
   speechProvider: string;
   speechModel: string;
   speechReady: boolean;
@@ -74,20 +79,24 @@ const textLanguages = [
 
 const sections = [
   { id: "overview", label: "Status", detail: "How the guide is doing", icon: Activity },
+  { id: "candidates", label: "Review queue", detail: "Promote good replies to Layer 1", icon: Sparkles },
   { id: "faqs", label: "Saved answers", detail: "Replies said right away", icon: MessageSquareText },
   { id: "knowledge", label: "Documents", detail: "Notes the guide can search", icon: FileText },
   { id: "models", label: "Character", detail: "Who visitors see", icon: UserRound },
   { id: "voices", label: "Voices", detail: "Hear the recordings", icon: AudioLines },
+  { id: "admins", label: "Staff", detail: "Who can manage the guide", icon: ShieldCheck },
 ] as const;
 
 type SectionId = (typeof sections)[number]["id"];
 
 const pageIntro: Record<SectionId, string> = {
-  overview: "A quick check that the guide is being used, and that chat, search, voice, and storage are connected.",
+  overview: "Live telemetry, feedback scores, and subsystem readiness across Layer 1, semantic cache, and Hybrid RAG.",
+  candidates: "Recurring or upvoted Layer 2 answers verified against campus notes. Approve with one click to promote into Layer 1 with embeddings and voice.",
   faqs: "Short answers the guide says immediately, without using the AI. Write each one in English, Cantonese, and Mandarin.",
   knowledge: "Paste longer campus notes. The guide searches these when none of the saved answers fit.",
   models: "Upload a Live2D .zip. The character marked Showing now is the one visitors see.",
   voices: "Each saved answer has a recording in English, Cantonese, and Mandarin. Press Play to listen.",
+  admins: "Managed in Supabase (admin_users + Auth role claims). Add or revoke staff access without touching .env or redeploying.",
 };
 
 const panel = "overflow-hidden rounded-2xl border-black/[0.06] bg-white shadow-[0_8px_24px_rgba(16,32,24,0.05)]";
@@ -234,6 +243,8 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
   const [deleting, setDeleting] = useState(false);
   const [section, setSection] = useState<SectionId>("overview");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [newAdminRole, setNewAdminRole] = useState<AdminRole>("admin");
 
   function signOut() {
     void fetch("/api/auth/logout", { method: "POST" }).then(() => {
@@ -290,6 +301,94 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
       if (!res.ok) throw new Error("Could not load characters.");
       return (await res.json()) as { models: Live2DModelRecord[] };
     },
+  });
+
+  const candidates = useQuery({
+    queryKey: ["admin-candidates"],
+    enabled: signedIn,
+    queryFn: async () => {
+      const res = await fetch("/api/admin/candidates?status=pending");
+      if (!res.ok) throw new Error("Could not load suggested answers.");
+      return (await res.json()) as { candidates: FaqCandidateRecord[] };
+    },
+  });
+
+  const staff = useQuery({
+    queryKey: ["admin-staff"],
+    enabled: signedIn,
+    queryFn: async () => {
+      const res = await fetch("/api/admin/admins");
+      if (!res.ok) throw new Error("Could not load staff roles.");
+      return (await res.json()) as { admins: AdminUserRecord[]; currentEmail: string | null };
+    },
+  });
+
+  const addStaff = useMutation({
+    mutationFn: async (payload: { email: string; role: AdminRole }) => {
+      const res = await fetch("/api/admin/admins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) throw new Error(json.error || "Could not grant staff access.");
+      return json;
+    },
+    onSuccess: () => {
+      toast.success("Staff role saved in Supabase.");
+      setNewAdminEmail("");
+      void client.invalidateQueries({ queryKey: ["admin-staff"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const scanCandidates = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/admin/candidates", { method: "POST" });
+      const json = (await res.json()) as { ok?: boolean; scanned?: number; created?: number; error?: string };
+      if (!res.ok) throw new Error(json.error || "Could not scan recent chats.");
+      return json;
+    },
+    onSuccess: (data) => {
+      toast.success(`Scanned ${data.scanned ?? 0} chats · ${data.created ?? 0} new Layer 1 suggestions ready.`);
+      void client.invalidateQueries({ queryKey: ["admin-candidates"] });
+      void client.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const reviewCandidate = useMutation({
+    mutationFn: async (payload: {
+      id: string;
+      action: "approve" | "merge_alias" | "reject";
+      targetFaqSlug?: string;
+    }) => {
+      const res = await fetch("/api/admin/candidates", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as { ok?: boolean; status?: string; audioGenerated?: boolean; error?: string };
+      if (!res.ok) throw new Error(json.error || "Review action failed.");
+      return json;
+    },
+    onSuccess: (data) => {
+      if (data.status === "approved") {
+        toast.success(
+          data.audioGenerated
+            ? "Promoted to Layer 1 with voice recordings!"
+            : "Promoted to Layer 1 saved answers!",
+        );
+      } else if (data.status === "merged_alias") {
+        toast.success("Added new phrasings to existing Layer 1 FAQ!");
+      } else {
+        toast.success("Suggestion dismissed.");
+      }
+      void client.invalidateQueries({ queryKey: ["admin-candidates"] });
+      void client.invalidateQueries({ queryKey: ["admin-faqs"] });
+      void client.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const ingest = useMutation({
@@ -485,26 +584,41 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
 
       <Tabs value={section} onValueChange={(value) => setSection(value as SectionId)} className="grid gap-4">
         <TabsContent value="overview" className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card className={panel}>
               <CardHeader className="pb-2">
                 <CardDescription className="min-h-10">Questions asked</CardDescription>
                 <CardTitle className="font-[family-name:var(--font-display)] text-4xl">{stats.isLoading ? "—" : (stats.data?.totalQueries ?? 0)}</CardTitle>
-                <p className="text-xs leading-5 text-muted-foreground">How many times someone has asked the guide something.</p>
+                <p className="text-xs leading-5 text-muted-foreground">Includes Tier 0 client FAQs, Layer 1, cache, and AI turns.</p>
               </CardHeader>
             </Card>
             <Card className={panel}>
               <CardHeader className="pb-2">
-                <CardDescription className="min-h-10">Answered from saved answers</CardDescription>
+                <CardDescription className="min-h-10">Layer 1 & cache hit rate</CardDescription>
                 <CardTitle className="font-[family-name:var(--font-display)] text-4xl text-primary">{stats.isLoading ? "—" : `${stats.data?.faqHitRate ?? 0}%`}</CardTitle>
-                <p className="text-xs leading-5 text-muted-foreground">Share of questions that used a saved answer instead of the AI.</p>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Instant zero-LLM answers ({stats.data?.semanticCacheHits ?? 0} semantic cache hits).
+                </p>
               </CardHeader>
             </Card>
             <Card className={panel}>
               <CardHeader className="pb-2">
-                <CardDescription className="min-h-10">Usual wait</CardDescription>
+                <CardDescription className="min-h-10">Latency / TTFT</CardDescription>
                 <CardTitle className="font-[family-name:var(--font-display)] text-4xl">{stats.isLoading ? "—" : `${stats.data?.avgLatencyMs ?? 0} ms`}</CardTitle>
-                <p className="text-xs leading-5 text-muted-foreground">Average time before a reply appears. Lower is faster.</p>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Avg TTFT: {stats.data?.avgTtftMs ?? 0} ms · Tokens: {((stats.data?.totalPromptTokens ?? 0) + (stats.data?.totalCompletionTokens ?? 0)).toLocaleString()}
+                </p>
+              </CardHeader>
+            </Card>
+            <Card className={panel}>
+              <CardHeader className="pb-2">
+                <CardDescription className="min-h-10">Visitor feedback</CardDescription>
+                <CardTitle className="font-[family-name:var(--font-display)] text-4xl">
+                  {stats.isLoading ? "—" : `${stats.data?.positiveVotes ?? 0} / ${stats.data?.negativeVotes ?? 0}`}
+                </CardTitle>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Thumbs up / down · {stats.data?.pendingCandidates ?? 0} queued for Layer 1 review.
+                </p>
               </CardHeader>
             </Card>
           </div>
@@ -513,36 +627,142 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
             <CardHeader>
               <CardTitle>Connections</CardTitle>
               <CardDescription>
-                Working means that part is ready. Needs setup means a key is missing in the server settings. Search matches wording and does not need a key.
+                Working means that subsystem is configured and active. Hybrid RRF and Redis rate limiting degrade cleanly when keys are omitted.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <ConnectionRow
-                name="Chat"
-                detail={`Writes a longer answer when no saved answer fits. Model: ${providers.data?.chatModel ?? "DeepSeek"}.`}
+                name="Chat (Layer 2)"
+                detail={`Writes a grounded answer when Layer 1 misses. Model: ${providers.data?.chatModel ?? "DeepSeek"}.`}
                 ready={providers.data?.deepseek}
                 loading={providerLoading}
               />
               <ConnectionRow
-                name="Search"
-                detail="Matches wording in saved answers and campus notes."
+                name="Search & Cache"
+                detail={
+                  providers.data?.embeddingReady
+                    ? `Hybrid pgvector + Postgres FTS + BM25 RRF (${providers.data.embeddingModel}).`
+                    : "Postgres FTS + pg_trgm + BM25 + Layer 1.5 fuzzy cache active (no extra API key needed)."
+                }
                 ready={providers.data?.searchReady}
                 loading={providerLoading}
               />
               <ConnectionRow
                 name="Voice"
-                detail={`Speaks the replies out loud. Model: ${providers.data?.speechModel ?? "Fish Audio"}.`}
+                detail={`Speaks replies out loud. Model: ${providers.data?.speechModel ?? "Fish Audio"}.`}
                 ready={providers.data?.fishAudio}
                 loading={providerLoading}
               />
               <ConnectionRow
-                name="Storage"
-                detail="Keeps saved answers, documents, and the character file."
+                name="Storage & Rate Limit"
+                detail="Supabase Postgres (FAQs, documents, feedback queue, response cache, distributed rate limiting) & Storage."
                 ready={providers.data?.supabase}
                 loading={providerLoading}
               />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="candidates" className="grid gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs leading-5 text-muted-foreground">
+              Only verified, standalone, evergreen replies appear here. Nothing is auto-published to Layer 1 without staff approval.
+            </p>
+            <Button type="button" onClick={() => scanCandidates.mutate()} disabled={scanCandidates.isPending}>
+              <RefreshCw className={cn("size-4", scanCandidates.isPending && "animate-spin")} />
+              {scanCandidates.isPending ? "Scanning chats…" : "Scan recent chats"}
+            </Button>
+          </div>
+
+          {(candidates.data?.candidates.length ?? 0) === 0 ? (
+            <Card className={panel}>
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                No pending suggestions right now. Click “Scan recent chats” after visitors ask Layer 2 questions or click 👍.
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {candidates.data?.candidates.map((item) => (
+                <Card key={item.id} className={panel}>
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={item.candidate_type === "alias_expansion" ? "secondary" : "default"}>
+                          {item.candidate_type === "alias_expansion"
+                            ? `Alias for ${item.target_faq_slug}`
+                            : `New Layer 1 FAQ · ${item.suggested_slug}`}
+                        </Badge>
+                        <Badge variant="outline">Asked {item.occurrence_count}×</Badge>
+                        <Badge variant="outline" className="gap-1">
+                          <ThumbsUp className="size-3" /> {item.positive_votes}
+                        </Badge>
+                        <Badge variant="outline">Grounded {Math.round(item.grounded_score * 100)}%</Badge>
+                      </div>
+                    </div>
+                    <CardTitle className="pt-1 text-lg">{item.question_en}</CardTitle>
+                    {item.grounded_reason ? <CardDescription>{item.grounded_reason}</CardDescription> : null}
+                  </CardHeader>
+                  <CardContent className="grid gap-3">
+                    <div className="grid gap-2 rounded-xl bg-[#f4f6f5] p-3 text-xs leading-5">
+                      <p>
+                        <span className="font-semibold text-[#17211c]">Sample visitor phrasings:</span>{" "}
+                        {item.sample_queries.join(" · ")}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-[#17211c]">EN:</span> {item.answer_en}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-[#17211c]">粵語:</span> {item.answer_zh_hk}
+                      </p>
+                      <p>
+                        <span className="font-semibold text-[#17211c]">普通话:</span> {item.answer_zh_cn}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {item.candidate_type === "alias_expansion" && item.target_faq_slug ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={reviewCandidate.isPending}
+                          onClick={() =>
+                            reviewCandidate.mutate({
+                              id: item.id,
+                              action: "merge_alias",
+                              targetFaqSlug: item.target_faq_slug ?? undefined,
+                            })
+                          }
+                        >
+                          <Check className="size-4" />
+                          Add as alias to {item.target_faq_slug}
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={item.candidate_type === "alias_expansion" ? "outline" : "default"}
+                        disabled={reviewCandidate.isPending}
+                        onClick={() => reviewCandidate.mutate({ id: item.id, action: "approve" })}
+                      >
+                        <Sparkles className="size-4" />
+                        Promote to Layer 1 FAQ
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:text-destructive"
+                        disabled={reviewCandidate.isPending}
+                        onClick={() => reviewCandidate.mutate({ id: item.id, action: "reject" })}
+                      >
+                        <X className="size-4" />
+                        Dismiss
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="faqs" className="grid gap-4">
@@ -969,6 +1189,118 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
 
         <TabsContent value="voices">
           <VoicesScreen embedded />
+        </TabsContent>
+
+        <TabsContent value="admins" className="grid gap-4">
+          <Card className={panel}>
+            <CardHeader>
+              <CardTitle>Grant staff access</CardTitle>
+              <CardDescription>
+                Add an authorized HKU staff email in Supabase. Create their login in Supabase Auth and they can sign in immediately.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  addStaff.mutate({ email: newAdminEmail.trim(), role: newAdminRole });
+                }}
+              >
+                <Field label="Staff email">
+                  <Input
+                    type="email"
+                    value={newAdminEmail}
+                    onChange={(event) => setNewAdminEmail(event.target.value)}
+                    placeholder="staff@hku.hk"
+                    required
+                  />
+                </Field>
+                <Field label="Role">
+                  <Select value={newAdminRole} onValueChange={(value) => setNewAdminRole(value as AdminRole)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="editor">Editor</SelectItem>
+                      <SelectItem value="owner">Owner</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Button type="submit" disabled={addStaff.isPending}>
+                  <Plus className="size-4" />
+                  {addStaff.isPending ? "Saving…" : "Add staff"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card className={cn(panel, "pb-0")}>
+            <CardHeader>
+              <CardTitle>Authorized staff</CardTitle>
+              <CardDescription>Stored in Supabase `public.admin_users` and synced to Auth role claims.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Linked Auth user</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(staff.data?.admins.length ?? 0) === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                        No staff records yet.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                  {staff.data?.admins.map((member) => {
+                    const isSelf = member.email.toLowerCase() === staff.data?.currentEmail?.toLowerCase();
+                    return (
+                      <TableRow key={member.id}>
+                        <TableCell className="font-medium">
+                          {member.email} {isSelf ? <Badge variant="secondary" className="ml-2">You</Badge> : null}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={member.role === "owner" ? "default" : "outline"}>{member.role}</Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {member.user_id ? "Connected" : "Pending first login"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {isSelf ? (
+                            <span className="text-xs text-muted-foreground">Current session</span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() =>
+                                askToDelete({
+                                  title: "Revoke admin access?",
+                                  description: `${member.email} will no longer be able to open /admin.`,
+                                  run: () =>
+                                    deleteResource(`/api/admin/admins?id=${encodeURIComponent(member.id)}`, "admin-staff"),
+                                })
+                              }
+                            >
+                              <Trash2 />
+                              Remove
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
