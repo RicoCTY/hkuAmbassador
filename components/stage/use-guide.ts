@@ -34,8 +34,6 @@ function decodeHeaderJson<T>(header: string | null, fallback: T): T {
 type LiveCall = {
   active: boolean;
   onEnd: (() => void) | null;
-  /** Open the mic for the next caller turn after the guide finishes answering. */
-  listenAgain: (() => void) | null;
 };
 
 /** 20ms VAD frames. Wait ~1.2s of genuine silence so natural mid-sentence pauses don't cut off the user. */
@@ -635,7 +633,7 @@ export function useGuide(locale: ReplyLanguage) {
       toast(t("silenceHangup", { seconds: Math.round(CALL_SILENCE_MS / 1000) }));
       stopListeningRef.current();
     });
-    callRef.current = { active: true, onEnd: onEnd ?? null, listenAgain: null };
+    callRef.current = { active: true, onEnd: onEnd ?? null };
 
     // Create AudioContext synchronously inside the tap gesture so iOS Safari & iOS Chrome allow audio capture.
     const context = new AudioCtx();
@@ -701,7 +699,6 @@ export function useGuide(locale: ReplyLanguage) {
     if (call) {
       call.active = false;
       call.onEnd = null;
-      call.listenAgain = null;
     }
     callRef.current = null;
     silenceRef.current?.clear();

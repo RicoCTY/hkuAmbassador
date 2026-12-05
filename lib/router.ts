@@ -2,7 +2,6 @@ import { foldToSimplified } from "@/lib/chinese-script";
 import { isFollowUp, retrievalTextFor } from "@/lib/follow-up";
 import type { ReplyLanguage } from "@/lib/language";
 import { readBundledFaqs } from "@/lib/rag/corpus";
-import { embedText, isEmbeddingConfigured } from "@/lib/rag/embed";
 import { faqAnswerForLanguage, faqQuestionForLanguage, type AvatarMood, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient, pickConfidentMatch, scoreFaqCandidate } from "@/lib/rag/keyword";
 import { activeVectorStore, lookupSemanticCache, type FaqMatchRow } from "@/lib/rag/store";
@@ -31,7 +30,6 @@ export type RouteDecision =
     }
   | {
       tier: "llm_rag";
-      queryEmbedding: number[] | null;
       retrievalText: string;
     };
 
@@ -43,40 +41,12 @@ export function normalizeCacheQuery(text: string): string {
     .trim();
 }
 
-/**
- * Tier 1 server router: combines dense vector similarity (when embeddings are enabled)
- * with strict lexical candidate scoring to decide if a curated FAQ safely covers the query.
- */
 function chooseFaq(query: string, matches: FaqMatchRow[]): { match: FaqMatchRow; confidence: number } | null {
   if (matches.length === 0) return null;
-
-  // 1. Strict lexical + alias scoring (highest precision)
   const lexicalRanked = matches
     .map((match) => ({ match, confidence: scoreFaqCandidate(query, match) }))
     .sort((a, b) => b.confidence - a.confidence);
-  const lexicalHit = pickConfidentMatch(lexicalRanked);
-  if (lexicalHit) return lexicalHit;
-
-  // 2. High-confidence multilingual vector match (catches paraphrases & colloquial Cantonese)
-  const vectorRanked = matches
-    .filter((m) => m.vector_score > 0)
-    .map((match) => ({
-      match,
-      confidence: 0.8 * match.vector_score + 0.2 * Math.max(match.lexical_score, scoreFaqCandidate(query, match)),
-      vector: match.vector_score,
-    }))
-    .sort((a, b) => b.confidence - a.confidence);
-
-  const top = vectorRanked[0];
-  const second = vectorRanked[1];
-  if (top && top.vector >= 0.85) {
-    const margin = second ? top.confidence - second.confidence : 1;
-    if (top.vector >= 0.91 || margin >= 0.05) {
-      return { match: top.match, confidence: top.confidence };
-    }
-  }
-
-  return null;
+  return pickConfidentMatch(lexicalRanked);
 }
 
 function faqDecision(match: FaqMatchRow, language: ReplyLanguage, confidence: number): RouteDecision {
@@ -120,14 +90,11 @@ export async function routeQuery(input: {
   const complex = effectiveQuery.trim().length > 160;
   const store = activeVectorStore();
 
-  // Compute multilingual embedding once and reuse across Layer 1, Layer 1.5, and Layer 2.
-  const queryEmbedding = store && isEmbeddingConfigured() ? await embedText(effectiveQuery) : null;
-
-  // Layer 1: Curated FAQ / POI fast-path (only for standalone queries, never hijack ambiguous follow-ups)
+  // Layer 1: Curated FAQ / POI fast-path (only standalone queries)
   if (!complex && !followUp && store) {
     try {
-      const hybrid = await store.matchFaqsHybrid(input.query, queryEmbedding, 5);
-      const quick = chooseFaq(input.query, hybrid);
+      const lexical = await store.matchFaqsHybrid(input.query, null, 5);
+      const quick = chooseFaq(input.query, lexical);
       if (quick) return faqDecision(quick.match, input.language, quick.confidence);
       const bundled = bundledFaqDecision(input.query, input.language);
       if (bundled) return bundled;
@@ -139,15 +106,14 @@ export async function routeQuery(input: {
     if (bundled) return bundled;
   }
 
-  // Layer 1.5: TTL-bounded Semantic Cache (only standalone queries, verified grounded answers)
+  // Layer 1.5: TTL-bounded Fuzzy Response Cache (exact normalized + Postgres pg_trgm >= 0.72)
   if (!complex && !followUp && store) {
     const normalized = normalizeCacheQuery(input.query);
     if (normalized.length >= 4) {
       const cacheHit = await lookupSemanticCache({
         normalizedQuery: normalized,
         language: input.language,
-        embedding: queryEmbedding,
-        minSimilarity: 0.94,
+        embedding: null,
       });
       if (cacheHit) {
         return {
@@ -162,5 +128,5 @@ export async function routeQuery(input: {
     }
   }
 
-  return { tier: "llm_rag", queryEmbedding, retrievalText };
+  return { tier: "llm_rag", retrievalText };
 }

@@ -4,7 +4,6 @@ import { shouldShortCircuitToLink } from "@/lib/guide-links";
 import { scrubPii } from "@/lib/observability";
 import { containsInventedPlace, extractAllowedPlacesFromPassages, replyWithoutInventedPlaces } from "@/lib/prompt";
 import { chunkText } from "@/lib/rag/chunk";
-import { reciprocalRankFusion } from "@/lib/rag/embed";
 import { isEligibleForSemanticCache } from "@/lib/rag/flywheel";
 import { bundledPassages } from "@/lib/rag/retrieve";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -34,19 +33,6 @@ describe("production security, RAG, and flywheel upgrades", () => {
     expect(chunks).toHaveLength(2);
     expect(chunks[0]?.content).toContain("[Campus Dining > Centennial Campus]");
     expect(chunks[1]?.content).toContain("[Campus Dining > Main Campus]");
-  });
-
-  it("fuses dense and lexical ranked lists with Reciprocal Rank Fusion", () => {
-    const fused = reciprocalRankFusion(
-      [
-        [{ id: "a" }, { id: "b" }, { id: "c" }],
-        [{ id: "b" }, { id: "d" }, { id: "a" }],
-      ],
-      (item) => item.id,
-      { limit: 3 },
-    );
-    // b is rank 2 + rank 1 (1/62 + 1/61) > a at rank 1 + rank 3 (1/61 + 1/63)
-    expect(fused.map((i) => i.id)).toEqual(["b", "a", "d"]);
   });
 
   it("dynamically trusts building names written in retrieved passages while still blocking hallucinations", () => {

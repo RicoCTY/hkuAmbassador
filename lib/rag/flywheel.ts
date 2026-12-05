@@ -4,7 +4,6 @@ import { chatModel } from "@/lib/llm/providers";
 import { scrubPii } from "@/lib/observability";
 import { containsInventedPlace, type Passage } from "@/lib/prompt";
 import { readBundledFaqs, type AvatarMood, type CampusFaq, type QuickLink } from "@/lib/rag/corpus";
-import { embedText, faqEmbeddingText, isEmbeddingConfigured } from "@/lib/rag/embed";
 import { tokenize } from "@/lib/rag/keyword";
 import {
   deleteRemoteFaq,
@@ -313,7 +312,6 @@ export async function reviewFaqCandidate(input: {
   status: FaqCandidateRecord["status"];
   revertedFrom?: FaqCandidateRecord["status"];
   audioGenerated?: boolean;
-  embedded?: boolean;
 }> {
   const candidate = await getFaqCandidateById(input.id);
   if (!candidate) throw new Error("Candidate not found.");
@@ -332,8 +330,7 @@ export async function reviewFaqCandidate(input: {
         const removeSet = new Set(candidate.sample_queries.map((q) => q.trim().toLowerCase()));
         const cleanedAliases = existing.aliases.filter((a) => !removeSet.has(a.trim().toLowerCase()));
         const updatedFaq: CampusFaq = { ...existing, aliases: cleanedAliases };
-        const embedding = isEmbeddingConfigured() ? await embedText(faqEmbeddingText(updatedFaq)) : null;
-        await upsertRemoteFaq(updatedFaq, embedding);
+        await upsertRemoteFaq(updatedFaq, null);
         await invalidateSemanticCache();
       }
     }
@@ -357,12 +354,10 @@ export async function reviewFaqCandidate(input: {
       .filter((a) => a.length >= 2 && a.length <= 80);
     const mergedAliases = [...new Set([...existing.aliases, ...additions])];
     const updatedFaq: CampusFaq = { ...existing, aliases: mergedAliases };
-    const embedding = isEmbeddingConfigured() ? await embedText(faqEmbeddingText(updatedFaq)) : null;
-
-    await upsertRemoteFaq(updatedFaq, embedding);
+    await upsertRemoteFaq(updatedFaq, null);
     await updateFaqCandidateStatus(candidate.id, "merged_alias");
     await invalidateSemanticCache();
-    return { ok: true, status: "merged_alias", embedded: Boolean(embedding) };
+    return { ok: true, status: "merged_alias" };
   }
 
   // Approve as a brand-new Layer 1 FAQ
@@ -381,11 +376,10 @@ export async function reviewFaqCandidate(input: {
     motion: null,
   };
 
-  const embedding = isEmbeddingConfigured() ? await embedText(faqEmbeddingText(faq)) : null;
-  await upsertRemoteFaq(faq, embedding);
+  await upsertRemoteFaq(faq, null);
   const audioGenerated = input.generateAudio !== false ? await generatePresetAudioForFaq(faq) : false;
   await updateFaqCandidateStatus(candidate.id, "approved");
   await invalidateSemanticCache();
 
-  return { ok: true, status: "approved", audioGenerated, embedded: Boolean(embedding) };
+  return { ok: true, status: "approved", audioGenerated };
 }

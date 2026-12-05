@@ -207,12 +207,12 @@ export async function POST(request: Request) {
       });
     }
 
-    // Layer 2: Hybrid RRF RAG + DeepSeek (with automatic cross-lingual keyword retry if 0 passages hit)
-    let passages = await retrieve(route.retrievalText, 6, route.queryEmbedding);
+    // Layer 2: Heading-Aware BM25 RAG + DeepSeek (with automatic cross-lingual keyword retry if 0 passages hit)
+    let passages = await retrieve(route.retrievalText, 6);
     if (passages.length === 0) {
       const englishKeywords = await translateQueryToEnglishKeywords(route.retrievalText);
       if (englishKeywords) {
-        passages = await retrieve(`${route.retrievalText}\n${englishKeywords}`, 6, route.queryEmbedding);
+        passages = await retrieve(`${route.retrievalText}\n${englishKeywords}`, 6);
       }
     }
     const links = guideLinks(standaloneQuery || query, passages);
@@ -370,7 +370,7 @@ export async function POST(request: Request) {
             reply: cleanReply,
             links,
             mood: parsedReply.mood ?? "happy",
-            embedding: route.queryEmbedding,
+            embedding: null,
             ttlHours: 72,
           });
         }

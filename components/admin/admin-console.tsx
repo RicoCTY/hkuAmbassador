@@ -54,14 +54,11 @@ type ProviderStatusResponse = {
   deepseek: boolean;
   fishAudio: boolean;
   supabase: boolean;
-  embeddingReady: boolean;
-  embeddingModel: string;
   distributedRateLimit: boolean;
   chatProvider: string;
   chatModel: string;
   chatReady: boolean;
   searchReady: boolean;
-  searchMode: "hybrid_rrf" | "lexical_bm25";
   speechProvider: string;
   speechModel: string;
   speechReady: boolean;
@@ -137,10 +134,10 @@ type NavItem = {
 
 const navGroups: { label: string | null; items: NavItem[] }[] = [
   {
-    label: null,
+    label: "Dashboard",
     items: [
-      { id: "overview", label: "Account home", group: "Home", icon: Activity },
-      { id: "candidates", label: "Review queue", group: "Home", icon: Sparkles },
+      { id: "overview", label: "Overview", group: "Dashboard", icon: Activity },
+      { id: "candidates", label: "Review queue", group: "Dashboard", icon: Sparkles },
     ],
   },
   {
@@ -153,13 +150,13 @@ const navGroups: { label: string | null; items: NavItem[] }[] = [
   {
     label: "Avatar & Voice",
     items: [
-      { id: "models", label: "Character", group: "Avatar & Voice", icon: UserRound },
+      { id: "models", label: "Characters", group: "Avatar & Voice", icon: UserRound },
       { id: "voices", label: "Voices", group: "Avatar & Voice", icon: AudioLines },
     ],
   },
   {
-    label: "Manage access",
-    items: [{ id: "admins", label: "Staff", group: "Manage access", icon: ShieldCheck }],
+    label: "Administration",
+    items: [{ id: "admins", label: "Staff", group: "Administration", icon: ShieldCheck }],
   },
 ];
 
@@ -1097,9 +1094,9 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
   }
 
   return (
-    <div lang="en" className="flex min-h-dvh flex-col bg-white font-sans text-[#14201b]">
-      {/* Cloudflare-style slim global topbar */}
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-black/[0.08] bg-white px-3 lg:px-0">
+    <div lang="en" className="flex h-dvh flex-col overflow-hidden bg-white font-sans text-[#14201b]">
+      {/* Fixed global topbar */}
+      <header className="z-30 flex h-16 shrink-0 items-center justify-between border-b border-black/[0.08] bg-white px-3 lg:px-0">
         <div className="flex items-center">
           {/* Left logo block aligned with sidebar width on desktop */}
           <div
@@ -1133,9 +1130,15 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
             </Sheet>
             <HkuLogo className={cn("h-9 sm:h-10", sidebarCollapsed && "lg:hidden")} />
             {sidebarCollapsed ? (
-              <span className="hidden size-7 items-center justify-center rounded-lg bg-[#0e6b48] text-xs font-bold text-white lg:inline-flex">
-                H
-              </span>
+              <Image
+                src="/hku-crest.webp"
+                alt="The University of Hong Kong"
+                width={40}
+                height={46}
+                priority
+                unoptimized
+                className="hidden h-9 w-auto object-contain lg:block"
+              />
             ) : null}
           </div>
 
@@ -1180,11 +1183,11 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
         </div>
       </header>
 
-      {/* Body Split: Collapsible Sidebar + White Workspace */}
-      <div className="flex min-h-0 flex-1">
+      {/* Viewport-locked split: fixed Sidebar + independently scrolling Center Workspace */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <aside
           className={cn(
-            "sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col border-r border-black/[0.08] bg-white transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:flex",
+            "hidden h-full shrink-0 flex-col border-r border-black/[0.08] bg-white transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] lg:flex",
             sidebarCollapsed ? "w-16" : "w-60",
           )}
         >
@@ -1195,8 +1198,8 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
             onChange={chooseSection}
             onOpenSearch={() => setCmdOpen(true)}
           />
-          {/* Cloudflare bottom-left sidebar collapse toggle */}
-          <div className="flex h-11 items-center border-t border-black/[0.08] px-3">
+          {/* Bottom-left sidebar collapse toggle */}
+          <div className="flex h-11 shrink-0 items-center border-t border-black/[0.08] px-3">
             <button
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
@@ -1208,8 +1211,8 @@ export function AdminConsole({ signedIn, locale }: { signedIn: boolean; locale: 
           </div>
         </aside>
 
-        {/* Main Workspace */}
-        <main className="min-w-0 flex-1 bg-white">
+        {/* Only this center main container scrolls */}
+        <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white">
           <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 lg:py-8">
             {/* Page Header Row */}
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
