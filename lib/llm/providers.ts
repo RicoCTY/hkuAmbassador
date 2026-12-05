@@ -1,5 +1,6 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import type { LanguageModel } from "ai";
+import { isDistributedRateLimitConfigured } from "@/lib/rate-limit";
 import { fishModelName, isFishConfigured } from "@/lib/speech/tts";
 
 export function chatConfig() {
@@ -41,6 +42,7 @@ export function providerStatus() {
   const chat = chatConfig();
   const deepseek = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
   const fishAudio = isFishConfigured();
+  const distributedRateLimit = isDistributedRateLimitConfigured();
   const supabase = Boolean(
     process.env.SUPABASE_URL?.trim() &&
       process.env.SUPABASE_ANON_KEY?.trim() &&
@@ -51,6 +53,7 @@ export function providerStatus() {
     deepseek,
     fishAudio,
     supabase,
+    distributedRateLimit,
     chatProvider: chat.provider,
     chatModel: chat.model,
     chatReady: deepseek,

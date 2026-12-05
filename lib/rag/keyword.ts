@@ -112,12 +112,12 @@ export function bm25Rank<T>(
 const topicExpansions: { pattern: RegExp; terms: string }[] = [
   {
     pattern:
-      /肚餓|肚饿|好餓|好饿|餓咗|饿了|食飯|吃饭|搵食|找吃|嘢食|野食|食嘢|吃东西|餐廳|餐厅|飯堂|饭堂|食堂|美食|下午茶|早餐|午餐|晚餐|宵夜|茶餐廳|茶餐厅|冰室|食啲咩|吃什么|想食|想吃|hungry|starving|food|eat|dining|lunch|dinner|breakfast|snack|restaurant|canteen|eatery|eateries/i,
+      /肚餓|肚饿|好餓|好饿|餓咗|饿了|食飯|吃饭|搵食|揾食|找吃|嘢食|野食|食嘢|吃东西|餐廳|餐厅|飯堂|饭堂|食堂|美食|下午茶|早餐|午餐|晚餐|宵夜|茶餐廳|茶餐厅|冰室|有啲咩食|有咩食|有乜食|食啲咩|食咩|食乜|好食|好吃|吃什么|吃啥|想食|想吃|有冇嘢食|有没有吃|買嘢食|买吃的|醫肚|医肚|開餐|开餐|hungry|starving|food|eat|dining|lunch|dinner|breakfast|snack|restaurant|canteen|eatery|eateries|bite to eat/i,
     terms:
       "Campus eateries dining restaurant canteen TamJai SamGor Subway Starbucks CYM Canteen Hong Kong Daily Union Restaurant JuYing Tai 27 Kebab House BIJAS Vegetarian Asian Gourmet Urban Coffee Roaster so330 Composite Building Centennial Campus Main Campus Sassoon Road",
   },
   {
-    pattern: /咖啡|飲嘢|喝咖啡|奶茶|飲茶|starbucks|星巴克|cafe|coffee|latte|espresso|drink/i,
+    pattern: /咖啡|飲嘢|饮嘢|喝咖啡|奶茶|飲茶|喝东西|飲啲咩|喝什么|買嘢飲|买喝的|starbucks|星巴克|cafe|coffee|latte|espresso|drink/i,
     terms:
       "Campus eateries Starbucks Coffee Urban Coffee Roaster so330 Composite Building Library Building Old Wing William M.W. Mong Block",
   },
@@ -150,7 +150,7 @@ const topicExpansions: { pattern: RegExp; terms: string }[] = [
     terms: "Campus eateries OORI HANSIK TAI TAI FOODTOPIA Composite Building",
   },
   {
-    pattern: /圖書館|图书馆|溫書|温书|自修|自習|自习|借書|借书|睇書|看书|靜|安静|library|libraries|study|reading/i,
+    pattern: /圖書館|图书馆|溫書|温书|自修|自習|自习|借書|借书|睇書|看书|靜|安静|library|libraries|study\s*(?:space|room|area|spot)|where\s+(?:to|can i)\s+study|reading\s*room/i,
     terms:
       "HKU Libraries Main Library Chi Wah Learning Commons Music Library Dental Library Law Library Yu Chun Keung Medical Library Run Run Shaw Tower",
   },
@@ -160,7 +160,7 @@ const topicExpansions: { pattern: RegExp; terms: string }[] = [
   },
   {
     pattern:
-      /博物館|博物馆|展覽|展览|藝術|艺术|參觀|参观|打卡|影相|拍照|行下|逛逛|景點|景点|好睇|好玩|睇乜|看什么|落雨|下雨|室內|室内|第一次|tour|visit|museum|gallery|art|exhibition|sightseeing|walk|rain|indoor/i,
+      /博物館|博物馆|展覽|展览|藝術|艺术|參觀|参观|打卡|影相|拍照|行下|行吓|逛逛|景點|景点|好睇|好玩|睇乜|看什么|有咩睇|有啲咩睇|落雨|下雨|室內|室内|第一次|tour|visit|museum|gallery|art|exhibition|sightseeing|walk|rain|indoor/i,
     terms:
       "Visiting HKU Campus places Main Building Loke Yew Hall Red Wall Centennial Campus University Museum and Art Gallery Fung Ping Shan Building Stephen Hui Geological Museum Hong Kong Biodiversity Museum",
   },
@@ -438,7 +438,7 @@ export function scoreFaqCandidate(query: string, faq: CampusFaq) {
  * Tier 0 matcher. Returns a match only when one FAQ clearly covers the question.
  */
 const generalFoodList =
-  /有咩食|有什么吃|有啲咩餐厅|有什么餐厅|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|what restaurants|边度食|哪里吃|哪里吃饭/i;
+  /有啲咩食|有咩食|有乜食|有咩好食|有啲咩好食|食啲咩|有什么吃|有什么好吃|吃啥|有啲咩餐厅|有什么餐厅|有哪些餐厅|可以食|可以吃|where (?:can i |to )?eat|what (?:to |can i )?eat|what restaurants|边度食|哪里吃|哪里吃饭/i;
 const specificFoodOutlet =
   /谭仔|聚英|starbucks|subway|cym|香江|grove|kebab|bijas|urban coffee|union restaurant|wholesome|sandwich club|1887|so330|vending|ebeneezer|ebeneezers/i;
 

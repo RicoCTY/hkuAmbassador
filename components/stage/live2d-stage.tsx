@@ -120,14 +120,18 @@ export function Live2DStage({
   onError?: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const pointer = useRef<{ x: number; y: number; at: number } | null>(null);
   const character = useRef<Live2DHandle | null>(null);
   const callbacksRef = useRef({ onProgress, onReady, onError });
   callbacksRef.current = { onProgress, onReady, onError };
   const [message, setMessage] = useState<string | null>(null);
 
   useEventListener("pointermove", (event) => {
-    pointer.current = { x: event.clientX, y: event.clientY };
+    pointer.current = { x: event.clientX, y: event.clientY, at: performance.now() };
+  });
+
+  useEventListener("pointerleave", () => {
+    pointer.current = null;
   });
 
   useEffect(() => {
@@ -226,10 +230,18 @@ export function Live2DStage({
         .filter(Boolean);
       const idleGroup = motions.find((group) => /idle/i.test(group)) ?? motions[0];
 
-      let blink = 0;
       let lastMotionNonce = 0;
       let lastExpression: string | null = null;
       let gestureTimer = 0;
+
+      // Smoothed procedural pose offsets applied strictly AFTER model.saveParameters()
+      // (inside beforeModelUpdate) so they NEVER accumulate into Cubism's saved parameter state
+      // during idle motion loop fade-in/fade-out transitions.
+      let smoothAngleX = 0;
+      let smoothAngleY = 0;
+      let smoothAngleZ = 0;
+      let smoothMouthSmile = 0;
+      let lastPoseMs = performance.now();
 
       const motionManager = live.internalModel.motionManager as {
         update: (model: CoreModel, now: number) => boolean;
@@ -276,37 +288,61 @@ export function Live2DStage({
         return updated;
       };
 
-      const tick = () => {
+      const onBeforeModelUpdate = () => {
         const state = useStage.getState();
         const core = live.internalModel.coreModel as CoreModel;
-        const time = performance.now() / 1000;
+        const nowMs = performance.now();
+        const dtSec = Math.min(0.1, Math.max(0.001, (nowMs - lastPoseMs) / 1000));
+        lastPoseMs = nowMs;
+        const time = nowMs / 1000;
 
-        core.addParameterValueById("ParamAngleX", Math.sin(time * 0.6) * 1.2);
-        core.addParameterValueById("ParamAngleY", Math.sin(time * 0.37) * 0.6);
+        // Target procedural pose offsets (all gentle and bounded; smoothly eased to avoid snapping)
+        let targetX = 0;
+        let targetY = 0;
+        let targetZ = 0;
+        let targetSmile = 0;
 
-        // Intent-driven procedural fallback poses when models lack custom motions
         if (state.phase === "thinking" || state.expression === "thinking") {
-          core.addParameterValueById("ParamAngleZ", 8 * Math.sin(time * 1.4));
-          core.addParameterValueById("ParamAngleY", 4);
-        } else if (state.expression === "happy" || state.expression === "welcome") {
-          core.addParameterValueById("ParamMouthForm", 0.5);
+          targetZ = 4.5 * Math.sin(time * 1.1);
+          targetY = 2.5;
         } else if (state.expression === "pointing") {
-          core.addParameterValueById("ParamAngleX", 10);
+          targetX = 6;
+        } else if (state.phase !== "speaking" && (state.expression === "happy" || state.expression === "welcome")) {
+          targetSmile = 0.25;
         }
 
         if (gestureTimer > 0) {
-          gestureTimer = Math.max(0, gestureTimer - view.ticker.deltaMS);
-          core.addParameterValueById("ParamAngleY", Math.sin((gestureTimer / 600) * Math.PI * 2) * 8);
+          gestureTimer = Math.max(0, gestureTimer - dtSec * 1000);
+          targetY += Math.sin((gestureTimer / 600) * Math.PI * 2) * 5;
         }
 
-        lookAtPointer(live, pointer.current, element.getBoundingClientRect());
+        const ease = 1 - Math.exp(-dtSec * 6);
+        smoothAngleX += (targetX - smoothAngleX) * ease;
+        smoothAngleY += (targetY - smoothAngleY) * ease;
+        smoothAngleZ += (targetZ - smoothAngleZ) * ease;
+        smoothMouthSmile += (targetSmile - smoothMouthSmile) * ease;
 
-        blink += view.ticker.deltaMS;
-        if (blink > 3200) {
-          core.setParameterValueById("ParamEyeLOpen", blink < 3320 ? 0 : 1);
-          core.setParameterValueById("ParamEyeROpen", blink < 3320 ? 0 : 1);
-          if (blink > 3320) blink = 0;
+        if (Math.abs(smoothAngleX) > 0.01) core.addParameterValueById("ParamAngleX", smoothAngleX);
+        if (Math.abs(smoothAngleY) > 0.01) core.addParameterValueById("ParamAngleY", smoothAngleY);
+        if (Math.abs(smoothAngleZ) > 0.01) core.addParameterValueById("ParamAngleZ", smoothAngleZ);
+        if (state.phase !== "speaking" && Math.abs(smoothMouthSmile) > 0.01) {
+          core.addParameterValueById("ParamMouthForm", smoothMouthSmile);
         }
+      };
+
+      const internalEmitter = live.internalModel as unknown as {
+        on?: (event: string, fn: () => void) => void;
+        off?: (event: string, fn: () => void) => void;
+      };
+      internalEmitter.on?.("beforeModelUpdate", onBeforeModelUpdate);
+
+      const tick = () => {
+        const state = useStage.getState();
+        const nowMs = performance.now();
+
+        // Relax eye/head focus smoothly back to center when the pointer has been still for 4s.
+        const activePointer = pointer.current && nowMs - pointer.current.at < 4000 ? pointer.current : null;
+        lookAtPointer(live, activePointer, element.getBoundingClientRect());
 
         // Trigger named Cubism expression if present on the model
         if (state.expression && state.expression !== lastExpression) {
@@ -337,7 +373,10 @@ export function Live2DStage({
         motion: (group) => live.motion(group),
         expression: (id) => live.expression(id),
         core: live.internalModel.coreModel as CoreModel,
-        destroy: () => live.destroy(),
+        destroy: () => {
+          internalEmitter.off?.("beforeModelUpdate", onBeforeModelUpdate);
+          live.destroy();
+        },
       };
       callbacksRef.current.onReady?.();
     };

@@ -35,7 +35,10 @@
     "extractive": "Answering from the campus notes without a chat model.",
     "noSpeech": "Speech is not configured yet. The reply is on screen.",
     "coreMissing": "Cubism core is not in public/live2dcubismcore.min.js yet.",
-    "emptyCorpus": "I do not have that in the campus materials."
+    "emptyCorpus": "I do not have that in the campus materials.",
+    "helpful": "Helpful answer",
+    "notHelpful": "Needs improvement",
+    "feedbackThanks": "Thanks for the feedback!"
   },
   "gate": {
     "language": "Language",

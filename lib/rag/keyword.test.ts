@@ -18,6 +18,9 @@ describe("keywordRetrieve", () => {
     expect(hungry.some((p) => p.title === "Campus eateries")).toBe(true);
     expect(hungry[0]?.title).toBe("Campus eateries");
 
+    const nearbyFood = keywordRetrieve("所以附近有啲咩食啊？", pool, 6);
+    expect(nearbyFood[0]?.title).toBe("Campus eateries");
+
     const coffee = keywordRetrieve("想搵地方飲杯咖啡", pool, 4);
     expect(coffee.some((p) => p.title === "Campus eateries")).toBe(true);
 

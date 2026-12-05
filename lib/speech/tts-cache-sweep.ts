@@ -46,21 +46,33 @@ async function listStoredEntries(): Promise<TtsCacheEntry[]> {
   return rows;
 }
 
-async function removeIfStillIdle(storageKey: string, graceBefore: string) {
+const DELETE_BATCH_SIZE = 100;
+
+async function removeBatchIfStillIdle(storageKeys: string[], graceBefore: string): Promise<number> {
   const admin = getSupabaseAdmin();
-  if (!admin) return false;
+  if (!admin || storageKeys.length === 0) return 0;
+
+  // Atomically delete only rows still outside the grace window so active clips are never touched.
   const { data, error } = await admin
     .from("tts_cache_entries")
     .delete()
-    .eq("storage_key", storageKey)
+    .in("storage_key", storageKeys)
     .lt("last_used_at", graceBefore)
     .select("storage_key");
-  if (error || !data?.length) return false;
-  await admin.storage.from(TTS_CACHE_BUCKET).remove([storageKey]);
-  return true;
+
+  if (error || !data?.length) return 0;
+
+  const deletedKeys = data
+    .map((row) => (row as { storage_key?: string }).storage_key)
+    .filter((key): key is string => Boolean(key));
+
+  if (deletedKeys.length === 0) return 0;
+
+  await admin.storage.from(TTS_CACHE_BUCKET).remove(deletedKeys);
+  return deletedKeys.length;
 }
 
-let sweeping: Promise<{ deleted: number }> | null = null;
+let sweeping: Promise<{ deleted: number; keptFrom?: string }> | null = null;
 
 export function sweepTtsCache(protect: string[] = []) {
   sweeping ??= runSweep(protect).finally(() => {
@@ -80,8 +92,9 @@ async function runSweep(protect: string[]) {
   });
   const graceBefore = new Date(Date.now() - TTS_CACHE_GRACE_MS).toISOString();
   let deleted = 0;
-  for (const key of keys) {
-    if (await removeIfStillIdle(key, graceBefore)) deleted += 1;
+  for (let i = 0; i < keys.length; i += DELETE_BATCH_SIZE) {
+    const chunk = keys.slice(i, i + DELETE_BATCH_SIZE);
+    deleted += await removeBatchIfStillIdle(chunk, graceBefore);
   }
   await pruneUsageLogs().catch(() => undefined);
   return { deleted, keptFrom: startOfTodayHongKong().toISOString() };

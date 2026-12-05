@@ -1,9 +1,10 @@
-import { retrievalTextFor } from "@/lib/follow-up";
+import { foldToSimplified } from "@/lib/chinese-script";
+import { isFollowUp, retrievalTextFor } from "@/lib/follow-up";
 import type { ReplyLanguage } from "@/lib/language";
 import { readBundledFaqs } from "@/lib/rag/corpus";
 import { faqAnswerForLanguage, faqQuestionForLanguage, type AvatarMood, type QuickLink } from "@/lib/rag/faq-utils";
 import { matchFaqClient, pickConfidentMatch, scoreFaqCandidate } from "@/lib/rag/keyword";
-import { activeVectorStore, type FaqMatchRow } from "@/lib/rag/store";
+import { activeVectorStore, lookupSemanticCache, type FaqMatchRow } from "@/lib/rag/store";
 
 export { faqAnswerForLanguage, faqQuestionForLanguage };
 export { isFollowUp, retrievalTextFor } from "@/lib/follow-up";
@@ -20,23 +21,35 @@ export type RouteDecision =
       confidence: number;
     }
   | {
+      tier: "semantic_cache";
+      cacheId: string;
+      reply: string;
+      links: QuickLink[];
+      mood: AvatarMood;
+      similarity: number;
+    }
+  | {
       tier: "llm_rag";
-      queryEmbedding: number[] | null;
       retrievalText: string;
     };
 
-/**
- * Tier 1 server router: decides whether a visitor question can be answered directly
- * from structured Supabase FAQs/POIs (wording and aliases) or needs DeepSeek + keyword RAG.
- */
-function chooseFaq(query: string, matches: FaqMatchRow[]): FaqMatchRow | null {
-  const ranked = matches
-    .map((match) => ({ match, confidence: scoreFaqCandidate(query, match) }))
-    .sort((a, b) => b.confidence - a.confidence);
-  return pickConfidentMatch(ranked)?.match ?? null;
+export function normalizeCacheQuery(text: string): string {
+  return foldToSimplified(text.trim())
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-function faqDecision(match: FaqMatchRow, language: ReplyLanguage, query: string): RouteDecision {
+function chooseFaq(query: string, matches: FaqMatchRow[]): { match: FaqMatchRow; confidence: number } | null {
+  if (matches.length === 0) return null;
+  const lexicalRanked = matches
+    .map((match) => ({ match, confidence: scoreFaqCandidate(query, match) }))
+    .sort((a, b) => b.confidence - a.confidence);
+  return pickConfidentMatch(lexicalRanked);
+}
+
+function faqDecision(match: FaqMatchRow, language: ReplyLanguage, confidence: number): RouteDecision {
   return {
     tier: "db_faq",
     faqId: match.id || null,
@@ -45,7 +58,7 @@ function faqDecision(match: FaqMatchRow, language: ReplyLanguage, query: string)
     links: match.links,
     mood: match.emotion,
     motion: match.motion ?? null,
-    confidence: scoreFaqCandidate(query, match),
+    confidence,
   };
 }
 
@@ -68,25 +81,52 @@ export async function routeQuery(input: {
   query: string;
   language: ReplyLanguage;
   priorQuery?: string;
+  standaloneQuery?: string;
+  isFollowUpTurn?: boolean;
 }): Promise<RouteDecision> {
-  const retrievalText = retrievalTextFor(input.query, input.priorQuery);
-  const complex = input.query.trim().length > 160;
+  const followUp = input.isFollowUpTurn ?? (Boolean(input.priorQuery) && isFollowUp(input.query));
+  const retrievalText = input.standaloneQuery?.trim() || retrievalTextFor(input.query, input.priorQuery);
+  const effectiveQuery = followUp ? retrievalText : input.query;
+  const complex = effectiveQuery.trim().length > 160;
   const store = activeVectorStore();
 
-  if (!complex && store) {
+  // Layer 1: Curated FAQ / POI fast-path (only standalone queries)
+  if (!complex && !followUp && store) {
     try {
       const lexical = await store.matchFaqsHybrid(input.query, null, 5);
       const quick = chooseFaq(input.query, lexical);
-      if (quick) return faqDecision(quick, input.language, input.query);
-      return bundledFaqDecision(input.query, input.language) ?? { tier: "llm_rag", queryEmbedding: null, retrievalText };
+      if (quick) return faqDecision(quick.match, input.language, quick.confidence);
+      const bundled = bundledFaqDecision(input.query, input.language);
+      if (bundled) return bundled;
     } catch {
-      // Fall through to bundled notes or the LLM.
+      // Fall through to bundled FAQs, Layer 1.5, or Layer 2.
     }
-  }
-
-  if (!complex) {
+  } else if (!complex && !followUp) {
     const bundled = bundledFaqDecision(input.query, input.language);
     if (bundled) return bundled;
   }
-  return { tier: "llm_rag", queryEmbedding: null, retrievalText };
+
+  // Layer 1.5: TTL-bounded Fuzzy Response Cache (exact normalized + Postgres pg_trgm >= 0.72)
+  if (!complex && !followUp && store) {
+    const normalized = normalizeCacheQuery(input.query);
+    if (normalized.length >= 4) {
+      const cacheHit = await lookupSemanticCache({
+        normalizedQuery: normalized,
+        language: input.language,
+        embedding: null,
+      });
+      if (cacheHit) {
+        return {
+          tier: "semantic_cache",
+          cacheId: cacheHit.id,
+          reply: cacheHit.reply,
+          links: cacheHit.links,
+          mood: cacheHit.mood,
+          similarity: cacheHit.similarity,
+        };
+      }
+    }
+  }
+
+  return { tier: "llm_rag", retrievalText };
 }
