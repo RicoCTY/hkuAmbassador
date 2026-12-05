@@ -7,6 +7,7 @@ import { readBundledFaqs, type AvatarMood, type CampusFaq, type QuickLink } from
 import { embedText, faqEmbeddingText, isEmbeddingConfigured } from "@/lib/rag/embed";
 import { tokenize } from "@/lib/rag/keyword";
 import {
+  deleteRemoteFaq,
   getFaqCandidateById,
   getRemoteFaqBySlug,
   getSupabaseAdmin,
@@ -302,14 +303,43 @@ async function generatePresetAudioForFaq(faq: CampusFaq): Promise<boolean> {
  */
 export async function reviewFaqCandidate(input: {
   id: string;
-  action: "approve" | "merge_alias" | "reject";
+  action: "approve" | "merge_alias" | "reject" | "reopen";
   generateAudio?: boolean;
   faq?: CampusFaq;
   targetFaqSlug?: string;
   aliasesToAdd?: string[];
-}): Promise<{ ok: boolean; status: FaqCandidateRecord["status"]; audioGenerated?: boolean; embedded?: boolean }> {
+}): Promise<{
+  ok: boolean;
+  status: FaqCandidateRecord["status"];
+  revertedFrom?: FaqCandidateRecord["status"];
+  audioGenerated?: boolean;
+  embedded?: boolean;
+}> {
   const candidate = await getFaqCandidateById(input.id);
   if (!candidate) throw new Error("Candidate not found.");
+
+  // Undo / Rollback handler: safely reverses accidental approvals, alias merges, or dismissals.
+  if (input.action === "reopen") {
+    const previous = candidate.status;
+    if (previous === "approved") {
+      // Remove the mistakenly promoted Layer 1 FAQ and clear semantic cache.
+      await deleteRemoteFaq(candidate.suggested_slug).catch(() => undefined);
+      await invalidateSemanticCache();
+    } else if (previous === "merged_alias" && candidate.target_faq_slug) {
+      // Strip ONLY the aliases that came from this candidate back off the target FAQ.
+      const existing = await getRemoteFaqBySlug(candidate.target_faq_slug);
+      if (existing) {
+        const removeSet = new Set(candidate.sample_queries.map((q) => q.trim().toLowerCase()));
+        const cleanedAliases = existing.aliases.filter((a) => !removeSet.has(a.trim().toLowerCase()));
+        const updatedFaq: CampusFaq = { ...existing, aliases: cleanedAliases };
+        const embedding = isEmbeddingConfigured() ? await embedText(faqEmbeddingText(updatedFaq)) : null;
+        await upsertRemoteFaq(updatedFaq, embedding);
+        await invalidateSemanticCache();
+      }
+    }
+    await updateFaqCandidateStatus(candidate.id, "pending");
+    return { ok: true, status: "pending", revertedFrom: previous };
+  }
 
   if (input.action === "reject") {
     await updateFaqCandidateStatus(candidate.id, "rejected");

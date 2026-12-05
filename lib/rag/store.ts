@@ -43,7 +43,19 @@ export type UsageLogInput = {
   matchedFaqId?: string | null;
 };
 
+export type UsageSeriesPoint = {
+  label: string;
+  timestamp: string;
+  queries: number;
+  instantHits: number;
+  avgLatencyMs: number;
+  avgTtftMs: number;
+};
+
+export type StatsRange = "6h" | "24h" | "7d" | "30d";
+
 export type UsageStats = {
+  range: StatsRange;
   totalQueries: number;
   faqHitRate: number;
   semanticCacheHits: number;
@@ -57,6 +69,7 @@ export type UsageStats = {
   byTier: Record<string, number>;
   byLanguage: Record<string, number>;
   totalTtsChars: number;
+  timeSeries: UsageSeriesPoint[];
   recentLogs: {
     id: string;
     route_tier: string;
@@ -736,8 +749,9 @@ export async function recordUsageLog(input: UsageLogInput) {
   }
 }
 
-export async function getUsageStats(): Promise<UsageStats> {
+export async function getUsageStats(range: StatsRange = "24h"): Promise<UsageStats> {
   const empty: UsageStats = {
+    range,
     totalQueries: 0,
     faqHitRate: 0,
     semanticCacheHits: 0,
@@ -751,10 +765,21 @@ export async function getUsageStats(): Promise<UsageStats> {
     byTier: {},
     byLanguage: {},
     totalTtsChars: 0,
+    timeSeries: [],
     recentLogs: [],
   };
   const client = getSupabaseAdmin();
   if (!client) return empty;
+
+  const nowMs = Date.now();
+  const rangeConfig: Record<StatsRange, { windowMs: number; bucketMs: number; bucketCount: number; daily: boolean }> = {
+    "6h": { windowMs: 6 * 60 * 60 * 1000, bucketMs: 30 * 60 * 1000, bucketCount: 12, daily: false },
+    "24h": { windowMs: 24 * 60 * 60 * 1000, bucketMs: 60 * 60 * 1000, bucketCount: 24, daily: false },
+    "7d": { windowMs: 7 * 24 * 60 * 60 * 1000, bucketMs: 24 * 60 * 60 * 1000, bucketCount: 7, daily: true },
+    "30d": { windowMs: 30 * 24 * 60 * 60 * 1000, bucketMs: 24 * 60 * 60 * 1000, bucketCount: 30, daily: true },
+  };
+  const cfg = rangeConfig[range] ?? rangeConfig["24h"];
+  const sinceIso = new Date(nowMs - cfg.windowMs).toISOString();
 
   let rows: {
     id: string;
@@ -771,8 +796,9 @@ export async function getUsageStats(): Promise<UsageStats> {
   const extended = await client
     .from("usage_logs")
     .select("id,route_tier,language,latency_ms,ttft_ms,prompt_tokens,completion_tokens,tts_chars,created_at")
+    .gte("created_at", sinceIso)
     .order("created_at", { ascending: false })
-    .limit(2000);
+    .limit(5000);
 
   if (!extended.error && extended.data) {
     rows = extended.data as typeof rows;
@@ -780,8 +806,9 @@ export async function getUsageStats(): Promise<UsageStats> {
     const legacy = await client
       .from("usage_logs")
       .select("id,route_tier,language,latency_ms,tts_chars,created_at")
+      .gte("created_at", sinceIso)
       .order("created_at", { ascending: false })
-      .limit(2000);
+      .limit(5000);
     if (!legacy.error && legacy.data) rows = legacy.data as typeof rows;
   }
 
@@ -791,8 +818,16 @@ export async function getUsageStats(): Promise<UsageStats> {
 
   try {
     const [posRes, negRes, candRes] = await Promise.all([
-      client.from("chat_interactions").select("id", { count: "exact", head: true }).eq("feedback", 1),
-      client.from("chat_interactions").select("id", { count: "exact", head: true }).eq("feedback", -1),
+      client
+        .from("chat_interactions")
+        .select("id", { count: "exact", head: true })
+        .eq("feedback", 1)
+        .gte("created_at", sinceIso),
+      client
+        .from("chat_interactions")
+        .select("id", { count: "exact", head: true })
+        .eq("feedback", -1)
+        .gte("created_at", sinceIso),
       client.from("faq_candidates").select("id", { count: "exact", head: true }).eq("status", "pending"),
     ]);
     positiveVotes = posRes.count ?? 0;
@@ -832,7 +867,56 @@ export async function getUsageStats(): Promise<UsageStats> {
     if (row.route_tier === "semantic_cache") semanticCacheHits += 1;
   }
 
+  // Build time-windowed buckets aligned to HK time
+  const startBucket = Math.floor(nowMs / cfg.bucketMs) * cfg.bucketMs - (cfg.bucketCount - 1) * cfg.bucketMs;
+  const bucketMap = new Map<
+    number,
+    { queries: number; instantHits: number; latencySum: number; ttftSum: number; ttftCount: number }
+  >();
+  for (let i = 0; i < cfg.bucketCount; i += 1) {
+    bucketMap.set(startBucket + i * cfg.bucketMs, { queries: 0, instantHits: 0, latencySum: 0, ttftSum: 0, ttftCount: 0 });
+  }
+  for (const row of rows) {
+    const ts = new Date(row.created_at).getTime();
+    if (!Number.isFinite(ts)) continue;
+    const slot = Math.floor(ts / cfg.bucketMs) * cfg.bucketMs;
+    const bucket = bucketMap.get(slot);
+    if (!bucket) continue;
+    bucket.queries += 1;
+    bucket.latencySum += row.latency_ms;
+    if ((row.ttft_ms ?? 0) > 0) {
+      bucket.ttftSum += row.ttft_ms ?? 0;
+      bucket.ttftCount += 1;
+    }
+    if (row.route_tier === "client_faq" || row.route_tier === "db_faq" || row.route_tier === "semantic_cache") {
+      bucket.instantHits += 1;
+    }
+  }
+  const timeSeries: UsageSeriesPoint[] = [...bucketMap.entries()].map(([slot, b]) => {
+    const dt = new Date(slot);
+    const datePart = dt.toLocaleDateString("en-US", {
+      timeZone: "Asia/Hong_Kong",
+      month: "short",
+      day: "numeric",
+    });
+    const timePart = dt.toLocaleTimeString("en-GB", {
+      timeZone: "Asia/Hong_Kong",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    return {
+      label: cfg.daily ? datePart : timePart,
+      timestamp: cfg.daily ? datePart : `${datePart}, ${timePart}:00`,
+      queries: b.queries,
+      instantHits: b.instantHits,
+      avgLatencyMs: b.queries > 0 ? Math.round(b.latencySum / b.queries) : 0,
+      avgTtftMs: b.ttftCount > 0 ? Math.round(b.ttftSum / b.ttftCount) : 0,
+    };
+  });
+
   return {
+    range,
     totalQueries: rows.length,
     faqHitRate: Math.round(((faqHits + semanticCacheHits) / rows.length) * 100),
     semanticCacheHits,
@@ -846,6 +930,7 @@ export async function getUsageStats(): Promise<UsageStats> {
     byTier,
     byLanguage,
     totalTtsChars,
+    timeSeries,
     recentLogs: rows.slice(0, 20),
   };
 }

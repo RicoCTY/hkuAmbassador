@@ -84,7 +84,7 @@ export const telemetryBeaconSchema = z.object({
 
 export const candidateActionSchema = z.object({
   id: z.string().uuid(),
-  action: z.enum(["approve", "merge_alias", "reject"]),
+  action: z.enum(["approve", "merge_alias", "reject", "reopen"]),
   generateAudio: z.boolean().optional().default(true),
   faq: faqUpsertSchema.optional(),
   targetFaqSlug: z.string().min(2).max(80).optional(),

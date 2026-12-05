@@ -16,9 +16,9 @@ export function GET() {
       subsystems: {
         chat: status.chatReady,
         speech: status.speechReady,
+        search: status.searchReady,
         storage: status.supabase,
-        embeddings: status.embeddingReady,
-        rateLimit: status.distributedRateLimit ? "distributed" : "memory",
+        rateLimit: status.distributedRateLimit ? "supabase" : "memory",
       },
     },
     { headers: { "Cache-Control": "no-store" } },
