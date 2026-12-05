@@ -211,53 +211,68 @@ export async function mineFaqCandidates(): Promise<{ scanned: number; created: n
     (c) => c.rows.some((r) => r.feedback === 1) || c.rows.length >= 2,
   );
 
+  const MINE_BATCH_SIZE = 3;
+  const MINE_TIME_BUDGET_MS = 35_000;
+  const deadline = Date.now() + MINE_TIME_BUDGET_MS;
+  const targets = eligible.slice(0, 12);
   let created = 0;
-  for (const cluster of eligible.slice(0, 12)) {
-    const positiveVotes = cluster.rows.filter((r) => r.feedback === 1).length;
-    const negativeVotes = cluster.rows.filter((r) => r.feedback === -1).length;
-    const representative = cluster.rows.find((r) => r.feedback === 1) ?? cluster.rows[0]!;
-    const sampleQueries = [...new Set(cluster.rows.map((r) => scrubPii(r.standalone_query || r.query_text)))].slice(0, 8);
 
-    const existingMatch = findCloseExistingFaq(cluster.seedQuery, allFaqs);
-    const links: QuickLink[] = (representative.retrieved_sources ?? [])
-      .filter((s) => s?.sourceUrl && /^https?:\/\//i.test(s.sourceUrl))
-      .slice(0, 2)
-      .map((s) => ({ label: s.title || s.sourceUrl, url: s.sourceUrl }));
+  for (let i = 0; i < targets.length; i += MINE_BATCH_SIZE) {
+    if (Date.now() >= deadline) break;
+    const batch = targets.slice(i, i + MINE_BATCH_SIZE);
+    const settled = await Promise.allSettled(
+      batch.map(async (cluster) => {
+        const positiveVotes = cluster.rows.filter((r) => r.feedback === 1).length;
+        const negativeVotes = cluster.rows.filter((r) => r.feedback === -1).length;
+        const representative = cluster.rows.find((r) => r.feedback === 1) ?? cluster.rows[0]!;
+        const sampleQueries = [...new Set(cluster.rows.map((r) => scrubPii(r.standalone_query || r.query_text)))].slice(0, 8);
 
-    const draft = await synthesizeCandidateDraft(representative, sampleQueries);
-    if (draft && (!draft.evergreen || draft.grounded_score < 0.45)) {
-      continue;
+        const existingMatch = findCloseExistingFaq(cluster.seedQuery, allFaqs);
+        const links: QuickLink[] = (representative.retrieved_sources ?? [])
+          .filter((s) => s?.sourceUrl && /^https?:\/\//i.test(s.sourceUrl))
+          .slice(0, 2)
+          .map((s) => ({ label: s.title || s.sourceUrl, url: s.sourceUrl }));
+
+        const draft = await synthesizeCandidateDraft(representative, sampleQueries);
+        if (draft && (!draft.evergreen || draft.grounded_score < 0.45)) {
+          return false;
+        }
+
+        const saved = await saveFaqCandidate({
+          status: "pending",
+          candidate_type: existingMatch ? "alias_expansion" : "new_faq",
+          target_faq_slug: existingMatch?.slug ?? null,
+          sample_queries: sampleQueries,
+          occurrence_count: cluster.rows.length,
+          positive_votes: positiveVotes,
+          negative_votes: negativeVotes,
+          grounded_score: draft?.grounded_score ?? (positiveVotes > 0 ? 0.8 : 0.65),
+          grounded_reason:
+            draft?.grounded_reason ??
+            (existingMatch
+              ? `Closely matches existing FAQ "${existingMatch.slug}". Consider adding as an alias.`
+              : "Recurring / positively rated Tier 2 answer ready for staff review."),
+          suggested_slug: draft?.suggested_slug ?? slugify(cluster.seedQuery),
+          category: draft?.category ?? "faq",
+          aliases: draft?.aliases ?? sampleQueries.slice(0, 6),
+          question_en: draft?.question_en ?? cluster.seedQuery,
+          question_zh_hk: draft?.question_zh_hk ?? cluster.seedQuery,
+          question_zh_cn: draft?.question_zh_cn ?? cluster.seedQuery,
+          answer_en: draft?.answer_en ?? representative.reply_text,
+          answer_zh_hk: draft?.answer_zh_hk ?? representative.reply_text,
+          answer_zh_cn: draft?.answer_zh_cn ?? representative.reply_text,
+          links,
+          emotion: draft?.emotion ?? "happy",
+          source_interaction_ids: cluster.rows.map((r) => r.id),
+        });
+
+        return Boolean(saved);
+      }),
+    );
+
+    for (const outcome of settled) {
+      if (outcome.status === "fulfilled" && outcome.value) created += 1;
     }
-
-    const saved = await saveFaqCandidate({
-      status: "pending",
-      candidate_type: existingMatch ? "alias_expansion" : "new_faq",
-      target_faq_slug: existingMatch?.slug ?? null,
-      sample_queries: sampleQueries,
-      occurrence_count: cluster.rows.length,
-      positive_votes: positiveVotes,
-      negative_votes: negativeVotes,
-      grounded_score: draft?.grounded_score ?? (positiveVotes > 0 ? 0.8 : 0.65),
-      grounded_reason:
-        draft?.grounded_reason ??
-        (existingMatch
-          ? `Closely matches existing FAQ "${existingMatch.slug}". Consider adding as an alias.`
-          : "Recurring / positively rated Tier 2 answer ready for staff review."),
-      suggested_slug: draft?.suggested_slug ?? slugify(cluster.seedQuery),
-      category: draft?.category ?? "faq",
-      aliases: draft?.aliases ?? sampleQueries.slice(0, 6),
-      question_en: draft?.question_en ?? (representative.language === "en" ? cluster.seedQuery : cluster.seedQuery),
-      question_zh_hk: draft?.question_zh_hk ?? (representative.language === "zh-HK" ? cluster.seedQuery : cluster.seedQuery),
-      question_zh_cn: draft?.question_zh_cn ?? (representative.language === "zh-CN" ? cluster.seedQuery : cluster.seedQuery),
-      answer_en: draft?.answer_en ?? (representative.language === "en" ? representative.reply_text : representative.reply_text),
-      answer_zh_hk: draft?.answer_zh_hk ?? (representative.language === "zh-HK" ? representative.reply_text : representative.reply_text),
-      answer_zh_cn: draft?.answer_zh_cn ?? (representative.language === "zh-CN" ? representative.reply_text : representative.reply_text),
-      links,
-      emotion: draft?.emotion ?? "happy",
-      source_interaction_ids: cluster.rows.map((r) => r.id),
-    });
-
-    if (saved) created += 1;
   }
 
   return { scanned: fresh.length, created };
@@ -273,15 +288,22 @@ async function generatePresetAudioForFaq(faq: CampusFaq): Promise<boolean> {
   try {
     const languages: ReplyLanguage[] = ["en", "zh-HK", "zh-CN"];
     const audio: Record<string, string> = {};
-    for (const language of languages) {
-      const text = faqAnswerForLanguage(faq, language);
-      const speech = await synthesize({ text, language, format: "mp3", cacheKey: `preset:${faq.slug}:${language}` });
-      const path = faqAudioPath(faq.slug, language);
-      const { error } = await admin.storage.from(FAQ_AUDIO_BUCKET).upload(path, speech.bytes, {
-        upsert: true,
-        contentType: "audio/mpeg",
-      });
-      if (!error) audio[language] = path;
+    const settled = await Promise.allSettled(
+      languages.map(async (language) => {
+        const text = faqAnswerForLanguage(faq, language);
+        const speech = await synthesize({ text, language, format: "mp3", cacheKey: `preset:${faq.slug}:${language}` });
+        const path = faqAudioPath(faq.slug, language);
+        const { error } = await admin.storage.from(FAQ_AUDIO_BUCKET).upload(path, speech.bytes, {
+          upsert: true,
+          contentType: "audio/mpeg",
+        });
+        return error ? null : { language, path };
+      }),
+    );
+    for (const outcome of settled) {
+      if (outcome.status === "fulfilled" && outcome.value) {
+        audio[outcome.value.language] = outcome.value.path;
+      }
     }
     if (Object.keys(audio).length > 0) {
       await admin

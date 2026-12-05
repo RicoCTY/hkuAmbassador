@@ -15,7 +15,21 @@ export type AdminUserRecord = {
 
 const VALID_ROLES = new Set<string>(["owner", "admin", "editor"]);
 const CACHE_TTL_MS = 30_000;
+const MAX_ADMIN_CACHE_ENTRIES = 200;
 const adminLookupCache = new Map<string, { role: AdminRole | null; expiresAt: number }>();
+
+function cacheAdminLookup(key: string, role: AdminRole | null, now: number) {
+  if (adminLookupCache.size >= MAX_ADMIN_CACHE_ENTRIES) {
+    for (const [k, entry] of adminLookupCache) {
+      if (entry.expiresAt <= now) adminLookupCache.delete(k);
+    }
+    if (adminLookupCache.size >= MAX_ADMIN_CACHE_ENTRIES) {
+      const oldest = adminLookupCache.keys().next().value;
+      if (oldest) adminLookupCache.delete(oldest);
+    }
+  }
+  adminLookupCache.set(key, { role, expiresAt: now + CACHE_TTL_MS });
+}
 
 export function invalidateAdminCache() {
   adminLookupCache.clear();
@@ -65,7 +79,7 @@ export async function resolveAdminRole(
       .maybeSingle();
 
     if (error || !data) {
-      adminLookupCache.set(cacheKey, { role: null, expiresAt: now + CACHE_TTL_MS });
+      cacheAdminLookup(cacheKey, null, now);
       return null;
     }
 
@@ -75,7 +89,7 @@ export async function resolveAdminRole(
       void admin.from("admin_users").update({ user_id: user.id }).eq("id", data.id);
     }
 
-    adminLookupCache.set(cacheKey, { role, expiresAt: now + CACHE_TTL_MS });
+    cacheAdminLookup(cacheKey, role, now);
     return role;
   } catch {
     return null;
